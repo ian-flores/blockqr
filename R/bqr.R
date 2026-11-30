@@ -1,0 +1,194 @@
+#' Blocked QR decomposition with dqrdc2 (LINPACK) semantics
+#'
+#' `bqr()` computes the same decomposition as `qr(x, tol, LAPACK = FALSE)`
+#' (R's `dqrdc2`: Householder QR with *limited* column pivoting) with a
+#' blocked, level-3 BLAS algorithm. The result has class `"qr"` with the
+#' same components and storage format (`qr`, `rank`, `qraux`, `pivot`), so
+#' base functions such as [qr.coef()], [qr.qty()], [qr.Q()], [qr.R()],
+#' [qr.resid()] and [qr.fitted()] work on it unchanged.
+#'
+#' Rank and pivot are identical to `base::qr()`; `qr[, 1:rank]` and
+#' `qraux[1:rank]` agree to rounding error. Columns beyond the rank hold
+#' cancellation noise in both algorithms and are not comparable.
+#'
+#' For small problems blocking does not pay off, and with `path = "auto"`
+#' the call is forwarded to `base::qr(x, tol, LAPACK = FALSE)`; see
+#' [bqr_use_blocked()] for the rule.
+#'
+#' @param x a numeric matrix (or an object coercible by [as.matrix()]).
+#'   Non-finite values are an error, as in `qr()`.
+#' @param tol tolerance for detecting linear dependencies, as in [qr()].
+#' @param nb block (panel) size of the blocked algorithm.
+#' @param path `"auto"` (blocked only for large enough problems),
+#'   `"blocked"` (always use the blocked code) or `"base"` (always use
+#'   `base::qr()`). The default can be set with
+#'   `options(blockqr.path = ...)`.
+#' @param panel `"level2"` (default) applies pending reflectors within a
+#'   panel with `dgemv`; `"level1"` uses `dqrdc2`-style `ddot`/`daxpy`
+#'   (for experiments).
+#' @return A list of class `"qr"`, laid out exactly as the value of
+#'   `qr(x, LAPACK = FALSE)`.
+#' @seealso [qr()], [bqr_lm.fit()], [blm()]
+#' @examples
+#' set.seed(1)
+#' x <- matrix(rnorm(200 * 20), 200, 20)
+#' x[, 5] <- x[, 1] + x[, 2]          # aliased column
+#' q <- bqr(x, path = "blocked")
+#' q$rank
+#' identical(q$pivot, qr(x)$pivot)
+#' y <- rnorm(200)
+#' all.equal(qr.coef(q, y), qr.coef(qr(x), y))
+#' @export
+bqr <- function(x, tol = 1e-07, nb = 32L,
+                path = getOption("blockqr.path", "auto"),
+                panel = c("level2", "level1"))
+{
+    path <- match.arg(path, c("auto", "blocked", "base"))
+    panel <- match.arg(panel)
+    x <- as.matrix(x)
+    if (path == "base" ||
+        (path == "auto" && !bqr_use_blocked(nrow(x), ncol(x))))
+        return(base::qr(x, tol = tol, LAPACK = FALSE))
+    if (is.complex(x)) stop("complex matrices are not supported")
+    p <- as.integer(ncol(x))
+    if (is.na(p)) stop("invalid ncol(x)")
+    n <- as.integer(nrow(x))
+    if (is.na(n)) stop("invalid nrow(x)")
+    if (1.0 * n * p > 2147483647) stop("too large a matrix for LINPACK")
+    storage.mode(x) <- "double"
+    res <- .Call(C_bqr, x, as.double(tol), as.integer(nb), panel == "level1")
+    if (!is.null(cn <- colnames(x)))
+        colnames(res$qr) <- cn[res$pivot]
+    class(res) <- "qr"
+    res
+}
+
+#' Decide whether the blocked algorithm is used
+#'
+#' With `path = "auto"`, [bqr()], [bqr_lm.fit()], [blm()] and
+#' [bqr_glm.fit()] use the blocked algorithm only when
+#' `p >= p_min` and `n * p^2 >= work_min`; otherwise they forward to the
+#' unblocked base R code (`qr()`, `.lm.fit()`), which is as fast or faster
+#' there. The defaults come from the package benchmarks
+#' (`inst/bench/RESULTS.md`) and can be changed with
+#' `options(blockqr.p_min = , blockqr.work_min = )`.
+#'
+#' @param n,p number of rows and columns.
+#' @param p_min,work_min thresholds, see Details.
+#' @return `TRUE` or `FALSE`.
+#' @examples
+#' bqr_use_blocked(100, 5)
+#' bqr_use_blocked(1e4, 200)
+#' @export
+bqr_use_blocked <- function(n, p,
+                            p_min = getOption("blockqr.p_min", 32),
+                            work_min = getOption("blockqr.work_min", 2e8))
+{
+    p >= p_min && n >= p_min && (as.double(n) * p * p) >= work_min
+}
+
+.check_qr_y <- function(qr, y)
+{
+    if (!inherits(qr, "qr")) stop("argument is not a QR decomposition")
+    if (isTRUE(attr(qr, "useLAPACK")) || is.complex(qr$qr))
+        stop("only LINPACK-style (dqrdc2 / bqr) decompositions are supported")
+    n <- as.integer(nrow(qr$qr))
+    if (NROW(y) != n) stop("'qr' and 'y' must have the same number of rows")
+    storage.mode(y) <- "double"
+    y
+}
+
+#' Blocked application of Q and Q^T, and least-squares coefficients
+#'
+#' Blocked (compact WY, level-3 BLAS) equivalents of [qr.qty()],
+#' [qr.qy()] and [qr.coef()] for a LINPACK-format decomposition from
+#' [bqr()] or `qr(LAPACK = FALSE)`. They use the same reflectors as
+#' LINPACK's `dqrsl`: the first `min(rank, n - 1)`, skipping those with
+#' `qraux == 0`. They pay off for many right-hand sides.
+#'
+#' @param qr a LINPACK-style `"qr"` object.
+#' @param y a numeric vector or matrix with `nrow(qr$qr)` rows.
+#' @param nb block size.
+#' @return As the corresponding base function.
+#' @examples
+#' x <- matrix(rnorm(500 * 40), 500, 40)
+#' Y <- matrix(rnorm(500 * 10), 500, 10)
+#' q <- bqr(x)
+#' all.equal(bqr_qty(q, Y), qr.qty(q, Y))
+#' all.equal(bqr_coef(q, Y), qr.coef(q, Y))
+#' @name bqr_qty
+NULL
+
+#' @rdname bqr_qty
+#' @export
+bqr_qty <- function(qr, y, nb = 32L)
+{
+    y <- .check_qr_y(qr, y)
+    .Call(C_bqr_qy, qr$qr, as.double(qr$qraux), as.integer(qr$rank), y,
+          TRUE, as.integer(nb))
+}
+
+#' @rdname bqr_qty
+#' @export
+bqr_qy <- function(qr, y, nb = 32L)
+{
+    y <- .check_qr_y(qr, y)
+    .Call(C_bqr_qy, qr$qr, as.double(qr$qraux), as.integer(qr$rank), y,
+          FALSE, as.integer(nb))
+}
+
+#' @rdname bqr_qty
+#' @export
+bqr_coef <- function(qr, y, nb = 32L)
+{
+    im <- is.matrix(y)
+    y <- .check_qr_y(qr, if (im) y else as.matrix(y))
+    p <- ncol(qr$qr); k <- as.integer(qr$rank); ny <- ncol(y)
+    coef <- matrix(NA_real_, p, ny)
+    if (p > 0L && k > 0L) {
+        qty <- .Call(C_bqr_qy, qr$qr, as.double(qr$qraux), k, y, TRUE,
+                     as.integer(nb))
+        R <- qr$qr[seq_len(k), seq_len(k), drop = FALSE]
+        if (any(diag(R) == 0)) stop("exact singularity in 'qr.coef'")
+        b <- backsolve(R, qty[seq_len(k), , drop = FALSE])
+        coef[qr$pivot[seq_len(k)], ] <- b
+    }
+    if (!is.null(nam <- colnames(qr$qr)))
+        rownames(coef)[qr$pivot] <- nam
+    if (im && !is.null(nam <- colnames(y))) colnames(coef) <- nam
+    if (im) coef else drop(coef)
+}
+
+#' Least-squares fit with the blocked QR (a `.lm.fit()` equivalent)
+#'
+#' `bqr_lm_fit()` returns the same list as [.lm.fit()] (the C routine
+#' `Cdqrls` used by `lm.fit()` and `glm.fit()`): `qr`, `coefficients`
+#' (in pivoted order, zero beyond the rank), `residuals`, `effects`,
+#' `rank`, `pivot`, `qraux`, `tol` and `pivoted`.
+#'
+#' @param x design matrix (finite values only).
+#' @param y response vector or matrix (finite values only).
+#' @param tol tolerance for the rank decision.
+#' @param nb block size.
+#' @param path see [bqr()].
+#' @return A list, see Description.
+#' @examples
+#' x <- cbind(1, matrix(rnorm(300 * 10), 300))
+#' y <- rnorm(300)
+#' z <- bqr_lm_fit(x, y, path = "blocked")
+#' all.equal(z$coefficients, .lm.fit(x, y)$coefficients)
+#' @export
+bqr_lm_fit <- function(x, y, tol = 1e-07, nb = 32L,
+                       path = getOption("blockqr.path", "auto"))
+{
+    path <- match.arg(path, c("auto", "blocked", "base"))
+    d <- dim(x)
+    if (path == "base" ||
+        (path == "auto" && length(d) == 2L && !bqr_use_blocked(d[1L], d[2L])))
+        return(.lm.fit(x, y, tol = tol))
+    .Call(C_bqr_lmfit, x, y, tol, as.integer(nb))
+}
+
+# internal: the Cdqrls replacement used by bqr_lm.fit / bqr_glm.fit
+.bqr_cdqrls <- function(x, y, tol)
+    bqr_lm_fit(x, y, tol = tol, nb = getOption("blockqr.nb", 32L))

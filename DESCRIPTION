@@ -1,0 +1,26 @@
+Package: blockqr
+Type: Package
+Title: Blocked Householder QR Compatible with R's LINPACK 'dqrdc2'
+Version: 0.1.0
+Authors@R: c(
+    person("Ian", "Flores", role = c("aut", "cre"),
+           email = "iflores.siaca@hey.com"),
+    person("R Core Team", role = "cph",
+           comment = "lm.fit(), lm.wfit(), glm.fit() and lm() code adapted from R's stats package; dqrdc2 algorithm"))
+Description: A blocked (level-3 'BLAS') Householder QR decomposition that
+    reproduces the limited column pivoting, rank decisions and 'LINPACK'
+    storage format of R's 'dqrdc2' routine (used by qr(), lm.fit() and
+    glm.fit()), so that results can be consumed by base R's qr.coef(),
+    qr.qty() and related functions unchanged. Also provides blm(), a
+    drop-in for lm() returning genuine "lm" objects, and bqr_glm.fit(), a
+    fitting method for glm(). The 'LINPACK' routine is described in
+    Dongarra et al. (1979, ISBN:0-89871-172-X); blocking follows
+    Schreiber and Van Loan (1989) <doi:10.1137/0910005>.
+License: GPL (>= 2)
+Encoding: UTF-8
+Depends: R (>= 4.1.0)
+Imports: stats, utils
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3
