@@ -1,11 +1,12 @@
 test_that("bqr_use_blocked implements the documented rule", {
     expect_false(bqr_use_blocked(1000, 10))
     expect_false(bqr_use_blocked(1e5, 20))       # p < p_min
-    expect_false(bqr_use_blocked(1e4, 50))       # n p^2 = 2.5e7 < 2e8
-    expect_true(bqr_use_blocked(1e5, 50))
+    expect_false(bqr_use_blocked(1e5, 50))       # p < p_min (64)
+    expect_false(bqr_use_blocked(1e4, 100))      # n p^2 = 1e8 < 2e8
+    expect_true(bqr_use_blocked(1e5, 64))
     expect_true(bqr_use_blocked(1e4, 200))
     expect_false(bqr_use_blocked(10, 1e4))       # n < p_min
-    expect_true(bqr_use_blocked(1e4, 50, work_min = 1e7))
+    expect_true(bqr_use_blocked(1e4, 100, work_min = 1e7))
     old <- options(blockqr.p_min = 5, blockqr.work_min = 1)
     on.exit(options(old))
     expect_true(bqr_use_blocked(10, 5))
@@ -33,7 +34,7 @@ test_that("path = 'blocked' and large 'auto' problems use the blocked code", {
     # proves that the blocked code ran
     expect_false(identical(b2$qr, qr(x)$qr))
     expect_identical(b2$pivot, qr(x)$pivot)
-    old <- options(blockqr.work_min = 1)
+    old <- options(blockqr.work_min = 1, blockqr.p_min = 32)
     on.exit(options(old))
     b3 <- bqr(x, path = "auto")
     expect_identical(b3, b2)

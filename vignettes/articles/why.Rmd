@@ -9,8 +9,9 @@ almost all their time in a QR decomposition, which costs about `n * p^2`
 operations. With 100,000 rows and 500 columns that is 25 billion
 floating-point operations per fit, or per IRLS iteration of a `glm()`.
 
-R does this with `dqrdc2`, Ross Ihaka's 1995 modification of the 1979
-LINPACK routine `dqrdc`. It is accurate and has been stable for decades.
+R does this with `dqrdc2`, Ross Ihaka's 1995 modification of the LINPACK
+routine `dqrdc` (dated 1978 in its source header), with fixes to its norm
+updates added in 1999. It is accurate and has been stable for decades.
 But it is written as a loop over columns. Each step updates every remaining
 column with a dot product and a vector update, the *level-1* BLAS
 operations `ddot` and `daxpy`.

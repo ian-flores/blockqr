@@ -355,7 +355,7 @@ static void qy_core(const double *x, int n, int k, const double *qraux,
     double *W = (double *) R_alloc((size_t) nbb * ny, sizeof(double));
     char *has = (char *) R_alloc(ju, sizeof(char));
     for (int j = 0; j < ju; j++) has[j] = qraux[j] != 0.0;
-    int nblk = (ju + nb - 1) / nb;
+    int nblk = ju / nb + (ju % nb != 0); /* no overflow for large nb */
     for (int s = 0; s < nblk; s++) {
 	int bi = trans ? s : nblk - 1 - s;
 	int j0 = bi * nb;
@@ -452,6 +452,22 @@ SEXP C_bqr_lmfit(SEXP sx, SEXP sy, SEXP stol, SEXP snb)
 		double one = 1.0;
 		F77_CALL(dtrsm)("L", "U", "N", "N", &k, &ny, &one, X, &n,
 				B, &p FCONE FCONE FCONE FCONE);
+	    } else {
+		/* An exact zero on the diagonal of R (only possible with
+		   tol <= 0): follow dqrsl, which back-solves from row k
+		   downwards and stops at the first zero diagonal, leaving the
+		   remaining entries partially updated. */
+		for (int c = 0; c < ny; c++) {
+		    double *bc = B + (size_t) c * p;
+		    for (int j = k - 1; j >= 0; j--) {
+			double d = X[j + (size_t) j * n];
+			if (d == 0.0) break;
+			bc[j] /= d;
+			double t = -bc[j];
+			for (int i = 0; i < j; i++)
+			    bc[i] += t * X[i + (size_t) j * n];
+		    }
+		}
 	    }
 	}
 	/* residuals = Q [0; (Q^T y)[k:n]] */

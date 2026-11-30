@@ -67,7 +67,11 @@ See \code{\link[stats:glm]{stats::glm.fit()}}.
 }
 \description{
 A drop-in replacement for \code{\link[stats:glm]{stats::glm.fit()}}, meant to be used as
-\code{glm(..., method = bqr_glm.fit)} (or \code{method = "bqr_glm.fit"}). It runs
+\code{glm(..., method = "bqr_glm.fit")} (with blockqr attached) or
+\code{glm(..., method = bqr_glm.fit)}. The string form is preferable: with the
+function form \code{glm()} stores the whole function in \code{fit$method}. Either
+way \code{glm()} does not fill in defaults for \code{fit$control} (it only does so
+for \code{"glm.fit"}). It runs
 the same IRLS iterations as \code{glm.fit()}; the weighted least-squares
 step of each iteration uses \code{\link[=bqr_lm_fit]{bqr_lm_fit()}} instead of R's internal
 \code{Cdqrls}. The code is that of R's \code{stats} package (R 4.5.2,

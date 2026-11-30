@@ -183,7 +183,11 @@ bqr_lm.wfit <- function(x, y, w, offset = NULL, method = "qr", tol = 1e-07, sing
 #' Fitter function for GLMs using the blocked QR
 #'
 #' A drop-in replacement for [stats::glm.fit()], meant to be used as
-#' `glm(..., method = bqr_glm.fit)` (or `method = "bqr_glm.fit"`). It runs
+#' `glm(..., method = "bqr_glm.fit")` (with blockqr attached) or
+#' `glm(..., method = bqr_glm.fit)`. The string form is preferable: with the
+#' function form `glm()` stores the whole function in `fit$method`. Either
+#' way `glm()` does not fill in defaults for `fit$control` (it only does so
+#' for `"glm.fit"`). It runs
 #' the same IRLS iterations as `glm.fit()`; the weighted least-squares
 #' step of each iteration uses [bqr_lm_fit()] instead of R's internal
 #' `Cdqrls`. The code is that of R's `stats` package (R 4.5.2,

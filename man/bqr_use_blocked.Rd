@@ -7,7 +7,7 @@
 bqr_use_blocked(
   n,
   p,
-  p_min = getOption("blockqr.p_min", 32),
+  p_min = getOption("blockqr.p_min", 64),
   work_min = getOption("blockqr.work_min", 2e+08)
 )
 }
@@ -22,10 +22,10 @@ bqr_use_blocked(
 \description{
 With \code{path = "auto"}, \code{\link[=bqr]{bqr()}}, \code{\link[=bqr_lm.fit]{bqr_lm.fit()}}, \code{\link[=blm]{blm()}} and
 \code{\link[=bqr_glm.fit]{bqr_glm.fit()}} use the blocked algorithm only when
-\code{p >= p_min} and \code{n * p^2 >= work_min}; otherwise they forward to the
+\code{p >= p_min} (default 64) and \code{n * p^2 >= work_min} (default 2e8); otherwise they forward to the
 unblocked base R code (\code{qr()}, \code{.lm.fit()}), which is as fast or faster
 there. The defaults come from the package benchmarks
-(\code{inst/bench/RESULTS.md}) and can be changed with
+(\code{system.file("bench", "RESULTS.md", package = "blockqr")}) and can be changed with
 \code{options(blockqr.p_min = , blockqr.work_min = )}.
 }
 \examples{

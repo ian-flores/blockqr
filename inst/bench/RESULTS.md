@@ -3,7 +3,9 @@
 Machine: Apple Silicon Mac, R 4.5.2 (Homebrew), OpenBLAS 0.3.31.
 Each cell is the median of >= 3 runs. Raw data: `results.csv` (QR / lm.fit
 kernels) and `results_models.csv` (full `lm()` / `glm()` calls).
-Runs: `OPENBLAS_NUM_THREADS=1` ("1") and OpenBLAS default threads ("default").
+Runs: `OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1` ("1"; Homebrew's OpenBLAS uses
+OpenMP and ignores `OPENBLAS_NUM_THREADS` alone) and OpenBLAS default threads
+("default").
 
 Speedup = time(base R) / time(method); > 1 means faster than base R.
 `dqrdc2` = `qr(x, LAPACK = FALSE)`; `dgeqp3` = `qr(x, LAPACK = TRUE)`
@@ -14,20 +16,21 @@ The `bqr*` columns force the blocked path (no small-problem fallback).
 
 * Blocking alone (single thread): 2-4x faster than `dqrdc2` for p >= 200,
   break-even around p ~ 50, 0.6x (slower) at p = 10.
-* With multithreaded OpenBLAS at n = 1e5: 8-19x faster than `dqrdc2` for
+* With multithreaded OpenBLAS at n = 1e5: 8-17x (nb = 32) faster than `dqrdc2` for
   p >= 200. Part of that is base R getting *slower* with threads: `dqrdc2`
   only issues level-1 BLAS calls, and OpenBLAS threading overhead roughly
   doubles its run time at n = 1e5 (see the threading table). Against the
   best base R configuration (`dqrdc2`, 1 thread) the blocked code with
-  threads is 3.4-8.8x faster at n = 1e5, p >= 200.
+  threads (nb = 32) is 3.4-7.9x faster at n = 1e5, p >= 200.
 * The blocked code is faster than LAPACK's `dgeqp3` in almost every cell
   while keeping R's limited-pivoting semantics.
 * Small problems lose (p <= 50 with n <= 1e4; p = 200 with n = 1e3 under
   threads). Hence the default `path = "auto"` fallback in
-  `bqr_use_blocked()`: blocked only when `p >= 32` and `n * p^2 >= 2e8`.
+  `bqr_use_blocked()`: blocked only when `p >= 64` and `n * p^2 >= 2e8`.
+  (n = 1e5, p = 50 is roughly break-even, 0.85-1.05x single-threaded, so it
+  stays with base R.)
   Every grid cell that rule sends to the blocked path is a win in both
-  thread configurations; every cell it sends to base R would have lost or
-  been within noise.
+  thread configurations, for both the QR and the least-squares kernel.
 * Rank-deficient ("aliased") designs show the same pattern as random ones.
 
 ## Full model fits (n = 1e5, p = 200)
@@ -97,7 +100,7 @@ and `model.matrix` (and IRLS bookkeeping for glm) are not accelerated.
 | 100000 | 50 | 0.1760 | 3.06x | 2.70x | 2.35x | 3.51x | 0.2070 | 2.67x |
 | 100000 | 200 | 2.6440 | 8.16x | 8.06x | 6.69x | 5.55x | 2.5510 | 6.66x |
 | 100000 | 500 | 15.0470 | 10.88x | 13.69x | 11.99x | 7.12x | 15.4400 | 8.24x |
-| 100000 | 1000 | 64.4470 | 15.48x | 17.27x | 19.04x | 9.25x |    NA |  NAx |
+| 100000 | 1000 | 64.4470 | 15.48x | 17.27x | 19.04x | 9.25x | not run | not run |
 
 #### Threading: time(1 thread) / time(default threads), random design
 

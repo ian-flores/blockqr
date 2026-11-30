@@ -45,11 +45,13 @@ bqr <- function(x, tol = 1e-07, nb = 32L,
 {
     path <- match.arg(path, c("auto", "blocked", "base"))
     panel <- match.arg(panel)
+    tol <- .check_tol(tol)
+    nb <- .check_nb(nb)
     x <- as.matrix(x)
-    if (path == "base" ||
+    # complex input always goes to base R, whatever its size
+    if (is.complex(x) || path == "base" ||
         (path == "auto" && !bqr_use_blocked(nrow(x), ncol(x))))
         return(base::qr(x, tol = tol, LAPACK = FALSE))
-    if (is.complex(x)) stop("complex matrices are not supported")
     p <- as.integer(ncol(x))
     if (is.na(p)) stop("invalid ncol(x)")
     n <- as.integer(nrow(x))
@@ -67,10 +69,10 @@ bqr <- function(x, tol = 1e-07, nb = 32L,
 #'
 #' With `path = "auto"`, [bqr()], [bqr_lm.fit()], [blm()] and
 #' [bqr_glm.fit()] use the blocked algorithm only when
-#' `p >= p_min` and `n * p^2 >= work_min`; otherwise they forward to the
+#' `p >= p_min` (default 64) and `n * p^2 >= work_min` (default 2e8); otherwise they forward to the
 #' unblocked base R code (`qr()`, `.lm.fit()`), which is as fast or faster
 #' there. The defaults come from the package benchmarks
-#' (`inst/bench/RESULTS.md`) and can be changed with
+#' (`system.file("bench", "RESULTS.md", package = "blockqr")`) and can be changed with
 #' `options(blockqr.p_min = , blockqr.work_min = )`.
 #'
 #' @param n,p number of rows and columns.
@@ -81,10 +83,28 @@ bqr <- function(x, tol = 1e-07, nb = 32L,
 #' bqr_use_blocked(1e4, 200)
 #' @export
 bqr_use_blocked <- function(n, p,
-                            p_min = getOption("blockqr.p_min", 32),
+                            p_min = getOption("blockqr.p_min", 64),
                             work_min = getOption("blockqr.work_min", 2e8))
 {
+    if (!is.numeric(p_min) || length(p_min) != 1L || is.na(p_min) ||
+        !is.numeric(work_min) || length(work_min) != 1L || is.na(work_min))
+        stop("'blockqr.p_min' and 'blockqr.work_min' must be single numbers")
     p >= p_min && n >= p_min && (as.double(n) * p * p) >= work_min
+}
+
+.check_nb <- function(nb)
+{
+    if (!is.numeric(nb) || length(nb) != 1L || !is.finite(nb) ||
+        nb != round(nb) || nb < 1 || nb > 4096)
+        stop("'nb' must be a single whole number between 1 and 4096")
+    as.integer(nb)
+}
+
+.check_tol <- function(tol)
+{
+    if (!is.numeric(tol) || length(tol) != 1L || !is.finite(tol))
+        stop("'tol' must be a single finite number")
+    as.double(tol)
 }
 
 .check_qr_y <- function(qr, y)
@@ -92,6 +112,14 @@ bqr_use_blocked <- function(n, p,
     if (!inherits(qr, "qr")) stop("argument is not a QR decomposition")
     if (isTRUE(attr(qr, "useLAPACK")) || is.complex(qr$qr))
         stop("only LINPACK-style (dqrdc2 / bqr) decompositions are supported")
+    d <- dim(qr$qr)
+    if (length(d) != 2L || !is.numeric(qr$qr))
+        stop("invalid 'qr' component in the QR decomposition")
+    if (length(qr$qraux) != d[2L])
+        stop("'qraux' must have length ncol(qr$qr)")
+    if (length(qr$rank) != 1L || is.na(qr$rank) || qr$rank < 0 ||
+        qr$rank > min(d))
+        stop("'rank' must be between 0 and min(dim(qr$qr))")
     n <- as.integer(nrow(qr$qr))
     if (NROW(y) != n) stop("'qr' and 'y' must have the same number of rows")
     storage.mode(y) <- "double"
@@ -123,6 +151,7 @@ NULL
 #' @export
 bqr_qty <- function(qr, y, nb = 32L)
 {
+    nb <- .check_nb(nb)
     y <- .check_qr_y(qr, y)
     .Call(C_bqr_qy, qr$qr, as.double(qr$qraux), as.integer(qr$rank), y,
           TRUE, as.integer(nb))
@@ -132,6 +161,7 @@ bqr_qty <- function(qr, y, nb = 32L)
 #' @export
 bqr_qy <- function(qr, y, nb = 32L)
 {
+    nb <- .check_nb(nb)
     y <- .check_qr_y(qr, y)
     .Call(C_bqr_qy, qr$qr, as.double(qr$qraux), as.integer(qr$rank), y,
           FALSE, as.integer(nb))
@@ -141,6 +171,7 @@ bqr_qy <- function(qr, y, nb = 32L)
 #' @export
 bqr_coef <- function(qr, y, nb = 32L)
 {
+    nb <- .check_nb(nb)
     im <- is.matrix(y)
     y <- .check_qr_y(qr, if (im) y else as.matrix(y))
     p <- ncol(qr$qr); k <- as.integer(qr$rank); ny <- ncol(y)
@@ -182,6 +213,8 @@ bqr_lm_fit <- function(x, y, tol = 1e-07, nb = 32L,
                        path = getOption("blockqr.path", "auto"))
 {
     path <- match.arg(path, c("auto", "blocked", "base"))
+    tol <- .check_tol(tol)
+    nb <- .check_nb(nb)
     d <- dim(x)
     if (path == "base" ||
         (path == "auto" && length(d) == 2L && !bqr_use_blocked(d[1L], d[2L])))

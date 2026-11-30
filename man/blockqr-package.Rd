@@ -15,6 +15,15 @@ Options: \code{blockqr.path} (\code{"auto"}, \code{"blocked"}, \code{"base"}),
 \code{blockqr.nb} (block size, default 32), \code{blockqr.p_min} and
 \code{blockqr.work_min} (see \code{\link[=bqr_use_blocked]{bqr_use_blocked()}}).
 }
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://ian-flores.github.io/blockqr/}
+  \item \url{https://github.com/ian-flores/blockqr}
+  \item Report bugs at \url{https://github.com/ian-flores/blockqr/issues}
+}
+
+}
 \author{
 \strong{Maintainer}: Ian Flores \email{iflores.siaca@hey.com}
 
