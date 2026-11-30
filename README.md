@@ -73,6 +73,5 @@ exact rules, so it can be swapped in without re-checking any results. See
 * [Benchmarks](https://ian-flores.github.io/blockqr/articles/benchmarks.html)
 * [Compatibility with base R](https://ian-flores.github.io/blockqr/articles/compatibility.html): what is guaranteed and what the tests check
 * [How it works](https://ian-flores.github.io/blockqr/articles/internals.html): the algorithm
-* [Toward an R Core patch](https://ian-flores.github.io/blockqr/articles/r-core.html)
 
 License: GPL (>= 2). The fitting code is adapted from R's `stats` package.
