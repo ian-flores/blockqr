@@ -1,0 +1,119 @@
+---
+title: "Getting started with blockqr"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting started with blockqr}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+`blockqr` speeds up the QR decomposition behind `lm()` and `glm()` without
+changing any results. This vignette shows how to use it. The examples are
+deliberately small so that they run quickly. On data this small `blockqr`
+just hands the work to base R, and the speed-up only appears on large
+models (see the last section).
+
+```{r}
+library(blockqr)
+```
+
+## Linear models: `blm()` instead of `lm()`
+
+`blm()` takes exactly the same arguments as `lm()` and returns a genuine
+`"lm"` object. Here is a model with a deliberately redundant term:
+`wt2` is an exact linear combination of `wt` and `hp`.
+
+```{r}
+d <- transform(mtcars, cyl = factor(cyl), wt2 = 2 * wt - hp)
+
+fit_lm  <- lm(mpg ~ cyl + wt + hp + wt2, data = d)
+fit_blm <- blm(mpg ~ cyl + wt + hp + wt2, data = d)
+
+class(fit_blm)
+coef(fit_blm)
+```
+
+The redundant term gets `NA`, exactly as with `lm()`, and the coefficients
+agree:
+
+```{r}
+all.equal(coef(fit_lm), coef(fit_blm))
+```
+
+Everything that works on an `lm()` fit works on a `blm()` fit, because it
+is the same kind of object:
+
+```{r}
+all.equal(anova(fit_lm), anova(fit_blm))
+all.equal(summary(fit_lm)$coefficients, summary(fit_blm)$coefficients)
+predict(fit_blm, newdata = d[1:3, ], interval = "confidence")
+```
+
+## Generalized linear models: a `glm()` method
+
+`glm()` lets you choose the fitting function through its `method`
+argument, so no separate function is needed. Pass the name
+`"bqr_glm.fit"`:
+
+```{r}
+g_base <- glm(am ~ wt + hp, family = binomial, data = mtcars)
+g_bqr  <- glm(am ~ wt + hp, family = binomial, data = mtcars,
+              method = "bqr_glm.fit")
+
+all.equal(coef(g_base), coef(g_bqr))
+c(base = g_base$iter, blockqr = g_bqr$iter)
+```
+
+Passing the name rather than the function itself keeps `g_bqr$method`
+short, as it is for an ordinary `glm()` fit.
+
+## The QR decomposition itself: `bqr()` instead of `qr()`
+
+`bqr()` returns a standard `"qr"` object, so base R's helpers work on it:
+
+```{r}
+set.seed(1)
+X <- cbind(1, matrix(rnorm(500 * 80), 500))
+y <- rnorm(500)
+
+q <- bqr(X, path = "blocked")   # force the blocked algorithm
+q$rank
+identical(q$pivot, qr(X)$pivot)
+all.equal(qr.coef(q, y), qr.coef(qr(X), y))
+```
+
+## When the blocked algorithm is used
+
+The blocked algorithm only pays off on large problems. By default
+(`path = "auto"`) `blockqr` uses it when the model matrix has at least 64
+columns and `n * p^2` is at least `2e8`, and otherwise calls base R.
+`bqr_use_blocked()` tells you which way a problem of a given size will go:
+
+```{r}
+bqr_use_blocked(n = 1000, p = 10)       # small: base R
+bqr_use_blocked(n = 100000, p = 200)    # large: blocked
+```
+
+You can force one route with `path = "blocked"` or `path = "base"`, or
+for a whole session with `options(blockqr.path = "blocked")`.
+
+## Getting the most out of it
+
+`blockqr` is fastest with an optimized BLAS (OpenBLAS, MKL or Apple
+Accelerate) rather than the reference BLAS that some R builds ship with.
+You can check which one your R uses:
+
+```{r, eval = FALSE}
+sessionInfo()$BLAS
+```
+
+On a large model you can expect roughly 2x faster fits on one core, and
+more with a multithreaded BLAS. The
+[benchmarks](https://ian-flores.github.io/blockqr/articles/benchmarks.html)
+have the details, and the
+[larger example](https://ian-flores.github.io/blockqr/articles/large-model.html)
+walks through a realistic model.

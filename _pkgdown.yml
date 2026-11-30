@@ -17,9 +17,12 @@ template:
 
 navbar:
   structure:
-    left: [why, benchmarks, reference, articles]
+    left: [intro, example, why, benchmarks, reference, articles]
     right: [search, github]
   components:
+    example:
+      text: Example
+      href: articles/large-model.html
     why:
       text: Why
       href: articles/why.html
@@ -63,6 +66,7 @@ articles:
 - title: Articles
   navbar: ~
   contents:
+  - articles/large-model
   - articles/why
   - articles/benchmarks
   - articles/compatibility
