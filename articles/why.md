@@ -46,7 +46,7 @@ decides which columns to drop differently.
   A column is moved to the end only if, after removing everything before
   it, less than `tol` (1e-7) of its original norm is left.
 
-Several [`lm()`](https://rdrr.io/r/stats/lm.html) behaviours depend on
+Several [`lm()`](https://rdrr.io/r/stats/lm.html) behaviors depend on
 that rule:
 
 - An aliased term gets an `NA` coefficient, and it is always the *later*

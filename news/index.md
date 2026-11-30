@@ -20,6 +20,8 @@
 - Complex input to
   [`bqr()`](https://ian-flores.github.io/blockqr/reference/bqr.md)
   always goes to [`base::qr()`](https://rdrr.io/r/base/qr.html).
+- Long factorizations can be interrupted with Ctrl-C (checked between
+  panels).
 - The automatic cutoff now requires `p >= 64` (was 32), so break-even
   cases such as n = 1e5, p = 50 stay with base R.
 - [`bqr()`](https://ian-flores.github.io/blockqr/reference/bqr.md):
