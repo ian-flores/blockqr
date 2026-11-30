@@ -1,0 +1,70 @@
+url: https://ian-flores.github.io/blockqr/
+
+template:
+  bootstrap: 5
+  light-switch: false
+  bslib:
+    bg: "#fbf6ec"
+    fg: "#2b1f12"
+    primary: "#9c3d2a"
+    secondary: "#6b5a45"
+    border-color: "#dcc8a4"
+    base_font: {google: "Hanken Grotesk"}
+    heading_font: {google: "Fraunces"}
+    code_font: {google: "Space Mono"}
+    code-bg: "#f4ecdc"
+    link-color: "#9c3d2a"
+
+navbar:
+  structure:
+    left: [why, benchmarks, reference, articles]
+    right: [search, github]
+  components:
+    why:
+      text: Why
+      href: articles/why.html
+    benchmarks:
+      text: Benchmarks
+      href: articles/benchmarks.html
+    articles:
+      text: More
+      menu:
+      - text: Compatibility with base R
+        href: articles/compatibility.html
+      - text: How it works
+        href: articles/internals.html
+      - text: Toward an R Core patch
+        href: articles/r-core.html
+      - text: Changelog
+        href: news/index.html
+
+home:
+  sidebar:
+    structure: [links, license, citation, authors, dev]
+
+reference:
+- title: Model fitting
+  desc: Drop-in replacements for `lm()` and `glm()` fitting.
+  contents:
+  - blm
+  - bqr_glm.fit
+  - bqr_lm.fit
+  - bqr_lm_fit
+- title: QR decomposition
+  contents:
+  - bqr
+  - bqr_qty
+- title: Configuration
+  contents:
+  - bqr_use_blocked
+  - blockqr-package
+
+articles:
+- title: Articles
+  navbar: ~
+  contents:
+  - articles/why
+  - articles/benchmarks
+  - articles/compatibility
+  - articles/internals
+  - articles/r-core

@@ -16,6 +16,8 @@ Description: A blocked (level-3 'BLAS') Householder QR decomposition that
     fitting method for glm(). The 'LINPACK' routine is described in
     Dongarra et al. (1979, ISBN:0-89871-172-X); blocking follows
     Schreiber and Van Loan (1989) <doi:10.1137/0910005>.
+URL: https://ian-flores.github.io/blockqr/, https://github.com/ian-flores/blockqr
+BugReports: https://github.com/ian-flores/blockqr/issues
 License: GPL (>= 2)
 Encoding: UTF-8
 Depends: R (>= 4.1.0)

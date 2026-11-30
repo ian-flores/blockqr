@@ -1,0 +1,126 @@
+---
+title: "Benchmarks"
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE,
+                      dev = "png", dpi = 144, fig.width = 8, fig.height = 4)
+res <- read.csv(system.file("bench", "results.csv", package = "blockqr"))
+mod <- read.csv(system.file("bench", "results_models.csv", package = "blockqr"))
+r <- res[res$design == "random", ]
+w <- reshape(r[, c("threads", "n", "p", "method", "median_sec")],
+             idvar = c("threads", "n", "p"), timevar = "method",
+             direction = "wide")
+names(w) <- sub("^median_sec\\.", "", names(w))
+w$speedup <- w$qr_dqrdc2 / w$bqr_nb32
+w <- w[order(w$threads, w$n, w$p), ]
+```
+
+Timings are from an Apple Silicon Mac running R 4.5.2 with OpenBLAS 0.3.31.
+Each value is the median of at least three runs. "1 thread" means
+`OPENBLAS_NUM_THREADS=1`; "all cores" is OpenBLAS's default. Speedup is
+the time for base R divided by the time for `blockqr`, so above 1 means
+`blockqr` is faster.
+
+## Speedup of the QR decomposition
+
+```{r speedup-plot, fig.alt = "Two line charts of blockqr's speedup over base R's qr() against the number of columns p, on log scales, one line per row count n. With one thread, speedup rises from about 0.6x at p = 10 to 3-4x at p = 1000. With all cores, n = 100,000 rises from 1.2x to 17x, while n = 1,000 dips below 1x at p = 200 before reaching 4.4x at p = 1000."}
+cols <- c("1000" = "#b8860b", "10000" = "#2a6aa8", "1e+05" = "#9c3d2a")
+labs <- c("1000" = "n = 1,000", "10000" = "n = 10,000", "1e+05" = "n = 100,000")
+ink <- "#2b1f12"; muted <- "#6b5a45"; grid <- "#e8dcc4"
+op <- par(mfrow = c(1, 2), mar = c(4.2, 4.2, 2.6, 6.5), bg = "#fbf6ec",
+          col.axis = muted, col.lab = ink, fg = muted, family = "sans",
+          las = 1, cex.axis = 0.85)
+ylim <- c(0.4, 20)
+for (th in c("1", "default")) {
+    s <- w[w$threads == th, ]
+    plot(NA, xlim = c(10, 1000), ylim = ylim, log = "xy", axes = FALSE,
+         xlab = "columns (p)", ylab = if (th == "1") "speedup vs qr()" else "")
+    abline(h = c(0.5, 2, 5, 10, 20), col = grid, lwd = 1)
+    abline(v = c(10, 50, 200, 500, 1000), col = grid, lwd = 1)
+    abline(h = 1, col = ink, lwd = 1.5, lty = 2)
+    axis(1, at = c(10, 50, 200, 500, 1000), lwd = 0, lwd.ticks = 0)
+    axis(2, at = c(0.5, 1, 2, 5, 10, 20),
+         labels = c("0.5x", "1x", "2x", "5x", "10x", "20x"),
+         lwd = 0, lwd.ticks = 0)
+    title(if (th == "1") "1 thread" else "all cores", adj = 0,
+          col.main = ink, font.main = 2, cex.main = 1)
+    ends <- c()
+    for (k in names(cols)) {
+        d <- s[as.character(s$n) == k, ]
+        if (!nrow(d)) next
+        lines(d$p, d$speedup, col = cols[k], lwd = 2)
+        points(d$p, d$speedup, pch = 21, bg = cols[k], col = "#fbf6ec",
+               cex = 1.3, lwd = 1.5)
+        ends[k] <- log10(d$speedup[nrow(d)])
+    }
+    # dodge end labels so they never overlap (min gap in log10 units)
+    o <- order(ends); y <- ends[o]; gap <- 0.11
+    for (i in seq_along(y)[-1]) y[i] <- max(y[i], y[i - 1] + gap)
+    y <- y - (mean(y) - mean(ends[o]))  # re-centre the stack on the data
+    for (i in seq_along(o))
+        mtext(labs[names(ends)[o][i]], side = 4, at = 10^y[i], line = 0.4,
+              las = 1, col = ink, cex = 0.75, adj = 0)
+}
+par(op)
+```
+
+* **With one thread** the gain comes from blocking alone. `blockqr` is 2-4x
+  faster from about 200 columns up, roughly even around 50, and slower
+  (about 0.6x) at 10 columns.
+* **With all cores** and many rows the gain grows to 8-17x. Part of that
+  is base R getting *slower*: its column-at-a-time code makes many tiny
+  BLAS calls, and multithreaded OpenBLAS roughly doubles base `qr()`'s
+  time at n = 100,000. Compared with base R's best setting (one thread),
+  `blockqr` on all cores is 3.4-8.8x faster at n = 100,000 and p >= 200.
+* **Small problems lose**, especially with threads (n = 1,000, p = 200).
+  That is why `path = "auto"` sends a problem to base R unless `p >= 32`
+  and `n * p^2 >= 2e8`. Every case in this grid that the rule sends to
+  `blockqr` is faster with both thread settings. The chart forces the
+  blocked path everywhere, to show where the cutoff comes from.
+
+## Whole model fits
+
+n = 100,000 rows, p = 200 columns:
+
+```{r models}
+m <- reshape(mod[, c("threads", "method", "median_sec")], idvar = "threads",
+             timevar = "method", direction = "wide")
+names(m) <- sub("^median_sec\\.", "", names(m))
+tab <- data.frame(
+    threads = ifelse(m$threads == "1", "1 thread", "all cores"),
+    `lm()` = sprintf("%.2f s", m$lm), `blm()` = sprintf("%.2f s", m$blm),
+    speedup = sprintf("%.1fx", m$lm / m$blm),
+    `glm() logistic` = sprintf("%.2f s", m$glm),
+    `bqr_glm.fit` = sprintf("%.2f s", m$glm_bqr),
+    `speedup ` = sprintf("%.1fx", m$glm / m$glm_bqr),
+    check.names = FALSE)
+knitr::kable(tab, align = "lrrrrrr")
+```
+
+The whole-model gain is smaller than the QR gain, because building the
+model frame and model matrix (and the IRLS bookkeeping in `glm()`) is not
+sped up.
+
+## Full table
+
+```{r table}
+tab <- w[, c("threads", "n", "p", "qr_dqrdc2", "bqr_nb32", "qr_dgeqp3", "speedup")]
+tab$threads <- ifelse(tab$threads == "1", "1 thread", "all cores")
+tab$n <- format(tab$n, big.mark = ",", scientific = FALSE, trim = TRUE)
+tab$qr_dgeqp3 <- sprintf("%.2fx", tab$qr_dqrdc2 / tab$qr_dgeqp3)
+tab$qr_dqrdc2 <- sprintf("%.4f", tab$qr_dqrdc2)
+tab$bqr_nb32 <- sprintf("%.4f", tab$bqr_nb32)
+tab$speedup <- sprintf("%.2fx", tab$speedup)
+names(tab) <- c("threads", "n", "p", "qr() (s)", "bqr() (s)",
+                "qr(LAPACK = TRUE) speedup", "bqr() speedup")
+knitr::kable(tab, row.names = FALSE, align = "llrrrrr")
+```
+
+`qr(LAPACK = TRUE)` is shown only for reference. It pivots differently and
+does not detect rank, so `lm()` cannot use it. `blockqr` is faster than it
+in almost every case.
+
+The raw data are in
+[`inst/bench/results.csv`](https://github.com/ian-flores/blockqr/blob/main/inst/bench/results.csv),
+and the benchmark scripts are next to it.

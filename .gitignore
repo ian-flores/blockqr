@@ -3,3 +3,4 @@ src/*.so
 src/*.dll
 *.tar.gz
 blockqr.Rcheck/
+docs/
