@@ -10,5 +10,3 @@
   R](https://ian-flores.github.io/blockqr/articles/compatibility.md):
 - [How it
   works](https://ian-flores.github.io/blockqr/articles/internals.md):
-- [Toward an R Core
-  patch](https://ian-flores.github.io/blockqr/articles/r-core.md):
