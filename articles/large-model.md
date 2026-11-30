@@ -62,7 +62,7 @@ t_lm  <- system.time(fit_lm  <- lm(form, data = d))[["elapsed"]]
 t_blm <- system.time(fit_blm <- blm(form, data = d))[["elapsed"]]
 c(lm = t_lm, blm = t_blm, speedup = round(t_lm / t_blm, 2))
 #>      lm     blm speedup 
-#>   1.388   0.670   2.070
+#>   1.544   0.732   2.110
 ```
 
 Part of the time in both fits is spent building the model matrix, which
@@ -77,7 +77,7 @@ t_base <- system.time(f1 <- .lm.fit(X, y))[["elapsed"]]
 t_bqr  <- system.time(f2 <- bqr_lm_fit(X, y))[["elapsed"]]
 c(base = t_base, blockqr = t_bqr, speedup = round(t_base / t_bqr, 2))
 #>    base blockqr speedup 
-#>   1.231   0.471   2.610
+#>   1.334   0.550   2.430
 ```
 
 ## Same answers
@@ -137,7 +137,7 @@ t_bqr <- system.time(
 )[["elapsed"]]
 c(glm = t_glm, blockqr = t_bqr, speedup = round(t_glm / t_bqr, 2))
 #>     glm blockqr speedup 
-#>   8.027   3.761   2.130
+#>   8.907   4.346   2.050
 all.equal(coef(g1), coef(g2))
 #> [1] TRUE
 c(base = g1$iter, blockqr = g2$iter)
