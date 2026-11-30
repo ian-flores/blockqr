@@ -85,8 +85,6 @@ blockqr](https://ian-flores.github.io/blockqr/articles/why.html).
 - [How it
   works](https://ian-flores.github.io/blockqr/articles/internals.html):
   the algorithm
-- [Toward an R Core
-  patch](https://ian-flores.github.io/blockqr/articles/r-core.html)
 
 License: GPL (\>= 2). The fitting code is adapted from R’s `stats`
 package.
@@ -143,5 +141,3 @@ Drop-in replacements for [`lm()`](https://rdrr.io/r/stats/lm.html) and
   R](https://ian-flores.github.io/blockqr/articles/compatibility.md):
 - [How it
   works](https://ian-flores.github.io/blockqr/articles/internals.md):
-- [Toward an R Core
-  patch](https://ian-flores.github.io/blockqr/articles/r-core.md):
