@@ -38,7 +38,7 @@ how the tests check it, and the few documented corner cases.
 
 ## What the tests check
 
-The suite runs 4,977 expectations against
+The suite runs 5,045 expectations against
 [`base::qr()`](https://rdrr.io/r/base/qr.html),
 [`.lm.fit()`](https://rdrr.io/r/stats/lmfit.html),
 [`lm.fit()`](https://rdrr.io/r/stats/lmfit.html),
@@ -89,12 +89,15 @@ The suite runs 4,977 expectations against
 ## Documented deviations
 
 1.  **Results agree to rounding, not bitwise.** Blocked code adds
-    numbers in a different order. The rank decision could only differ if
-    a column’s remaining relative norm were within a few ulps of `tol`.
-    No such case appeared in the fuzz tests, but one could be
-    constructed, and there either decision is numerically equally
-    justified. Note that base R’s own results already vary at this level
-    between BLAS builds.
+    numbers in a different order. The rank decision can therefore differ
+    when a column’s remaining relative norm is within about `1e-9`
+    (relative) of `tol`. In targeted tests, columns placed within
+    `1e-10` of the threshold flipped in about half the fits; at `1e-9`
+    and beyond none did. A plain unblocked re-implementation of `dqrdc2`
+    flips in the same window, so this is a property of the threshold
+    test, not of blocking: base R’s own results vary at this level
+    between BLAS builds. Away from that window (which real data
+    essentially never hits) the decisions are identical.
 2.  **The dropped-column block of `$qr`** (columns after `rank`)
     contains rounding noise in both base R and `blockqr`, and the noise
     differs. Base R never reads it:
@@ -109,3 +112,11 @@ The suite runs 4,977 expectations against
 4.  [`bqr_coef()`](https://ian-flores.github.io/blockqr/reference/bqr_qty.md)
     returns a full `p x ny` matrix with dimnames, as
     [`qr.coef()`](https://rdrr.io/r/base/qr.html) does.
+5.  **[`glm()`](https://rdrr.io/r/stats/glm.html) objects fitted with
+    `method = bqr_glm.fit`.**
+    [`glm()`](https://rdrr.io/r/stats/glm.html) only fills in default
+    `control` settings when the method is `"glm.fit"`, so `fit$control`
+    holds exactly what you passed. If you pass the function itself,
+    `fit$method` stores the whole function, which makes saved objects
+    larger and prints the function. Passing the name,
+    `method = "bqr_glm.fit"` (with `blockqr` attached), avoids this.

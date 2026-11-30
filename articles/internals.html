@@ -211,7 +211,7 @@ with <code>qraux[j] == 0</code>.</p>
 <h2 id="when-the-blocked-path-is-used">When the blocked path is used<a class="anchor" aria-label="anchor" href="#when-the-blocked-path-is-used"></a>
 </h2>
 <p>With <code>path = "auto"</code> (the default), the blocked code runs
-only when <code>p &gt;= 32</code> and <code>n * p^2 &gt;= 2e8</code>.
+only when <code>p &gt;= 64</code> and <code>n * p^2 &gt;= 2e8</code>.
 Otherwise the call goes to base R. Both thresholds come from the
 benchmarks and can be changed with
 <code>options(blockqr.p_min = , blockqr.work_min = )</code>. Use

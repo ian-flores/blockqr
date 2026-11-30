@@ -62,13 +62,15 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="blockqr">blockqr<a class="anchor" aria-label="anchor" href="#blockqr"></a>
 </h1></div>
-<p><strong>Same <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> results, up to 5x faster on big models.</strong></p>
+<!-- badges: start -->
+
+<p><strong>Same <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> results, about 2x faster on big models on one core, more with several.</strong></p>
 <p>Almost all the time <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> spend on a large model goes into one step: a QR decomposition written in the LINPACK style of the late 1970s. It works through the matrix one column at a time. That pattern cannot use what makes modern linear algebra fast. Your optimized BLAS (OpenBLAS, MKL, Apple Accelerate) and your extra CPU cores barely help it. On big data, threads can even make it <em>slower</em>.</p>
 <p><code>blockqr</code> does the same decomposition in blocks of columns, so most of the work becomes matrix-matrix multiplication, which fast BLAS libraries are built for. The answers do not change: same coefficients, same <code>NA</code> for aliased terms, same <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> table, same <code>"lm"</code> object.</p>
 <div class="section level2">
 <h2 id="who-it-is-for">Who it is for<a class="anchor" aria-label="anchor" href="#who-it-is-for"></a>
 </h2>
-<p>You will notice the difference when a model has <strong>hundreds of columns and tens of thousands of rows or more</strong>. Typical cases are factors with many levels, spline bases, fixed effects, or the same model refitted inside a bootstrap or simulation. Small models are passed straight to base R, so they are never slower.</p>
+<p>You will notice the difference when a model has <strong>hundreds of columns and tens of thousands of rows or more</strong>. Typical cases are factors with many levels, spline bases, fixed effects, or the same model refitted inside a bootstrap or simulation. Small models are passed straight to base R, so they run exactly as before.</p>
 </div>
 <div class="section level2">
 <h2 id="usage">Usage<a class="anchor" aria-label="anchor" href="#usage"></a>
@@ -90,7 +92,7 @@
 <div class="section level2">
 <h2 id="how-much-faster">How much faster<a class="anchor" aria-label="anchor" href="#how-much-faster"></a>
 </h2>
-<p>Apple Silicon, OpenBLAS, n = 100,000 rows, 200 columns:</p>
+<p>Apple Silicon, OpenBLAS, n = 100,000 rows, 200 columns. Speedup is relative to base R with the same thread setting:</p>
 <table class="table">
 <thead><tr>
 <th></th>
@@ -119,7 +121,7 @@
 </tr>
 </tbody>
 </table>
-<p>See <a href="https://ian-flores.github.io/blockqr/articles/benchmarks.html">Benchmarks</a> for the full grid, including where blocking does <em>not</em> pay off.</p>
+<p>See <a href="https://ian-flores.github.io/blockqr/articles/benchmarks.html">Benchmarks</a> for the full grid, including where blocking does <em>not</em> pay off. Note that base R’s QR itself gets about 2x <em>slower</em> with a multithreaded BLAS, so against base R’s best setting (one thread) <code><a href="reference/blm.html">blm()</a></code> on all cores is 2.4x faster.</p>
 </div>
 <div class="section level2">
 <h2 id="why-not-rcppeigen-fastglm-or-speedglm">Why not RcppEigen, fastglm or speedglm?<a class="anchor" aria-label="anchor" href="#why-not-rcppeigen-fastglm-or-speedglm"></a>
@@ -172,7 +174,12 @@
 </ul>
 </div>
 
-
+<div class="dev-status">
+<h2 data-toc-skip>Dev status</h2>
+<ul class="list-unstyled">
+<li><a href="https://github.com/ian-flores/blockqr/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/ian-flores/blockqr/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a></li>
+</ul>
+</div>
 
   </aside>
 </div>

@@ -74,9 +74,10 @@
     
 <p>Timings are from an Apple Silicon Mac running R 4.5.2 with OpenBLAS
 0.3.31. Each value is the median of at least three runs. “1 thread”
-means <code>OPENBLAS_NUM_THREADS=1</code>; “all cores” is OpenBLAS’s
-default. Speedup is the time for base R divided by the time for
-<code>blockqr</code>, so above 1 means <code>blockqr</code> is
+means <code>OMP_NUM_THREADS=1</code> (Homebrew’s OpenBLAS is built with
+OpenMP and ignores <code>OPENBLAS_NUM_THREADS</code>); “all cores” is
+OpenBLAS’s default. Speedup is the time for base R divided by the time
+for <code>blockqr</code>, so above 1 means <code>blockqr</code> is
 faster.</p>
 <div class="section level2">
 <h2 id="speedup-of-the-qr-decomposition">Speedup of the QR decomposition<a class="anchor" aria-label="anchor" href="#speedup-of-the-qr-decomposition"></a>
@@ -85,23 +86,26 @@ faster.</p>
 <ul>
 <li>
 <strong>With one thread</strong> the gain comes from blocking alone.
-<code>blockqr</code> is 2-4x faster from about 200 columns up, roughly
-even around 50, and slower (about 0.6x) at 10 columns.</li>
+<code>blockqr</code> is 2-4x faster from about 200 columns up (nb = 32
+throughout), roughly even around 50, and slower (about 0.6x) at 10
+columns.</li>
 <li>
 <strong>With all cores</strong> and many rows the gain grows to
 8-17x. Part of that is base R getting <em>slower</em>: its
 column-at-a-time code makes many tiny BLAS calls, and multithreaded
 OpenBLAS roughly doubles base <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr()</a></code>’s time at n = 100,000.
 Compared with base R’s best setting (one thread), <code>blockqr</code>
-on all cores is 3.4-8.8x faster at n = 100,000 and p &gt;= 200.</li>
+on all cores is 3.4-7.9x faster at n = 100,000 and p &gt;= 200.</li>
 <li>
 <strong>Small problems lose</strong>, especially with threads (n =
 1,000, p = 200). That is why <code>path = "auto"</code> sends a problem
-to base R unless <code>p &gt;= 32</code> and
+to base R unless <code>p &gt;= 64</code> and
 <code>n * p^2 &gt;= 2e8</code>. Every case in this grid that the rule
-sends to <code>blockqr</code> is faster with both thread settings. The
-chart forces the blocked path everywhere, to show where the cutoff comes
-from.</li>
+sends to <code>blockqr</code> is faster with both thread settings, for
+both the QR and the least-squares kernel that <code><a href="../reference/blm.html">blm()</a></code> and
+<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> use. (n = 100,000, p = 50 is roughly break-even and
+stays with base R.) The chart forces the blocked path everywhere, to
+show where the cutoff comes from.</li>
 </ul>
 </div>
 <div class="section level2">

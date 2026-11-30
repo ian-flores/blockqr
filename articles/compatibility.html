@@ -107,7 +107,7 @@ their results are bitwise identical to base R.</li>
 <div class="section level2">
 <h2 id="what-the-tests-check">What the tests check<a class="anchor" aria-label="anchor" href="#what-the-tests-check"></a>
 </h2>
-<p>The suite runs 4,977 expectations against <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">base::qr()</a></code>,
+<p>The suite runs 5,045 expectations against <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">base::qr()</a></code>,
 <code><a href="https://rdrr.io/r/stats/lmfit.html" class="external-link">.lm.fit()</a></code>, <code><a href="https://rdrr.io/r/stats/lmfit.html" class="external-link">lm.fit()</a></code>, <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and
 <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>.</p>
 <ul>
@@ -164,12 +164,16 @@ as in <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr.de
 <ol style="list-style-type: decimal">
 <li>
 <strong>Results agree to rounding, not bitwise.</strong> Blocked
-code adds numbers in a different order. The rank decision could only
-differ if a column’s remaining relative norm were within a few ulps of
-<code>tol</code>. No such case appeared in the fuzz tests, but one could
-be constructed, and there either decision is numerically equally
-justified. Note that base R’s own results already vary at this level
-between BLAS builds.</li>
+code adds numbers in a different order. The rank decision can therefore
+differ when a column’s remaining relative norm is within about
+<code>1e-9</code> (relative) of <code>tol</code>. In targeted tests,
+columns placed within <code>1e-10</code> of the threshold flipped in
+about half the fits; at <code>1e-9</code> and beyond none did. A plain
+unblocked re-implementation of <code>dqrdc2</code> flips in the same
+window, so this is a property of the threshold test, not of blocking:
+base R’s own results vary at this level between BLAS builds. Away from
+that window (which real data essentially never hits) the decisions are
+identical.</li>
 <li>
 <strong>The dropped-column block of <code>$qr</code></strong>
 (columns after <code>rank</code>) contains rounding noise in both base R
@@ -186,6 +190,15 @@ input triggers it.</li>
 <li>
 <code><a href="../reference/bqr_qty.html">bqr_coef()</a></code> returns a full <code>p x ny</code> matrix
 with dimnames, as <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr.coef()</a></code> does.</li>
+<li>
+<strong><code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> objects fitted with
+<code>method = bqr_glm.fit</code>.</strong> <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> only
+fills in default <code>control</code> settings when the method is
+<code>"glm.fit"</code>, so <code>fit$control</code> holds exactly what
+you passed. If you pass the function itself, <code>fit$method</code>
+stores the whole function, which makes saved objects larger and prints
+the function. Passing the name, <code>method = "bqr_glm.fit"</code>
+(with <code>blockqr</code> attached), avoids this.</li>
 </ol>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

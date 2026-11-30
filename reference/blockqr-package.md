@@ -13,6 +13,16 @@ Options: `blockqr.path` (`"auto"`, `"blocked"`, `"base"`), `blockqr.nb`
 (block size, default 32), `blockqr.p_min` and `blockqr.work_min` (see
 [`bqr_use_blocked()`](https://ian-flores.github.io/blockqr/reference/bqr_use_blocked.md)).
 
+## See also
+
+Useful links:
+
+- <https://ian-flores.github.io/blockqr/>
+
+- <https://github.com/ian-flores/blockqr>
+
+- Report bugs at <https://github.com/ian-flores/blockqr/issues>
+
 ## Author
 
 **Maintainer**: Ian Flores <iflores.siaca@hey.com>

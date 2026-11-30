@@ -81,21 +81,20 @@ would involve.</p>
 <ul>
 <li>A C (or Fortran 90) version of the algorithm in
 <code>src/appl/</code> that replaces <code>dqrdc2</code> in
-<code>qr.default</code>, <code>dqrls</code> (that is,
+<code>qr.default</code> and <code>dqrls</code> (that is,
 <code>Cdqrls</code> for <code>lm.fit</code>, <code>.lm.fit</code> and
-<code>glm.fit</code>) and <code>lm.influence</code>.</li>
+<code>glm.fit</code>). <code>lm.influence</code> does not need a change:
+it reuses the model’s stored <code>qr</code> and only calls
+<code>dqrsl</code>.</li>
 <li>The interface
 <code>(x, ldx, n, p, tol, rank, qraux, pivot, work)</code> can stay.
 Only the workspace grows, from <code>2p</code> to about
 <code>2p + n*nb + nb^2 + nb*p</code> doubles, so either callers allocate
 it or the routine uses <code>R_alloc</code>.</li>
-<li>The old <code>dqrdc2</code> symbol has to stay. Packages call it
-directly through <code>.Fortran(.F_dqrdc2)</code> or
-<code>F77_CALL(dqrdc2)</code>, for example <code>MASS</code>,
-<code>nlme</code>, <code>mgcv</code>, <code>survival</code> and
-<code>quantreg</code>. A reverse-dependency check would give the full
-list. The new routine would get a new name, such as
-<code>dqrdc3</code>.</li>
+<li>The old <code>dqrdc2</code> symbol has to stay, because compiled
+code in packages links to it (for example <code>MASS</code> and
+<code>nlme</code>). A reverse-dependency check would give the full list.
+The new routine would get a new name, such as <code>dqrdc3</code>.</li>
 <li>
 <code>dqrsl</code>-based code (<code>qr.qty</code>,
 <code>qr.coef</code>, <code>qr.resid</code>, <code>qr.fitted</code>,
@@ -110,9 +109,11 @@ many right-hand sides would be a separate, optional patch. For a single
 <ul>
 <li>
 <strong>Rounding-level changes.</strong> Rank and pivot decisions
-stay the same, but numbers change in the last digits.
-<code>.Rout.save</code> files and tests that print <code>qr</code>
-internals, or residuals beyond about 7 digits, would need updating.</li>
+stay the same (except for columns within about <code>1e-9</code>
+relative of <code>tol</code>, where base R already varies across BLAS
+builds), but numbers change in the last digits. <code>.Rout.save</code>
+files and tests that print <code>qr</code> internals, or residuals
+beyond about 7 digits, would need updating.</li>
 <li>
 <strong>Small problems.</strong> These should keep the unblocked
 path, below a size threshold or by using <code>nb = 1</code>, which

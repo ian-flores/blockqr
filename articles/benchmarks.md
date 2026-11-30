@@ -2,7 +2,8 @@
 
 Timings are from an Apple Silicon Mac running R 4.5.2 with OpenBLAS
 0.3.31. Each value is the median of at least three runs. “1 thread”
-means `OPENBLAS_NUM_THREADS=1`; “all cores” is OpenBLAS’s default.
+means `OMP_NUM_THREADS=1` (Homebrew’s OpenBLAS is built with OpenMP and
+ignores `OPENBLAS_NUM_THREADS`); “all cores” is OpenBLAS’s default.
 Speedup is the time for base R divided by the time for `blockqr`, so
 above 1 means `blockqr` is faster.
 
@@ -16,18 +17,22 @@ below 1x at p = 200 before reaching 4.4x at p =
 1000.](benchmarks_files/figure-html/speedup-plot-1.png)
 
 - **With one thread** the gain comes from blocking alone. `blockqr` is
-  2-4x faster from about 200 columns up, roughly even around 50, and
-  slower (about 0.6x) at 10 columns.
+  2-4x faster from about 200 columns up (nb = 32 throughout), roughly
+  even around 50, and slower (about 0.6x) at 10 columns.
 - **With all cores** and many rows the gain grows to 8-17x. Part of that
   is base R getting *slower*: its column-at-a-time code makes many tiny
   BLAS calls, and multithreaded OpenBLAS roughly doubles base
   [`qr()`](https://rdrr.io/r/base/qr.html)’s time at n = 100,000.
   Compared with base R’s best setting (one thread), `blockqr` on all
-  cores is 3.4-8.8x faster at n = 100,000 and p \>= 200.
+  cores is 3.4-7.9x faster at n = 100,000 and p \>= 200.
 - **Small problems lose**, especially with threads (n = 1,000, p = 200).
-  That is why `path = "auto"` sends a problem to base R unless `p >= 32`
+  That is why `path = "auto"` sends a problem to base R unless `p >= 64`
   and `n * p^2 >= 2e8`. Every case in this grid that the rule sends to
-  `blockqr` is faster with both thread settings. The chart forces the
+  `blockqr` is faster with both thread settings, for both the QR and the
+  least-squares kernel that
+  [`blm()`](https://ian-flores.github.io/blockqr/reference/blm.md) and
+  [`glm()`](https://rdrr.io/r/stats/glm.html) use. (n = 100,000, p = 50
+  is roughly break-even and stays with base R.) The chart forces the
   blocked path everywhere, to show where the cutoff comes from.
 
 ## Whole model fits

@@ -3,6 +3,25 @@
 ## blockqr 0.1.0
 
 - First version prepared for CRAN.
+- Arguments are validated: `nb` must be a whole number in 1..4096 and
+  `tol` a single finite number (previously bad values were silently
+  coerced, and a huge `nb` overflowed in the C code and returned wrong
+  results).
+- [`bqr_qty()`](https://ian-flores.github.io/blockqr/reference/bqr_qty.md),
+  [`bqr_qy()`](https://ian-flores.github.io/blockqr/reference/bqr_qty.md)
+  and
+  [`bqr_coef()`](https://ian-flores.github.io/blockqr/reference/bqr_qty.md)
+  check that the `qr` object’s `rank` and `qraux` are consistent before
+  calling C.
+- With `tol <= 0` and an exact zero on the diagonal of R,
+  [`bqr_lm_fit()`](https://ian-flores.github.io/blockqr/reference/bqr_lm_fit.md)
+  now back-solves like `dqrsl` (stopping at the zero), matching
+  [`.lm.fit()`](https://rdrr.io/r/stats/lmfit.html).
+- Complex input to
+  [`bqr()`](https://ian-flores.github.io/blockqr/reference/bqr.md)
+  always goes to [`base::qr()`](https://rdrr.io/r/base/qr.html).
+- The automatic cutoff now requires `p >= 64` (was 32), so break-even
+  cases such as n = 1e5, p = 50 stay with base R.
 - [`bqr()`](https://ian-flores.github.io/blockqr/reference/bqr.md):
   blocked Householder QR with `dqrdc2` limited-pivoting semantics (rank
   and pivot identical to `qr(LAPACK = FALSE)`), automatic fallback to

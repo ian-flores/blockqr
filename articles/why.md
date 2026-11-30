@@ -10,11 +10,12 @@ in a QR decomposition, which costs about `n * p^2` operations. With
 operations per fit, or per IRLS iteration of a
 [`glm()`](https://rdrr.io/r/stats/glm.html).
 
-R does this with `dqrdc2`, Ross Ihaka’s 1995 modification of the 1979
-LINPACK routine `dqrdc`. It is accurate and has been stable for decades.
-But it is written as a loop over columns. Each step updates every
-remaining column with a dot product and a vector update, the *level-1*
-BLAS operations `ddot` and `daxpy`.
+R does this with `dqrdc2`, Ross Ihaka’s 1995 modification of the LINPACK
+routine `dqrdc` (dated 1978 in its source header), with fixes to its
+norm updates added in 1999. It is accurate and has been stable for
+decades. But it is written as a loop over columns. Each step updates
+every remaining column with a dot product and a vector update, the
+*level-1* BLAS operations `ddot` and `daxpy`.
 
 Level-1 operations are limited by memory bandwidth, not arithmetic.
 Every step streams the whole remaining matrix through memory once. So:

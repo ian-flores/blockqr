@@ -77,7 +77,7 @@ with `qraux[j] == 0`.
 ## When the blocked path is used
 
 With `path = "auto"` (the default), the blocked code runs only when
-`p >= 32` and `n * p^2 >= 2e8`. Otherwise the call goes to base R. Both
+`p >= 64` and `n * p^2 >= 2e8`. Otherwise the call goes to base R. Both
 thresholds come from the benchmarks and can be changed with
 `options(blockqr.p_min = , blockqr.work_min = )`. Use
 `path = "blocked"`, `path = "base"`, or `options(blockqr.path = )` to

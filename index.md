@@ -1,8 +1,8 @@
 # blockqr
 
 **Same [`lm()`](https://rdrr.io/r/stats/lm.html) and
-[`glm()`](https://rdrr.io/r/stats/glm.html) results, up to 5x faster on
-big models.**
+[`glm()`](https://rdrr.io/r/stats/glm.html) results, about 2x faster on
+big models on one core, more with several.**
 
 Almost all the time [`lm()`](https://rdrr.io/r/stats/lm.html) and
 [`glm()`](https://rdrr.io/r/stats/glm.html) spend on a large model goes
@@ -24,7 +24,7 @@ You will notice the difference when a model has **hundreds of columns
 and tens of thousands of rows or more**. Typical cases are factors with
 many levels, spline bases, fixed effects, or the same model refitted
 inside a bootstrap or simulation. Small models are passed straight to
-base R, so they are never slower.
+base R, so they run exactly as before.
 
 ## Usage
 
@@ -46,7 +46,8 @@ qr.coef(q, y)
 
 ## How much faster
 
-Apple Silicon, OpenBLAS, n = 100,000 rows, 200 columns:
+Apple Silicon, OpenBLAS, n = 100,000 rows, 200 columns. Speedup is
+relative to base R with the same thread setting:
 
 |  | 1 thread | all cores |
 |----|---:|---:|
@@ -56,7 +57,11 @@ Apple Silicon, OpenBLAS, n = 100,000 rows, 200 columns:
 
 See
 [Benchmarks](https://ian-flores.github.io/blockqr/articles/benchmarks.html)
-for the full grid, including where blocking does *not* pay off.
+for the full grid, including where blocking does *not* pay off. Note
+that base R’s QR itself gets about 2x *slower* with a multithreaded
+BLAS, so against base R’s best setting (one thread)
+[`blm()`](https://ian-flores.github.io/blockqr/reference/blm.md) on all
+cores is 2.4x faster.
 
 ## Why not RcppEigen, fastglm or speedglm?
 

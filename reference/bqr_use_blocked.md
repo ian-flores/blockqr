@@ -5,13 +5,13 @@ With `path = "auto"`,
 [`bqr_lm.fit()`](https://ian-flores.github.io/blockqr/reference/bqr_lm.fit.md),
 [`blm()`](https://ian-flores.github.io/blockqr/reference/blm.md) and
 [`bqr_glm.fit()`](https://ian-flores.github.io/blockqr/reference/bqr_glm.fit.md)
-use the blocked algorithm only when `p >= p_min` and
-`n * p^2 >= work_min`; otherwise they forward to the unblocked base R
-code ([`qr()`](https://rdrr.io/r/base/qr.html),
+use the blocked algorithm only when `p >= p_min` (default 64) and
+`n * p^2 >= work_min` (default 2e8); otherwise they forward to the
+unblocked base R code ([`qr()`](https://rdrr.io/r/base/qr.html),
 [`.lm.fit()`](https://rdrr.io/r/stats/lmfit.html)), which is as fast or
 faster there. The defaults come from the package benchmarks
-(`inst/bench/RESULTS.md`) and can be changed with
-`options(blockqr.p_min = , blockqr.work_min = )`.
+(`system.file("bench", "RESULTS.md", package = "blockqr")`) and can be
+changed with `options(blockqr.p_min = , blockqr.work_min = )`.
 
 ## Usage
 
@@ -19,7 +19,7 @@ faster there. The defaults come from the package benchmarks
 bqr_use_blocked(
   n,
   p,
-  p_min = getOption("blockqr.p_min", 32),
+  p_min = getOption("blockqr.p_min", 64),
   work_min = getOption("blockqr.work_min", 2e+08)
 )
 ```
