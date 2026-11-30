@@ -246,6 +246,10 @@ static int bqr_core(double *x, int n, int p, double tol, int nb,
     int kk = p; /* 0-based first rejected position (dqrdc2: k - 1) */
 
     for (l0 = 0; l0 < lup; l0 += nb) {
+	/* Allow Ctrl-C between panels. All workspace comes from R_alloc and
+	   x is a fresh copy owned by the caller's .Call, so a longjmp from
+	   here leaks nothing and leaves the user's matrix untouched. */
+	R_CheckUserInterrupt();
 	int lend = l0 + nb < lup ? l0 + nb : lup;
 	int b = lend - l0;
 	P.l0 = l0;
@@ -357,6 +361,7 @@ static void qy_core(const double *x, int n, int k, const double *qraux,
     for (int j = 0; j < ju; j++) has[j] = qraux[j] != 0.0;
     int nblk = ju / nb + (ju % nb != 0); /* no overflow for large nb */
     for (int s = 0; s < nblk; s++) {
+	R_CheckUserInterrupt();
 	int bi = trans ? s : nblk - 1 - s;
 	int j0 = bi * nb;
 	int b = j0 + nb < ju ? nb : ju - j0;

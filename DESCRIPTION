@@ -20,6 +20,7 @@ URL: https://ian-flores.github.io/blockqr/, https://github.com/ian-flores/blockq
 BugReports: https://github.com/ian-flores/blockqr/issues
 License: GPL (>= 2)
 Encoding: UTF-8
+Language: en-US
 Depends: R (>= 4.1.0)
 Imports: stats, utils
 Suggests:

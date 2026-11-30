@@ -43,7 +43,7 @@ it, because it decides which columns to drop differently.
   column is moved to the end only if, after removing everything before
   it, less than `tol` (1e-7) of its original norm is left.
 
-Several `lm()` behaviours depend on that rule:
+Several `lm()` behaviors depend on that rule:
 
 * An aliased term gets an `NA` coefficient, and it is always the *later*
   of two collinear terms that is dropped.

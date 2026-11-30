@@ -65,3 +65,20 @@ test_that("fallback thresholds: options are validated, defaults exclude p = 50",
     options(old)
     options(blockqr.work_min = NULL)
 })
+
+test_that("long factorizations can be interrupted (R_CheckUserInterrupt)", {
+    skip_on_cran()
+    set.seed(3)
+    x <- matrix(rnorm(20000 * 1500), 20000)
+    x0 <- x[1:5, 1:5]
+    t0 <- proc.time()[["elapsed"]]
+    setTimeLimit(elapsed = 0.3, transient = TRUE)
+    on.exit(setTimeLimit(elapsed = Inf), add = TRUE)
+    expect_error(bqr(x, path = "blocked"), "time limit")
+    setTimeLimit(elapsed = Inf)
+    # stopped well before a full factorization would finish (measured on an
+    # M-series Mac: ~0.8 s with the interrupt checks, ~3.6 s without)
+    expect_lt(proc.time()[["elapsed"]] - t0, 2)
+    # the caller's matrix is untouched
+    expect_identical(x[1:5, 1:5], x0)
+})
