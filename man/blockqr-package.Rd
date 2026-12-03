@@ -29,7 +29,7 @@ Useful links:
 
 Other contributors:
 \itemize{
-  \item R Core Team (lm.fit(), lm.wfit(), glm.fit() and lm() code adapted from R's stats package; dqrdc2 algorithm) [copyright holder]
+  \item R Core Team (lm.fit(), lm.wfit(), glm.fit(), lm(), cor(), cov(), var(), dist(), scale(), acf() and filter() code adapted from R's stats package; dqrdc2 algorithm) [copyright holder]
 }
 
 }
