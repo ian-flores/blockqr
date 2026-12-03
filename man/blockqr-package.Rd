@@ -4,16 +4,35 @@
 \name{blockqr-package}
 \alias{blockqr}
 \alias{blockqr-package}
-\title{blockqr: Blocked Householder QR Compatible with R's LINPACK 'dqrdc2'}
+\title{blockqr: Faster Drop-in Replacements for Base R Numerical Routines}
 \description{
-A blocked (level-3 BLAS) Householder QR that reproduces the limited
-column pivoting, rank and storage format of R's \code{dqrdc2}, plus
-\code{\link[=blm]{blm()}} (an \code{lm()} equivalent) and \code{\link[=bqr_glm.fit]{bqr_glm.fit()}} (a \code{glm()} method).
+Faster versions of base R routines that return the same results:
 }
 \details{
-Options: \code{blockqr.path} (\code{"auto"}, \code{"blocked"}, \code{"base"}),
-\code{blockqr.nb} (block size, default 32), \code{blockqr.p_min} and
+\itemize{
+\item \code{\link[=bqr]{bqr()}}, \code{\link[=blm]{blm()}}, \code{\link[=bqr_glm.fit]{bqr_glm.fit()}} and friends: a blocked (level-3
+BLAS) Householder QR that reproduces the pivoting, rank and storage
+format of R's \code{dqrdc2}, for \code{qr()}, \code{lm()} and \code{glm()}.
+\item \code{\link[=bcor]{bcor()}}, \code{\link[=bcov]{bcov()}}, \code{\link[=bvar]{bvar()}} for \code{cor()}, \code{cov()} and \code{var()}.
+\item \code{\link[=bdist]{bdist()}} for \code{dist()}.
+\item \code{\link[=bscale]{bscale()}} for \code{scale()}.
+\item \code{\link[=bacf]{bacf()}} for \code{acf()}.
+\item \code{\link[=bfilter]{bfilter()}} for \code{filter()}.
+}
+
+Options:
+\itemize{
+\item \code{blockqr.path} (\code{"auto"}, \code{"blocked"}, \code{"base"}): which code to use;
+\code{"auto"} sends small problems to base R.
+\item \code{blockqr.threads}: threads for \code{\link[=bdist]{bdist()}} and \code{\link[=bfilter]{bfilter()}} (OpenMP
+builds only; default: number of physical cores).
+\item QR: \code{blockqr.nb} (block size, default 32), \code{blockqr.p_min},
 \code{blockqr.work_min} (see \code{\link[=bqr_use_blocked]{bqr_use_blocked()}}).
+\item Cutoffs for \code{"auto"}: \code{blockqr.cov_work_min}, \code{blockqr.dist_work_min},
+\code{blockqr.dist_gram_min}, \code{blockqr.scale_min},
+\code{blockqr.acf_fft_min_lag}, \code{blockqr.filter_min_len},
+\code{blockqr.filter_work_min} (see each function's help page).
+}
 }
 \seealso{
 Useful links:
