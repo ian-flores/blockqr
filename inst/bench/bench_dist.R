@@ -13,20 +13,26 @@ cases <- rbind(cases, expand.grid(n = 3000, p = c(4, 100),
                      method = c("manhattan", "maximum", "canberra", "binary", "minkowski"),
                      stringsAsFactors = FALSE))
 cases <- rbind(cases, data.frame(n = 10000, p = c(3, 50), method = "euclidean"))
+cases <- rbind(cases, data.frame(n = c(3000, 3000), p = c(20, 400),
+                                 method = "euclidean_na"))
 res <- do.call(rbind, lapply(seq_len(nrow(cases)), function(r) {
   cs <- cases[r, ]
   x <- matrix(rnorm(cs$n * cs$p), cs$n)
   if (cs$method == "binary") x <- (x > 0.5) * 1
+  if (cs$method == "euclidean_na") {             # 1% missing values
+    x[sample(length(x), length(x) %/% 100)] <- NA
+    cs$method <- "euclidean"; lab <- "euclidean_na"
+  } else lab <- cs$method
   a <- function() dist(x, cs$method)
   b <- function(g) { options(blockqr.dist_gram_min = g)
                      bdist(x, cs$method, threads = thr, path = "blocked") }
   ta <- tm(a); td <- tm(function() b(Inf))
   tg <- if (cs$method == "euclidean") tm(function() b(0)) else NA
-  err <- max(abs(as.numeric(a()) - as.numeric(b(16))) / pmax(as.numeric(a()), 1e-300))
-  cat(sprintf("%-9s n=%-5g p=%-3g base %7.3fs  direct %7.3fs (%5.1fx)  gram %7s  max rel err %.1e\n",
-      cs$method, cs$n, cs$p, ta, td, ta / td,
+  err <- max(abs(as.numeric(a()) - as.numeric(b(16))) / pmax(as.numeric(a()), 1e-300), na.rm = TRUE)
+  cat(sprintf("%-12s n=%-5g p=%-3g base %7.3fs  direct %7.3fs (%5.1fx)  gram %7s  max rel err %.1e\n",
+      lab, cs$n, cs$p, ta, td, ta / td,
       if (is.na(tg)) "-" else sprintf("%.3fs (%4.1fx)", tg, ta / tg), err))
-  data.frame(label = label, threads = thr, method = cs$method, n = cs$n, p = cs$p,
+  data.frame(label = label, threads = thr, method = lab, n = cs$n, p = cs$p,
              base_sec = ta, direct_sec = td, gram_sec = tg, max_rel_err = err)
 }))
 write.csv(res, out, row.names = FALSE)

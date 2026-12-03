@@ -87,8 +87,14 @@ only). Max relative difference from `stats::dist()` <= 2e-15.
 | binary | 3000 | 100 | 2.55 s | 0.9x | - | 7.2x | - |
 | minkowski | 3000 | 100 | 1.82 s | 1.1x | - | 6.9x | - |
 
-Hence the default Gram cutoff (`blockqr.dist_gram_min`): 64 columns when
-running multithreaded under OpenMP, else 2.
+Default Gram cutoff (`blockqr.dist_gram_min`): 2 columns without OpenMP
+threads; 1000 columns when running multithreaded under OpenMP, because on
+a 16-core Linux x86 machine (GCP c4-standard-16) the threaded direct
+kernel beat the Gram path at every width up to 500 columns (e.g. 26x vs
+3.5x at 3000 x 100), while on Apple Silicon with 8 threads the Gram path
+still won from about 100 columns, and on a 16-core ARM64 server (GCP
+c4a-standard-16) it won up to about 100-300 columns (33x vs 20x at
+3000 x 100, 49x vs 66x at 3000 x 500); hence 300 on Linux/ARM64.
 
 ## Scaling, time series and binary distance (`bench_misc.R`)
 
@@ -115,8 +121,9 @@ Raw data: `misc-noomp-1.csv` (no OpenMP, 1 thread), `misc-omp-8.csv`
 | dist binary | 3000 x 100 | 2.56 s | 140x | 478x | identical |
 | dist binary | 3000 x 1000 | 29.3 s | 329x | 960x | identical |
 
-Defaults that follow: `bacf()` uses the FFT from lag 64
-(`blockqr.acf_fft_min_lag`); `bfilter()` needs >= 8 coefficients
+Defaults that follow: `bacf()` uses the FFT from lag 128
+(`blockqr.acf_fft_min_lag`; break-even was about lag 32 here but about lag
+128 on a GCP c4-standard-16 Intel Xeon); `bfilter()` needs >= 8 coefficients
 (`blockqr.filter_min_len`).
 
 ## Kernel tables
