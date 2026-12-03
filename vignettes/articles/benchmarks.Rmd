@@ -4,7 +4,7 @@ title: "Benchmarks"
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE,
-                      dev = "png", dpi = 144, fig.width = 8, fig.height = 4)
+                      dev = "png", dpi = 144, fig.width = 8, fig.height = 4.4)
 bench <- function(f) read.csv(system.file("bench", f, package = "blockqr"))
 res <- bench("results.csv")
 mod <- read.csv(system.file("bench", "results_models.csv", package = "blockqr"))
@@ -15,6 +15,48 @@ w <- reshape(r[, c("threads", "n", "p", "method", "median_sec")],
 names(w) <- sub("^median_sec\\.", "", names(w))
 w$speedup <- w$qr_dqrdc2 / w$bqr_nb32
 w <- w[order(w$threads, w$n, w$p), ]
+# Two panels (1 thread / all cores) of speedup vs columns, one line per
+# row count, with a shared legend across the top.
+cols <- c("1000" = "#b8860b", "10000" = "#2a6aa8", "1e+05" = "#9c3d2a")
+labs <- c("1000" = "n = 1,000 rows", "10000" = "n = 10,000 rows",
+          "1e+05" = "n = 100,000 rows")
+ink <- "#2b1f12"; muted <- "#6b5a45"; grid <- "#e8dcc4"
+speedup_chart <- function(d, threads, xat, yat, ylim, ylab) {
+    op <- par(bg = "#fbf6ec", col.axis = muted, col.lab = ink, fg = muted,
+              family = "sans", las = 1, cex.axis = 0.85)
+    on.exit(par(op))
+    layout(matrix(c(1, 1, 2, 3), 2, byrow = TRUE), heights = c(0.16, 1))
+    par(mar = c(0, 0, 0, 0))
+    plot.new()
+    present <- names(cols)[names(cols) %in% as.character(d$n)]
+    legend("center", horiz = TRUE, bty = "n", cex = 0.85, text.col = ink,
+           legend = c(labs[present], "1x = same speed as base R"),
+           col = c(cols[present], ink), lty = c(rep(1, length(present)), 2),
+           lwd = c(rep(2, length(present)), 1.5),
+           pch = c(rep(21, length(present)), NA),
+           pt.bg = c(cols[present], NA), pt.cex = 1.2)
+    for (th in threads) {
+        par(mar = c(4.2, 4.6, 2.2, 1))
+        s <- d[d$threads == th, ]
+        plot(NA, xlim = range(xat), ylim = ylim, log = "xy", axes = FALSE,
+             xlab = "columns (p)", ylab = if (th == threads[1]) ylab else "")
+        abline(h = yat, col = grid, lwd = 1)
+        abline(v = xat, col = grid, lwd = 1)
+        abline(h = 1, col = ink, lwd = 1.5, lty = 2)
+        axis(1, at = xat, lwd = 0, lwd.ticks = 0, gap.axis = 0)
+        axis(2, at = yat, labels = paste0(yat, "x"), lwd = 0, lwd.ticks = 0)
+        title(if (th == "1") "1 thread" else "all cores", adj = 0,
+              col.main = ink, font.main = 2, cex.main = 1)
+        for (k in names(cols)) {
+            dk <- s[as.character(s$n) == k, ]
+            if (!nrow(dk)) next
+            dk <- dk[order(dk$p), ]
+            lines(dk$p, dk$speedup, col = cols[k], lwd = 2)
+            points(dk$p, dk$speedup, pch = 21, bg = cols[k], col = "#fbf6ec",
+                   cex = 1.3, lwd = 1.5)
+        }
+    }
+}
 ```
 
 Timings are from an Apple Silicon Mac running R 4.5.2 with OpenBLAS 0.3.31.
@@ -33,44 +75,9 @@ macOS toolchain builds without it.
 ## Speedup of the QR decomposition
 
 ```{r speedup-plot, fig.alt = "Two line charts of blockqr's speedup over base R's qr() against the number of columns p, on log scales, one line per row count n. With one thread, speedup rises from about 0.6x at p = 10 to 3-4x at p = 1000. With all cores, n = 100,000 rises from 1.2x to 17x, while n = 1,000 dips below 1x at p = 200 before reaching 4.4x at p = 1000."}
-cols <- c("1000" = "#b8860b", "10000" = "#2a6aa8", "1e+05" = "#9c3d2a")
-labs <- c("1000" = "n = 1,000", "10000" = "n = 10,000", "1e+05" = "n = 100,000")
-ink <- "#2b1f12"; muted <- "#6b5a45"; grid <- "#e8dcc4"
-op <- par(mfrow = c(1, 2), mar = c(4.2, 4.2, 2.6, 6.5), bg = "#fbf6ec",
-          col.axis = muted, col.lab = ink, fg = muted, family = "sans",
-          las = 1, cex.axis = 0.85)
-ylim <- c(0.4, 20)
-for (th in c("1", "default")) {
-    s <- w[w$threads == th, ]
-    plot(NA, xlim = c(10, 1000), ylim = ylim, log = "xy", axes = FALSE,
-         xlab = "columns (p)", ylab = if (th == "1") "speedup vs qr()" else "")
-    abline(h = c(0.5, 2, 5, 10, 20), col = grid, lwd = 1)
-    abline(v = c(10, 50, 200, 500, 1000), col = grid, lwd = 1)
-    abline(h = 1, col = ink, lwd = 1.5, lty = 2)
-    axis(1, at = c(10, 50, 200, 500, 1000), lwd = 0, lwd.ticks = 0)
-    axis(2, at = c(0.5, 1, 2, 5, 10, 20),
-         labels = c("0.5x", "1x", "2x", "5x", "10x", "20x"),
-         lwd = 0, lwd.ticks = 0)
-    title(if (th == "1") "1 thread" else "all cores", adj = 0,
-          col.main = ink, font.main = 2, cex.main = 1)
-    ends <- c()
-    for (k in names(cols)) {
-        d <- s[as.character(s$n) == k, ]
-        if (!nrow(d)) next
-        lines(d$p, d$speedup, col = cols[k], lwd = 2)
-        points(d$p, d$speedup, pch = 21, bg = cols[k], col = "#fbf6ec",
-               cex = 1.3, lwd = 1.5)
-        ends[k] <- log10(d$speedup[nrow(d)])
-    }
-    # dodge end labels so they never overlap (min gap in log10 units)
-    o <- order(ends); y <- ends[o]; gap <- 0.11
-    for (i in seq_along(y)[-1]) y[i] <- max(y[i], y[i - 1] + gap)
-    y <- y - (mean(y) - mean(ends[o]))  # re-centre the stack on the data
-    for (i in seq_along(o))
-        mtext(labs[names(ends)[o][i]], side = 4, at = 10^y[i], line = 0.4,
-              las = 1, col = ink, cex = 0.75, adj = 0)
-}
-par(op)
+speedup_chart(w, threads = c("1", "default"),
+              xat = c(10, 50, 200, 500, 1000), yat = c(0.5, 1, 2, 5, 10, 20),
+              ylim = c(0.4, 20), ylab = "speedup vs qr()")
 ```
 
 * **With one thread** the gain comes from blocking alone. `blockqr` is 2-4x
@@ -140,41 +147,9 @@ in almost every case.
 ```{r cor-plot, fig.alt = "Two line charts of bcor()'s speedup over cor() against the number of columns p, on log scales, one line per row count n. Speedup rises from about 1.1-1.3x at 5 columns to about 4x at 25, 10x at 100 and 18-21x at 500 columns with one thread, reaching 25-30x at 500 columns with all cores."}
 cv <- rbind(bench("cov-1.csv"), bench("cov-default.csv"))
 cr <- cv[cv$kernel == "cor" & cv$use == "everything" & cv$n %in% c(1e3, 1e4, 1e5), ]
-op <- par(mfrow = c(1, 2), mar = c(4.2, 4.2, 2.6, 6.5), bg = "#fbf6ec",
-          col.axis = muted, col.lab = ink, fg = muted, family = "sans",
-          las = 1, cex.axis = 0.85)
-for (th in c("1", "default")) {
-    s <- cr[cr$threads == th, ]
-    plot(NA, xlim = c(5, 500), ylim = c(0.8, 40), log = "xy", axes = FALSE,
-         xlab = "columns (p)", ylab = if (th == "1") "speedup vs cor()" else "")
-    abline(h = c(2, 5, 10, 20, 40), col = grid, lwd = 1)
-    abline(v = c(5, 10, 25, 50, 100, 500), col = grid, lwd = 1)
-    abline(h = 1, col = ink, lwd = 1.5, lty = 2)
-    axis(1, at = c(5, 10, 25, 50, 100, 500), lwd = 0, lwd.ticks = 0,
-         gap.axis = 0)
-    axis(2, at = c(1, 2, 5, 10, 20, 40),
-         labels = c("1x", "2x", "5x", "10x", "20x", "40x"),
-         lwd = 0, lwd.ticks = 0)
-    title(if (th == "1") "1 thread" else "all cores", adj = 0,
-          col.main = ink, font.main = 2, cex.main = 1)
-    ends <- c()
-    for (k in names(cols)) {
-        d <- s[as.character(s$n) == k, ]
-        if (!nrow(d)) next
-        d <- d[order(d$p), ]
-        lines(d$p, d$speedup, col = cols[k], lwd = 2)
-        points(d$p, d$speedup, pch = 21, bg = cols[k], col = "#fbf6ec",
-               cex = 1.3, lwd = 1.5)
-        ends[k] <- log10(d$speedup[nrow(d)])
-    }
-    o <- order(ends); y <- ends[o]; gap <- 0.11
-    for (i in seq_along(y)[-1]) y[i] <- max(y[i], y[i - 1] + gap)
-    y <- y - (mean(y) - mean(ends[o]))
-    for (i in seq_along(o))
-        mtext(labs[names(ends)[o][i]], side = 4, at = 10^y[i], line = 0.4,
-              las = 1, col = ink, cex = 0.75, adj = 0)
-}
-par(op)
+speedup_chart(cr, threads = c("1", "default"),
+              xat = c(5, 10, 25, 50, 100, 500), yat = c(1, 2, 5, 10, 20, 40),
+              ylim = c(0.8, 40), ylab = "speedup vs cor()")
 ```
 
 Speedup grows with the number of columns, because base R's cost per pair
