@@ -33,7 +33,13 @@
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
 <li class="nav-item"><a class="nav-link" href="../articles/blockqr.html">Get started</a></li>
-<li class="nav-item"><a class="nav-link" href="../articles/large-model.html">Example</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
+<li><a class="dropdown-item" href="../articles/large-model.html">A large regression</a></li>
+    <li><a class="dropdown-item" href="../articles/large-matrix.html">Correlation and clustering on a large matrix</a></li>
+  </ul>
+</li>
 <li class="nav-item"><a class="nav-link" href="../articles/why.html">Why</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/benchmarks.html">Benchmarks</a></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
@@ -77,80 +83,7 @@
 the QR decomposition (<code>src/bqr.c</code>); the last sections cover
 the other functions.</p>
 <div class="section level2">
-<h2 id="the-idea">The idea<a class="anchor" aria-label="anchor" href="#the-idea"></a>
-</h2>
-<p>A Householder QR applies one reflector
-<code>H_j = I - v_j v_j^T / v1_j</code> per column. LINPACK applies each
-reflector to all remaining columns right away, one level-1 BLAS pass at
-a time. A blocked QR collects <code>nb</code> reflectors into the
-compact WY form <code>Q = I - V T V^T</code> and applies them to the
-rest of the matrix in one go, with two <code>dgemm</code> calls and one
-<code>dtrmm</code>.</p>
-<p>The difficulty is that <code>dqrdc2</code> decides <em>during</em>
-the sweep whether each column is kept. That decision depends on the
-column’s remaining norm after all earlier reflectors. In a blocked code,
-columns outside the current panel have not received the panel’s
-reflectors yet, so their norms are not up to date. <code>blockqr</code>
-handles this with a left-looking panel.</p>
-</div>
-<div class="section level2">
-<h2 id="the-panel-loop">The panel loop<a class="anchor" aria-label="anchor" href="#the-panel-loop"></a>
-</h2>
-<p><code>bqr(x, tol, nb)</code> processes columns in panels of
-<code>nb</code>:</p>
-<ol style="list-style-type: decimal">
-<li>
-<strong>Initial norms</strong>, as in <code>dqrdc2</code>:
-<code>qraux[j] = ||x[, j]||</code>, and
-<code>work[j, 1] = work[j, 2] = qraux[j]</code> (<code>work[j, 2]</code>
-is 1 for zero columns).</li>
-<li>
-<strong>Catching up a column.</strong> When a column arrives at
-position <code>l</code>, it is given the reflectors of the current panel
-that it is missing (<code>l0..l-1</code>), with <code>dgemv</code>
-against the panel’s <code>V</code> and <code>T</code>. A leading
-sub-block of a forward <code>T</code> is the <code>T</code> of that
-sub-product, so a column that needs only some of the reflectors gets
-exactly those. The <code>dqrdc2</code> norm downdates for those steps
-are then replayed in order:
-<code>qraux[j] *= sqrt(1 - (|x[l, j]| / qraux[j])^2)</code>, or the norm
-is recomputed when that factor drops below <code>1e-6</code>. This
-replay matches <code>dqrdc2</code> up to rounding, for two reasons. Row
-<code>l</code> of a column is final once reflector <code>l</code> has
-been applied. And the norm of rows <code>l+1..n</code> does not change
-under the later reflectors, which are orthogonal.</li>
-<li>
-<strong>The pivoting test</strong>, the same as in
-<code>dqrdc2</code>. If <code>qraux[l] &lt; work[l, 2] * tol</code>, the
-column moves to the end of the <em>whole</em> matrix, the following
-columns shift left, and the column that now sits at <code>l</code> is
-caught up and tested in turn.</li>
-<li>
-<strong>Making the reflector</strong>, with <code>dqrdc2</code>’s
-formulas: <code>nrmxl = sign(||x[l:n, l]||, x[l, l])</code>, scale by
-<code>1 / nrmxl</code>, <code>v1 = 1 + x[l, l]</code>,
-<code>qraux[l] = v1</code>, <code>x[l, l] = -nrmxl</code>. LAPACK’s
-<code>dlarfg</code> is deliberately not used, because it handles zero
-sub-columns and tiny norms differently.</li>
-<li>
-<strong>Updating the rest of the matrix</strong> at the end of each
-panel: <code>C &lt;- (I - V T^T V^T) C</code> for the untouched columns,
-then their norm downdates are replayed. Columns that were rejected
-<em>inside</em> the panel have already received some of its reflectors,
-so they are finished one at a time.</li>
-<li>
-<strong>Rank</strong> is <code>min(k - 1, n)</code>, as in
-<code>dqrdc2</code>. The output is already in LINPACK layout, so no
-conversion is needed.</li>
-</ol>
-<p><code><a href="../reference/bqr_qty.html">bqr_qty()</a></code>, <code><a href="../reference/bqr_qty.html">bqr_qy()</a></code> and
-<code><a href="../reference/bqr_qty.html">bqr_coef()</a></code> apply <code>Q^T</code> and <code>Q</code>
-blockwise with the same compact-WY kernel. Following <code>dqrsl</code>,
-they use only reflectors <code>1..min(rank, n - 1)</code> and skip any
-with <code>qraux[j] == 0</code>.</p>
-</div>
-<div class="section level2">
-<h2 id="functions-and-what-they-replace">Functions and what they replace<a class="anchor" aria-label="anchor" href="#functions-and-what-they-replace"></a>
+<h2 id="overview">Overview<a class="anchor" aria-label="anchor" href="#overview"></a>
 </h2>
 <table class="table">
 <colgroup>
@@ -240,8 +173,86 @@ with <code>qraux[j] == 0</code>.</p>
 </table>
 </div>
 <div class="section level2">
-<h2 id="when-the-blocked-path-is-used">When the blocked path is used<a class="anchor" aria-label="anchor" href="#when-the-blocked-path-is-used"></a>
+<h2 id="the-qr-decomposition">The QR decomposition<a class="anchor" aria-label="anchor" href="#the-qr-decomposition"></a>
 </h2>
+<p>Used by <code><a href="../reference/bqr.html">bqr()</a></code>, <code><a href="../reference/blm.html">blm()</a></code>,
+<code><a href="../reference/bqr_glm.fit.html">bqr_glm.fit()</a></code> and the <code>bqr_lm*</code> functions.</p>
+<div class="section level3">
+<h3 id="the-idea">The idea<a class="anchor" aria-label="anchor" href="#the-idea"></a>
+</h3>
+<p>A Householder QR applies one reflector
+<code>H_j = I - v_j v_j^T / v1_j</code> per column. LINPACK applies each
+reflector to all remaining columns right away, one level-1 BLAS pass at
+a time. A blocked QR collects <code>nb</code> reflectors into the
+compact WY form <code>Q = I - V T V^T</code> and applies them to the
+rest of the matrix in one go, with two <code>dgemm</code> calls and one
+<code>dtrmm</code>.</p>
+<p>The difficulty is that <code>dqrdc2</code> decides <em>during</em>
+the sweep whether each column is kept. That decision depends on the
+column’s remaining norm after all earlier reflectors. In a blocked code,
+columns outside the current panel have not received the panel’s
+reflectors yet, so their norms are not up to date. <code>blockqr</code>
+handles this with a left-looking panel.</p>
+</div>
+<div class="section level3">
+<h3 id="the-panel-loop">The panel loop<a class="anchor" aria-label="anchor" href="#the-panel-loop"></a>
+</h3>
+<p><code>bqr(x, tol, nb)</code> processes columns in panels of
+<code>nb</code>:</p>
+<ol style="list-style-type: decimal">
+<li>
+<strong>Initial norms</strong>, as in <code>dqrdc2</code>:
+<code>qraux[j] = ||x[, j]||</code>, and
+<code>work[j, 1] = work[j, 2] = qraux[j]</code> (<code>work[j, 2]</code>
+is 1 for zero columns).</li>
+<li>
+<strong>Catching up a column.</strong> When a column arrives at
+position <code>l</code>, it is given the reflectors of the current panel
+that it is missing (<code>l0..l-1</code>), with <code>dgemv</code>
+against the panel’s <code>V</code> and <code>T</code>. A leading
+sub-block of a forward <code>T</code> is the <code>T</code> of that
+sub-product, so a column that needs only some of the reflectors gets
+exactly those. The <code>dqrdc2</code> norm downdates for those steps
+are then replayed in order:
+<code>qraux[j] *= sqrt(1 - (|x[l, j]| / qraux[j])^2)</code>, or the norm
+is recomputed when that factor drops below <code>1e-6</code>. This
+replay matches <code>dqrdc2</code> up to rounding, for two reasons. Row
+<code>l</code> of a column is final once reflector <code>l</code> has
+been applied. And the norm of rows <code>l+1..n</code> does not change
+under the later reflectors, which are orthogonal.</li>
+<li>
+<strong>The pivoting test</strong>, the same as in
+<code>dqrdc2</code>. If <code>qraux[l] &lt; work[l, 2] * tol</code>, the
+column moves to the end of the <em>whole</em> matrix, the following
+columns shift left, and the column that now sits at <code>l</code> is
+caught up and tested in turn.</li>
+<li>
+<strong>Making the reflector</strong>, with <code>dqrdc2</code>’s
+formulas: <code>nrmxl = sign(||x[l:n, l]||, x[l, l])</code>, scale by
+<code>1 / nrmxl</code>, <code>v1 = 1 + x[l, l]</code>,
+<code>qraux[l] = v1</code>, <code>x[l, l] = -nrmxl</code>. LAPACK’s
+<code>dlarfg</code> is deliberately not used, because it handles zero
+sub-columns and tiny norms differently.</li>
+<li>
+<strong>Updating the rest of the matrix</strong> at the end of each
+panel: <code>C &lt;- (I - V T^T V^T) C</code> for the untouched columns,
+then their norm downdates are replayed. Columns that were rejected
+<em>inside</em> the panel have already received some of its reflectors,
+so they are finished one at a time.</li>
+<li>
+<strong>Rank</strong> is <code>min(k - 1, n)</code>, as in
+<code>dqrdc2</code>. The output is already in LINPACK layout, so no
+conversion is needed.</li>
+</ol>
+<p><code><a href="../reference/bqr_qty.html">bqr_qty()</a></code>, <code><a href="../reference/bqr_qty.html">bqr_qy()</a></code> and
+<code><a href="../reference/bqr_qty.html">bqr_coef()</a></code> apply <code>Q^T</code> and <code>Q</code>
+blockwise with the same compact-WY kernel. Following <code>dqrsl</code>,
+they use only reflectors <code>1..min(rank, n - 1)</code> and skip any
+with <code>qraux[j] == 0</code>.</p>
+</div>
+<div class="section level3">
+<h3 id="when-the-blocked-path-is-used">When the blocked path is used<a class="anchor" aria-label="anchor" href="#when-the-blocked-path-is-used"></a>
+</h3>
 <p>With <code>path = "auto"</code> (the default), the blocked code runs
 only when <code>p &gt;= 64</code> and <code>n * p^2 &gt;= 2e8</code>.
 Otherwise the call goes to base R. Both thresholds come from the
@@ -249,6 +260,7 @@ benchmarks and can be changed with
 <code>options(blockqr.p_min = , blockqr.work_min = )</code>. Use
 <code>path = "blocked"</code>, <code>path = "base"</code>, or
 <code>options(blockqr.path = )</code> to force one route.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="correlation-and-covariance">Correlation and covariance<a class="anchor" aria-label="anchor" href="#correlation-and-covariance"></a>

@@ -1,38 +1,59 @@
 # Why blockqr
 
-## The bottleneck
+## Base R works one piece at a time
 
-For a model matrix with `n` rows and `p` columns,
-[`lm()`](https://rdrr.io/r/stats/lm.html) and
-[`glm()`](https://rdrr.io/r/stats/glm.html) spend almost all their time
-in a QR decomposition, which costs about `n * p^2` operations. With
-100,000 rows and 500 columns that is 25 billion floating-point
-operations per fit, or per IRLS iteration of a
-[`glm()`](https://rdrr.io/r/stats/glm.html).
+Much of base R’s numerical core was written to be simple and exact, and
+it is. But a lot of it works through the data one small piece at a time:
 
-R does this with `dqrdc2`, Ross Ihaka’s 1995 modification of the LINPACK
-routine `dqrdc` (dated 1978 in its source header), with fixes to its
-norm updates added in 1999. It is accurate and has been stable for
-decades. But it is written as a loop over columns. Each step updates
-every remaining column with a dot product and a vector update, the
-*level-1* BLAS operations `ddot` and `daxpy`.
+| function | what base R does |
+|----|----|
+| [`qr()`](https://rdrr.io/r/base/qr.html), [`lm()`](https://rdrr.io/r/stats/lm.html), [`glm()`](https://rdrr.io/r/stats/glm.html) | one column at a time (LINPACK `dqrdc2`) |
+| [`cor()`](https://rdrr.io/r/stats/cor.html), [`cov()`](https://rdrr.io/r/stats/cor.html), [`var()`](https://rdrr.io/r/stats/cor.html) | one pair of columns at a time, re-reading the data for every pair |
+| [`dist()`](https://rdrr.io/r/stats/dist.html) | one pair of rows at a time, jumping through memory to reach each row |
+| [`acf()`](https://rdrr.io/r/stats/acf.html) | one lag at a time, a full pass over the series per lag |
+| [`filter()`](https://rdrr.io/r/stats/filter.html) | one output at a time, with a missing-value test on every term |
+| [`scale()`](https://rdrr.io/r/base/scale.html) | [`sweep()`](https://rdrr.io/r/base/sweep.html), [`apply()`](https://rdrr.io/r/base/apply.html) and [`sweep()`](https://rdrr.io/r/base/sweep.html) again, each making a full copy |
 
-Level-1 operations are limited by memory bandwidth, not arithmetic.
-Every step streams the whole remaining matrix through memory once. So:
+Modern hardware rewards the opposite: doing a lot of arithmetic on data
+that is already in cache, in wide vector instructions, on several cores.
+Work organized one piece at a time is limited by how fast memory can
+feed the processor, not by the arithmetic. So:
 
-- An optimized BLAS (OpenBLAS, MKL, Accelerate) gives
-  [`lm()`](https://rdrr.io/r/stats/lm.html) almost nothing.
-- Extra cores give almost nothing. In our benchmarks multithreaded
-  OpenBLAS made [`qr()`](https://rdrr.io/r/base/qr.html) about **2x
-  slower** at n = 100,000, because starting threads for each tiny vector
-  operation costs more than it saves.
+- **An optimized BLAS (OpenBLAS, MKL, Accelerate) barely helps.** Most
+  of these functions do not call BLAS at all, and
+  [`qr()`](https://rdrr.io/r/base/qr.html) only calls it for tiny vector
+  operations.
+- **Extra cores barely help.** In our benchmarks, multithreaded OpenBLAS
+  made [`qr()`](https://rdrr.io/r/base/qr.html) about **2x slower** at n
+  = 100,000, because starting threads for each tiny vector operation
+  costs more than it saves.
 
-Modern QR codes, such as LAPACK’s `dgeqrf`, group `nb` steps together
-and apply them to the rest of the matrix at once as a matrix-matrix
-product (*level-3* BLAS, `dgemm`). That keeps data in cache and runs in
-parallel, which is what fast BLAS libraries are tuned for.
+## The fix: reorganize the work, not the answer
 
-## Why R cannot just call LAPACK
+Each `blockqr` function does the same computation in a shape the
+hardware likes:
+
+| function | `blockqr` |
+|----|----|
+| [`bqr()`](https://ian-flores.github.io/blockqr/reference/bqr.md), [`blm()`](https://ian-flores.github.io/blockqr/reference/blm.md), [`bqr_glm.fit()`](https://ian-flores.github.io/blockqr/reference/bqr_glm.fit.md) | process 32 columns at a time, so most work is matrix-matrix multiplication |
+| [`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md), [`bcov()`](https://ian-flores.github.io/blockqr/reference/bcor.md), [`bvar()`](https://ian-flores.github.io/blockqr/reference/bcor.md) | centre the data once, then every pair at once in one matrix multiplication |
+| [`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md) | copy each row into contiguous memory once, work in cache-sized tiles, use matrix multiplication for euclidean distances and bit operations for binary ones |
+| [`bacf()`](https://ian-flores.github.io/blockqr/reference/bacf.md) | every lag at once with fast Fourier transforms |
+| [`bfilter()`](https://ian-flores.github.io/blockqr/reference/bfilter.md) | 256 outputs at a time in vector instructions, missing values found with a running count |
+| [`bscale()`](https://ian-flores.github.io/blockqr/reference/bscale.md) | one pass per column, no temporary copies |
+
+The
+[benchmarks](https://ian-flores.github.io/blockqr/articles/benchmarks.md)
+show what that gains: typically 5-50x, and much more for binary
+distances and long autocorrelations.
+
+## Why “same results” is the hard part
+
+Making these functions fast is well understood. Making them fast *and*
+indistinguishable from base R is the actual work, and it is why other
+fast implementations are not drop-ins.
+
+### Which columns a regression drops
 
 R already has a LAPACK QR (`qr(x, LAPACK = TRUE)`), but
 [`lm()`](https://rdrr.io/r/stats/lm.html) cannot use it, because it
@@ -44,7 +65,10 @@ decides which columns to drop differently.
   report a rank.
 - **R (`dqrdc2`) uses limited pivoting.** Columns stay in formula order.
   A column is moved to the end only if, after removing everything before
-  it, less than `tol` (1e-7) of its original norm is left.
+  it, less than `tol` (1e-7) of its original norm is left. `dqrdc2` is
+  Ross Ihaka’s 1995 modification of the LINPACK routine `dqrdc` (dated
+  1978 in its source header), with fixes to its norm updates added in
+  1999.
 
 Several [`lm()`](https://rdrr.io/r/stats/lm.html) behaviors depend on
 that rule:
@@ -60,12 +84,52 @@ that rule:
   [`qr.resid()`](https://rdrr.io/r/base/qr.html) and many packages read
   directly.
 
-So a faster drop-in has to be blocked **and** make exactly the same
-pivoting decisions. That is what `blockqr` does.
+So [`bqr()`](https://ian-flores.github.io/blockqr/reference/bqr.md) is
+blocked **and** makes exactly the same pivoting decisions, which takes a
+left-looking panel that keeps every column’s norm up to date (see [How
+it works](https://ian-flores.github.io/blockqr/articles/internals.md)).
 
-## Existing fast-regression packages
+### Missing values
 
-These packages, as far as we know, fit models faster than base R, but
+Base R’s handling of `NA` is detailed, and results depend on it:
+
+- [`cor()`](https://rdrr.io/r/stats/cor.html) has five `use =` options.
+  With `"pairwise.complete.obs"` every pair of columns has its own set
+  of rows, its own means and its own standard deviations.
+- [`dist()`](https://rdrr.io/r/stats/dist.html) skips coordinates that
+  are missing in either row and rescales the sum to the full number of
+  columns.
+- [`acf()`](https://rdrr.io/r/stats/acf.html) with `na.pass` divides
+  each lag by the number of usable pairs at that lag plus the lag.
+
+`blockqr` reproduces each of these, still with matrix products or
+transforms, by also transforming the pattern of missing values.
+
+### Accuracy
+
+The fast formulas are not always as accurate as the slow ones:
+
+- `|a - b|^2 = |a|^2 + |b|^2 - 2 a.b` makes euclidean distances a matrix
+  product, but it cancels digits when two rows are close.
+  [`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md)
+  recomputes every such pair directly.
+- A one-pass variance formula makes pairwise-complete correlations a
+  matrix product, but it cancels digits when a column’s mean is large.
+  [`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md)
+  shifts columns by their means first, and recomputes any pair that
+  would still lose more than about three digits.
+- Convolution by fast Fourier transform is the fastest way to apply a
+  long filter, but its error grows with the largest value in the series.
+  [`bfilter()`](https://ian-flores.github.io/blockqr/reference/bfilter.md)
+  does not use it.
+
+Every function is tested against base R on data chosen to break these
+shortcuts (see
+[Compatibility](https://ian-flores.github.io/blockqr/articles/compatibility.md)).
+
+## Existing fast packages
+
+Several packages fit models faster than base R, but as far as we know
 none reproduces `dqrdc2`’s limited pivoting. Their rank-deficient fits
 can therefore differ from [`lm()`](https://rdrr.io/r/stats/lm.html) and
 [`glm()`](https://rdrr.io/r/stats/glm.html):
@@ -80,21 +144,14 @@ can therefore differ from [`lm()`](https://rdrr.io/r/stats/lm.html) and
 
 On full-rank, well-conditioned problems they give the same answers as
 [`lm()`](https://rdrr.io/r/stats/lm.html), and some are faster than
-`blockqr`, especially the cross-product methods. `blockqr` is for when
-you need [`lm()`](https://rdrr.io/r/stats/lm.html)’s exact results: the
-same `NA`s, the same [`anova()`](https://rdrr.io/r/stats/anova.html),
-and a genuine `"lm"` object.
+`blockqr`, especially the cross-product methods.
 
-## Not just QR
+Fast correlation and distance functions also exist in other packages
+(for example Rfast, coop, parallelDist and WGCNA). Each has its own
+interface, options and conventions, and they are not designed as
+replacements with base R’s exact `NA` handling, warnings and return
+values. Check one against base R on your own data before swapping it in.
 
-The same pattern shows up elsewhere in base R.
-[`cor()`](https://rdrr.io/r/stats/cor.html) and
-[`cov()`](https://rdrr.io/r/stats/cor.html) form one dot product per
-pair of columns; [`dist()`](https://rdrr.io/r/stats/dist.html) walks the
-data with a large stride for every pair;
-[`acf()`](https://rdrr.io/r/stats/acf.html) sums each lag directly. Each
-is accurate and simple, and each leaves most of a modern machine unused.
-The other functions in `blockqr` apply the same idea: keep base R’s
-results, change how the work is organized. The
-[benchmarks](https://ian-flores.github.io/blockqr/articles/benchmarks.html)
-show how much that gains.
+`blockqr` is for when you need base R’s exact results: the same `NA`s,
+the same [`anova()`](https://rdrr.io/r/stats/anova.html), the same
+`"dist"` and `"acf"` objects, only faster.

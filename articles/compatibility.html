@@ -33,7 +33,13 @@
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
 <li class="nav-item"><a class="nav-link" href="../articles/blockqr.html">Get started</a></li>
-<li class="nav-item"><a class="nav-link" href="../articles/large-model.html">Example</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
+<li><a class="dropdown-item" href="../articles/large-model.html">A large regression</a></li>
+    <li><a class="dropdown-item" href="../articles/large-matrix.html">Correlation and clustering on a large matrix</a></li>
+  </ul>
+</li>
 <li class="nav-item"><a class="nav-link" href="../articles/why.html">Why</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/benchmarks.html">Benchmarks</a></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
@@ -78,8 +84,22 @@ is guaranteed, how the tests check it, and the few documented corner
 cases: first for the QR decomposition and model fits, then for the other
 functions.</p>
 <div class="section level2">
-<h2 id="what-you-can-rely-on">What you can rely on<a class="anchor" aria-label="anchor" href="#what-you-can-rely-on"></a>
+<h2 id="in-short">In short<a class="anchor" aria-label="anchor" href="#in-short"></a>
 </h2>
+<p>Every function returns what its base R counterpart returns, with the
+same <code>NA</code> handling, attributes, errors and warnings. Values
+agree to rounding error; <code><a href="../reference/bscale.html">bscale()</a></code> and binary
+<code><a href="../reference/bdist.html">bdist()</a></code> are identical bit for bit. Small inputs go straight
+to base R (<code>path = "auto"</code>), so they are identical too. The
+sections below give the details and the documented exceptions, first for
+the QR decomposition and model fits, then for the other functions.</p>
+</div>
+<div class="section level2">
+<h2 id="linear-models-and-the-qr-decomposition">Linear models and the QR decomposition<a class="anchor" aria-label="anchor" href="#linear-models-and-the-qr-decomposition"></a>
+</h2>
+<div class="section level3">
+<h3 id="what-you-can-rely-on">What you can rely on<a class="anchor" aria-label="anchor" href="#what-you-can-rely-on"></a>
+</h3>
 <ul>
 <li>
 <strong><code><a href="../reference/blm.html">blm()</a></code> returns a genuine <code>"lm"</code> (or
@@ -106,9 +126,9 @@ object.</strong> Base <code><a href="https://rdrr.io/r/base/qr.html" class="exte
 their results are bitwise identical to base R.</li>
 </ul>
 </div>
-<div class="section level2">
-<h2 id="what-the-tests-check">What the tests check<a class="anchor" aria-label="anchor" href="#what-the-tests-check"></a>
-</h2>
+<div class="section level3">
+<h3 id="what-the-tests-check">What the tests check<a class="anchor" aria-label="anchor" href="#what-the-tests-check"></a>
+</h3>
 <p>The whole suite runs about 16,500 expectations. For the QR code, it
 runs about 5,000 against <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">base::qr()</a></code>,
 <code><a href="https://rdrr.io/r/stats/lmfit.html" class="external-link">.lm.fit()</a></code>, <code><a href="https://rdrr.io/r/stats/lmfit.html" class="external-link">lm.fit()</a></code>, <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and
@@ -161,9 +181,9 @@ and <code>singular.ok = FALSE</code> errors the same way.</li>
 as in <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr.default()</a></code>.</li>
 </ul>
 </div>
-<div class="section level2">
-<h2 id="documented-deviations">Documented deviations<a class="anchor" aria-label="anchor" href="#documented-deviations"></a>
-</h2>
+<div class="section level3">
+<h3 id="documented-deviations">Documented deviations<a class="anchor" aria-label="anchor" href="#documented-deviations"></a>
+</h3>
 <ol style="list-style-type: decimal">
 <li>
 <strong>Results agree to rounding, not bitwise.</strong> Blocked
@@ -203,6 +223,7 @@ stores the whole function, which makes saved objects larger and prints
 the function. Passing the name, <code>method = "bqr_glm.fit"</code>
 (with <code>blockqr</code> attached), avoids this.</li>
 </ol>
+</div>
 </div>
 <div class="section level2">
 <h2 id="correlation-distances-scaling-and-time-series">Correlation, distances, scaling and time series<a class="anchor" aria-label="anchor" href="#correlation-distances-scaling-and-time-series"></a>
