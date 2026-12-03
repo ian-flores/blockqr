@@ -21,8 +21,12 @@ navbar:
     right: [search, github]
   components:
     example:
-      text: Example
-      href: articles/large-model.html
+      text: Examples
+      menu:
+      - text: A large regression
+        href: articles/large-model.html
+      - text: Correlation and clustering on a large matrix
+        href: articles/large-matrix.html
     why:
       text: Why
       href: articles/why.html
@@ -79,6 +83,7 @@ articles:
   navbar: ~
   contents:
   - articles/large-model
+  - articles/large-matrix
   - articles/why
   - articles/benchmarks
   - articles/compatibility

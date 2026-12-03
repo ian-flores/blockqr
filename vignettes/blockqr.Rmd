@@ -78,13 +78,13 @@ short, as it is for an ordinary `glm()` fit.
 
 ```{r}
 set.seed(1)
-X <- cbind(1, matrix(rnorm(500 * 80), 500))
-y <- rnorm(500)
+design   <- cbind(1, matrix(rnorm(500 * 80), 500))   # 500 rows, 81 columns
+response <- rnorm(500)
 
-q <- bqr(X, path = "blocked")   # force the blocked algorithm
-q$rank
-identical(q$pivot, qr(X)$pivot)
-all.equal(qr.coef(q, y), qr.coef(qr(X), y))
+design_qr <- bqr(design, path = "blocked")   # force the blocked algorithm
+design_qr$rank
+identical(design_qr$pivot, qr(design)$pivot)
+all.equal(qr.coef(design_qr, response), qr.coef(qr(design), response))
 ```
 
 ## Correlation and covariance: `bcor()`, `bcov()`, `bvar()`
@@ -94,16 +94,17 @@ option:
 
 ```{r}
 set.seed(2)
-X <- matrix(rnorm(300 * 20), 300, 20)
-X[sample(length(X), 100)] <- NA
+# 300 observations of 20 variables, with 100 values missing at random
+survey <- matrix(rnorm(300 * 20), 300, 20)
+survey[sample(length(survey), 100)] <- NA
 
-all.equal(bcor(X, use = "pairwise.complete.obs", path = "blocked"),
-          cor(X, use = "pairwise.complete.obs"))
-all.equal(bcov(X, use = "complete.obs", path = "blocked"),
-          cov(X, use = "complete.obs"))
-all.equal(bcor(X[, 1:5], method = "spearman", use = "complete.obs",
+all.equal(bcor(survey, use = "pairwise.complete.obs", path = "blocked"),
+          cor(survey, use = "pairwise.complete.obs"))
+all.equal(bcov(survey, use = "complete.obs", path = "blocked"),
+          cov(survey, use = "complete.obs"))
+all.equal(bcor(survey[, 1:5], method = "spearman", use = "complete.obs",
                path = "blocked"),
-          cor(X[, 1:5], method = "spearman", use = "complete.obs"))
+          cor(survey[, 1:5], method = "spearman", use = "complete.obs"))
 ```
 
 ## Distances: `bdist()`
@@ -112,12 +113,14 @@ Returns the same `"dist"` object as `dist()`, for all six methods. The
 `call` attribute records the call to `bdist()`, so compare the values:
 
 ```{r}
-Y <- matrix(rnorm(200 * 30), 200, 30)
-all.equal(as.numeric(bdist(Y, threads = 2, path = "blocked")),
-          as.numeric(dist(Y)))
-B <- matrix(rbinom(200 * 30, 1, 0.3), 200, 30)
-identical(as.numeric(bdist(B, "binary", threads = 2, path = "blocked")),
-          as.numeric(dist(B, "binary")))
+points <- matrix(rnorm(200 * 30), 200, 30)        # 200 points in 30 dimensions
+all.equal(as.numeric(bdist(points, threads = 2, path = "blocked")),
+          as.numeric(dist(points)))
+
+# presence/absence of 30 features at 200 sites
+presence <- matrix(rbinom(200 * 30, 1, 0.3), 200, 30)
+identical(as.numeric(bdist(presence, "binary", threads = 2, path = "blocked")),
+          as.numeric(dist(presence, "binary")))
 ```
 
 `threads` only has an effect when the package was built with OpenMP
@@ -129,8 +132,9 @@ which may be multithreaded.
 Bit-for-bit the same as `scale()`, attributes included:
 
 ```{r}
-identical(bscale(Y, path = "blocked"), scale(Y))
-identical(bscale(Y, center = FALSE, path = "blocked"), scale(Y, center = FALSE))
+identical(bscale(points, path = "blocked"), scale(points))
+identical(bscale(points, center = FALSE, path = "blocked"),
+          scale(points, center = FALSE))
 ```
 
 ## Time series: `bacf()` and `bfilter()`
@@ -140,12 +144,13 @@ pays off for long series and many lags. `bfilter()` replaces
 `filter(method = "convolution")`:
 
 ```{r}
-z <- arima.sim(list(ar = 0.7), 2000)
-a <- bacf(z, lag.max = 300, plot = FALSE, path = "blocked")
-all.equal(a$acf, acf(z, lag.max = 300, plot = FALSE)$acf)
+series <- arima.sim(list(ar = 0.7), 2000)
+series_acf <- bacf(series, lag.max = 300, plot = FALSE, path = "blocked")
+all.equal(series_acf$acf, acf(series, lag.max = 300, plot = FALSE)$acf)
 
-k <- rep(1 / 25, 25)
-all.equal(bfilter(z, k, threads = 2, path = "blocked"), stats::filter(z, k))
+moving_average <- rep(1 / 25, 25)                 # 25-term moving average
+all.equal(bfilter(series, moving_average, threads = 2, path = "blocked"),
+          stats::filter(series, moving_average))
 ```
 
 ## When the blocked algorithm is used
