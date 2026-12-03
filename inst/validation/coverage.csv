@@ -1,0 +1,16 @@
+"filename","lines","covered","pct"
+"R/bacf.R",75,73,97.3
+"R/bcov.R",102,93,91.2
+"R/bdist.R",62,58,93.5
+"R/bfilter.R",45,42,93.3
+"R/blm.R",53,46,86.8
+"R/bqr.R",79,70,88.6
+"R/bscale.R",34,33,97.1
+"R/fits.R",316,267,84.5
+"src/bcov.c",599,597,99.7
+"src/bdist.c",418,380,90.9
+"src/bfilter.c",48,45,93.8
+"src/bqr.c",339,336,99.1
+"src/bscale.c",38,38,100
+"src/init.c",4,4,100
+"src/ksum.h",7,7,100
