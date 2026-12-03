@@ -45,20 +45,25 @@ remotes::install_github("ian-flores/blockqr")
 
 library(blockqr)
 
-fit <- blm(y ~ ., data = d)                      # instead of lm()
-summary(fit); anova(fit); predict(fit, newdata)  # everything works as usual
+# Models: same arguments and results as lm() and glm()
+mpg_model <- blm(mpg ~ wt + hp + factor(cyl), data = mtcars)     # lm()
+summary(mpg_model)
+anova(mpg_model)
+transmission_model <- glm(am ~ wt + hp, family = binomial, data = mtcars,
+                          method = "bqr_glm.fit")                # glm()
 
-gfit <- glm(y ~ ., binomial, d, method = bqr_glm.fit)  # plugs into glm()
+# A data matrix: rows are observations, columns are variables
+measurements <- matrix(rnorm(5000 * 200), nrow = 5000, ncol = 200)
+correlations  <- bcor(measurements)                              # cor()
+covariances   <- bcov(measurements, use = "pairwise.complete.obs")  # cov()
+distances     <- bdist(measurements[1:1000, ])                   # dist()
+standardized  <- bscale(measurements)                            # scale()
+decomposition <- bqr(measurements)                               # qr()
 
-q <- bqr(X)                                      # instead of qr(X)
-qr.coef(q, y)
-
-r <- bcor(X)                                     # instead of cor(X)
-r <- bcor(X, use = "pairwise.complete.obs")      # every use = option works
-d <- bdist(X)                                    # instead of dist(X)
-s <- bscale(X)                                   # instead of scale(X)
-a <- bacf(series, lag.max = 1000)                # instead of acf()
-f <- bfilter(series, rep(1 / 101, 101))          # instead of filter()
+# A long time series
+signal       <- arima.sim(list(ar = 0.7), n = 1e6)
+signal_acf   <- bacf(signal, lag.max = 1000, plot = FALSE)       # acf()
+moving_avg   <- bfilter(signal, rep(1 / 101, 101))               # filter()
 ```
 
 ## How much faster
@@ -113,18 +118,19 @@ in the default macOS toolchain):
 | `acf()`, n = 100,000, lag.max = 1,000 | 29x | 29x |
 | `filter()`, n = 1,000,000, 101-term moving average | 8.3x | 11.6x |
 
-## Why not RcppEigen, fastglm or speedglm?
+## Why not another fast package?
 
-They are fast, but they choose which columns to drop differently from
-`lm()`. On a rank-deficient model (a dummy-variable trap, or a term that
-duplicates another) they can drop a different term, give different `NA`s,
-and produce a different sequential `anova()`. `blockqr` reproduces R's
-exact rules, so it can be swapped in without re-checking any results. See
+Other packages are fast too, but they usually change something besides
+speed: which columns a rank-deficient regression drops (RcppEigen,
+fastglm, speedglm), how missing values are handled, or the shape of the
+result. `blockqr` keeps base R's exact rules and return values, so it can
+be swapped in without re-checking any results. See
 [Why blockqr](https://ian-flores.github.io/blockqr/articles/why.html).
 
 ## Learn more
 
 * [Getting started](https://ian-flores.github.io/blockqr/articles/blockqr.html): every function on a small example
+* Examples: [a large regression](https://ian-flores.github.io/blockqr/articles/large-model.html) and [correlation and clustering on a large matrix](https://ian-flores.github.io/blockqr/articles/large-matrix.html)
 * [Why blockqr](https://ian-flores.github.io/blockqr/articles/why.html): the problem, and why base R cannot simply switch to LAPACK
 * [Benchmarks](https://ian-flores.github.io/blockqr/articles/benchmarks.html): all functions, one and many threads
 * [Compatibility with base R](https://ian-flores.github.io/blockqr/articles/compatibility.html): what is guaranteed and what the tests check
