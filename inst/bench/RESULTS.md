@@ -43,6 +43,82 @@ The `bqr*` columns force the blocked path (no small-problem fallback).
 The full-model gain is smaller than the kernel gain because `model.frame`
 and `model.matrix` (and IRLS bookkeeping for glm) are not accelerated.
 
+## Covariance and correlation (`bench_cov.R`)
+
+Raw data: `cov-1.csv`, `cov-default.csv`. `bcor()`/`bcov()` with
+`path = "blocked"` vs `stats::cor()`/`cov()`; max abs difference <= 7e-16
+in every cell.
+
+| case | n | p | base, 1 thr | speedup 1 thr | speedup default |
+|---|---:|---:|---:|---:|---:|
+| cor | 1e3 | 5 | <0.1 ms | 1.1x | 1.1x |
+| cor | 1e4 | 25 | 4.6 ms | 3.9x | 3.9x |
+| cor | 1e4 | 100 | 65 ms | 10.4x | 10.4x |
+| cor | 1e4 | 500 | 1.58 s | 21.4x | 30.5x |
+| cor | 1e5 | 100 | 0.67 s | 10.8x | 10.8x |
+| cov | 2e4 | 500 | 3.19 s | 22.1x | 34.5x |
+| cor(x, y), y 200 cols | 2e4 | 500 | 2.61 s | 18.8x | 29.8x |
+| cor complete.obs | 2e4 | 500 | 3.06 s | 21.6x | 29.3x |
+| cor pairwise.complete.obs, 2% NA | 5e3 | 300 | 0.53 s | 5.0x | 10.3x |
+| cor pairwise.complete.obs, 2% NA | 2e4 | 500 | 5.87 s | 5.3x | 14.5x |
+| cor spearman | 2e4 | 200 | 0.93 s | 2.1x | 2.2x |
+
+Every cell is a win, so the `path = "auto"` cutoff
+(`n * ncol(x) * ncol(y) >= 1e5`, option `blockqr.cov_work_min`) only exists
+to keep tiny problems bit-identical to base R.
+
+## Distances (`bench_dist.R`)
+
+Raw data: `dist-noomp-1.csv` (default macOS build, no OpenMP, 1 thread),
+`dist-omp-8.csv` (built with gcc-15 `-fopenmp`, 8 threads, default BLAS
+threads). "direct" = tiled kernel, "gram" = BLAS Gram path (euclidean
+only). Max relative difference from `stats::dist()` <= 2e-15.
+
+| method | n | p | base | 1 thr direct | 1 thr gram | 8 thr direct | 8 thr gram |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| euclidean | 3000 | 2 | 13 ms | 1.0x | 1.9x | 4.7x | 2.3x |
+| euclidean | 3000 | 16 | 71 ms | 2.6x | 7.9x | 15.2x | 6.3x |
+| euclidean | 3000 | 100 | 0.48 s | 4.0x | 17.1x | 36.8x | 39.9x |
+| euclidean | 3000 | 500 | 2.99 s | 5.2x | 24.9x | 32.7x | 71.7x |
+| euclidean | 10000 | 50 | 2.48 s | 3.3x | 13.7x | 40.0x | 20.7x |
+| manhattan | 3000 | 100 | 0.44 s | 2.9x | - | 42.8x | - |
+| maximum | 3000 | 100 | 0.59 s | 7.0x | - | 24.3x | - |
+| canberra | 3000 | 100 | 0.91 s | 1.0x | - | 7.8x | - |
+| binary | 3000 | 100 | 2.55 s | 0.9x | - | 7.2x | - |
+| minkowski | 3000 | 100 | 1.82 s | 1.1x | - | 6.9x | - |
+
+Hence the default Gram cutoff (`blockqr.dist_gram_min`): 64 columns when
+running multithreaded under OpenMP, else 2.
+
+## Scaling, time series and binary distance (`bench_misc.R`)
+
+Raw data: `misc-noomp-1.csv` (no OpenMP, 1 thread), `misc-omp-8.csv`
+(gcc-15 `-fopenmp`, 8 threads). `err` is the max absolute difference
+(for scale and binary: 1 if not `identical()`).
+
+| kernel | size | base | 1 thread | 8 threads | err |
+|---|---|---:|---:|---:|---:|
+| scale | 10000 x 50 | 11 ms | 7.0x | - | identical |
+| scale | 20000 x 500 | 0.26 s | 8.2x | - | identical |
+| scale | 1e6 x 5 | 97 ms | 6.0x | - | identical |
+| acf | n = 1e5, lag 8 | 3 ms | 0.5x | - | 5e-15 |
+| acf | n = 1e5, lag 32 | 7 ms | 1.2x | - | 5e-15 |
+| acf | n = 1e5, lag 64 | 10 ms | 1.5x | - | 5e-15 |
+| acf | n = 1e5, lag 1000 | 0.17 s | 28.7x | - | 5e-15 |
+| acf | n = 1e5, lag 5000 | 0.66 s | 110x | - | 5e-15 |
+| acf | 4 series, n = 2e4, lag 500 | 0.20 s | 23.5x | - | 3e-16 |
+| filter | n = 1e6, k = 3 | 6 ms | 0.9x | 1.2x | 0 |
+| filter | n = 1e6, k = 13 | 20 ms | 3.1x | 3.1x | 0 |
+| filter | n = 1e6, k = 101 | 0.15 s | 8.3x | 11.6x | 0 |
+| filter | n = 1e6, k = 501 | 0.71 s | 9.9x | 20.6x | 0 |
+| dist binary | 3000 x 20 | 0.45 s | 41x | 130x | identical |
+| dist binary | 3000 x 100 | 2.56 s | 140x | 478x | identical |
+| dist binary | 3000 x 1000 | 29.3 s | 329x | 960x | identical |
+
+Defaults that follow: `bacf()` uses the FFT from lag 64
+(`blockqr.acf_fft_min_lag`); `bfilter()` needs >= 8 coefficients
+(`blockqr.filter_min_len`).
+
 ## Kernel tables
 
 
