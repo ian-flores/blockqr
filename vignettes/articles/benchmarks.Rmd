@@ -5,7 +5,8 @@ title: "Benchmarks"
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE,
                       dev = "png", dpi = 144, fig.width = 8, fig.height = 4)
-res <- read.csv(system.file("bench", "results.csv", package = "blockqr"))
+bench <- function(f) read.csv(system.file("bench", f, package = "blockqr"))
+res <- bench("results.csv")
 mod <- read.csv(system.file("bench", "results_models.csv", package = "blockqr"))
 r <- res[res$design == "random", ]
 w <- reshape(r[, c("threads", "n", "p", "method", "median_sec")],
@@ -22,6 +23,12 @@ Each value is the median of at least three runs. "1 thread" means
 `OPENBLAS_NUM_THREADS`); "all cores" is OpenBLAS's default. Speedup is
 the time for base R divided by the time for `blockqr`, so above 1 means
 `blockqr` is faster.
+
+The page covers the QR decomposition and model fits first, then
+correlation, distances, scaling and time series. The functions other than
+QR were timed with the same machine and R; where threads matter, "8
+threads" is a build with OpenMP (gcc-15 `-fopenmp`), because the default
+macOS toolchain builds without it.
 
 ## Speedup of the QR decomposition
 
@@ -124,6 +131,140 @@ knitr::kable(tab, row.names = FALSE, align = "llrrrrr")
 does not detect rank, so `lm()` cannot use it. `blockqr` is faster than it
 in almost every case.
 
+## Correlation and covariance
+
+`bcor()` / `bcov()` against `cor()` / `cov()`, with the fast kernel forced
+(`path = "blocked"`). Largest absolute difference from base R in any cell:
+`r sprintf("%.0e", max(rbind(bench("cov-1.csv"), bench("cov-default.csv"))$max_abs_err))`.
+
+```{r cor-plot, fig.alt = "Two line charts of bcor()'s speedup over cor() against the number of columns p, on log scales, one line per row count n. Speedup rises from about 1.1-1.3x at 5 columns to about 4x at 25, 10x at 100 and 18-21x at 500 columns with one thread, reaching 25-30x at 500 columns with all cores."}
+cv <- rbind(bench("cov-1.csv"), bench("cov-default.csv"))
+cr <- cv[cv$kernel == "cor" & cv$use == "everything" & cv$n %in% c(1e3, 1e4, 1e5), ]
+op <- par(mfrow = c(1, 2), mar = c(4.2, 4.2, 2.6, 6.5), bg = "#fbf6ec",
+          col.axis = muted, col.lab = ink, fg = muted, family = "sans",
+          las = 1, cex.axis = 0.85)
+for (th in c("1", "default")) {
+    s <- cr[cr$threads == th, ]
+    plot(NA, xlim = c(5, 500), ylim = c(0.8, 40), log = "xy", axes = FALSE,
+         xlab = "columns (p)", ylab = if (th == "1") "speedup vs cor()" else "")
+    abline(h = c(2, 5, 10, 20, 40), col = grid, lwd = 1)
+    abline(v = c(5, 10, 25, 50, 100, 500), col = grid, lwd = 1)
+    abline(h = 1, col = ink, lwd = 1.5, lty = 2)
+    axis(1, at = c(5, 10, 25, 50, 100, 500), lwd = 0, lwd.ticks = 0,
+         gap.axis = 0)
+    axis(2, at = c(1, 2, 5, 10, 20, 40),
+         labels = c("1x", "2x", "5x", "10x", "20x", "40x"),
+         lwd = 0, lwd.ticks = 0)
+    title(if (th == "1") "1 thread" else "all cores", adj = 0,
+          col.main = ink, font.main = 2, cex.main = 1)
+    ends <- c()
+    for (k in names(cols)) {
+        d <- s[as.character(s$n) == k, ]
+        if (!nrow(d)) next
+        d <- d[order(d$p), ]
+        lines(d$p, d$speedup, col = cols[k], lwd = 2)
+        points(d$p, d$speedup, pch = 21, bg = cols[k], col = "#fbf6ec",
+               cex = 1.3, lwd = 1.5)
+        ends[k] <- log10(d$speedup[nrow(d)])
+    }
+    o <- order(ends); y <- ends[o]; gap <- 0.11
+    for (i in seq_along(y)[-1]) y[i] <- max(y[i], y[i - 1] + gap)
+    y <- y - (mean(y) - mean(ends[o]))
+    for (i in seq_along(o))
+        mtext(labs[names(ends)[o][i]], side = 4, at = 10^y[i], line = 0.4,
+              las = 1, col = ink, cex = 0.75, adj = 0)
+}
+par(op)
+```
+
+Speedup grows with the number of columns, because base R's cost per pair
+of columns is a full pass over the data while the BLAS product reuses each
+column from cache. (The n = 100,000 line stops at 100 columns; larger
+sizes were not run.) Other cases:
+
+```{r cor-table}
+o <- cv[!(cv$kernel == "cor" & cv$use == "everything"), ]
+o <- reshape(o[, c("threads", "kernel", "use", "n", "p", "base_sec", "speedup")],
+             idvar = c("kernel", "use", "n", "p"), timevar = "threads",
+             direction = "wide")
+tab <- data.frame(
+    case = paste0(sub("_xy", "(x, y)", o$kernel), ", ", o$use),
+    size = sprintf("%s x %d", format(o$n, big.mark = ",", scientific = FALSE, trim = TRUE), o$p),
+    `base R` = sprintf("%.2f s", o$base_sec.1),
+    `1 thread` = sprintf("%.1fx", o$speedup.1),
+    `all cores` = sprintf("%.1fx", o$speedup.default),
+    check.names = FALSE)
+knitr::kable(tab, row.names = FALSE, align = "llrrr")
+```
+
+`cor(x, y)` has 200 columns in `y`. Pairwise-complete data have 2% of
+values missing at random. Spearman is limited by ranking the data, which
+is not sped up.
+
+## Distances
+
+`bdist()` against `dist()`. "direct" is the cache-tiled kernel used for
+every method; "Gram" is the BLAS path used for euclidean distances on
+finite data. By default `bdist()` uses the Gram path from 2 columns, or
+from 64 columns when it runs multithreaded under OpenMP, which is where
+the two cross over below.
+
+```{r dist-table}
+d1 <- bench("dist-noomp-1.csv"); d8 <- bench("dist-omp-8.csv")
+m <- merge(d1, d8, by = c("method", "n", "p"), suffixes = c(".1", ".8"))
+m <- m[order(m$method != "euclidean", m$method, m$n, m$p), ]
+x <- function(a, b) ifelse(is.na(b), "-", sprintf("%.1fx", a / b))
+tab <- data.frame(
+    method = m$method,
+    size = sprintf("%s x %d", format(m$n, big.mark = ",", trim = TRUE), m$p),
+    `base R` = sprintf("%.3f s", m$base_sec.1),
+    `1 thr direct` = x(m$base_sec.1, m$direct_sec.1),
+    `1 thr Gram` = x(m$base_sec.1, m$gram_sec.1),
+    `8 thr direct` = x(m$base_sec.8, m$direct_sec.8),
+    `8 thr Gram` = x(m$base_sec.8, m$gram_sec.8),
+    check.names = FALSE)
+knitr::kable(tab, row.names = FALSE, align = "llrrrrr")
+```
+
+Largest relative difference from `dist()`:
+`r sprintf("%.0e", max(c(d1$max_rel_err, d8$max_rel_err)))`. Very small
+timings (a few milliseconds) are noisy. Binary distances are compared
+separately below, because they use a different algorithm.
+
+## Scaling, time series and binary distances
+
+```{r misc-table}
+m1 <- bench("misc-noomp-1.csv"); m8 <- bench("misc-omp-8.csv")
+m <- merge(m1, m8, by = c("kernel", "size"), suffixes = c(".1", ".8"),
+           sort = FALSE)
+lbl <- c(scale = "scale()", acf = "acf()", filter = "filter()",
+         binary = "dist(method = \"binary\")")
+same <- m$kernel %in% c("scale", "binary")
+tab <- data.frame(
+    `function` = lbl[m$kernel],
+    size = m$size,
+    `base R` = sprintf("%.4f s", m$base_sec.1),
+    `1 thread` = sprintf("%.1fx", m$speedup.1),
+    `8 threads` = ifelse(m$kernel %in% c("filter", "binary"),
+                         sprintf("%.1fx", m$speedup.8), "same"),
+    `difference from base R` = ifelse(same, ifelse(m$err.1 == 0, "identical", "differs"),
+                                      sprintf("%.0e", pmax(m$err.1, m$err.8))),
+    check.names = FALSE)
+knitr::kable(tab, row.names = FALSE, align = "llrrrl")
+```
+
+* `bscale()` and binary `bdist()` are bit-for-bit identical to base R.
+* `bacf()` is slower than `acf()` below about 32 lags, because the FFT has
+  a fixed cost. With `path = "auto"` it hands anything under 64 lags to
+  `acf()`.
+* `bfilter()` with a 3-term filter is break-even, so `path = "auto"` keeps
+  filters shorter than 8 terms in `filter()`.
+* `scale()` and `acf()` are not threaded ("same").
+
+## Raw data
+
 The raw data are in
-[`inst/bench/results.csv`](https://github.com/ian-flores/blockqr/blob/main/inst/bench/results.csv),
-and the benchmark scripts are next to it.
+[`inst/bench/`](https://github.com/ian-flores/blockqr/tree/main/inst/bench):
+`results.csv` and `results_models.csv` (QR and models), `cov-*.csv`,
+`dist-*.csv` and `misc-*.csv`, with the scripts that produced them and
+`SURVEY.md`, the survey that chose which base R functions to speed up.
