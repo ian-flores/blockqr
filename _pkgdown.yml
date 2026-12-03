@@ -51,6 +51,20 @@ reference:
   - bqr_glm.fit
   - bqr_lm.fit
   - bqr_lm_fit
+- title: Covariance and correlation
+  desc: Drop-in replacements for `cor()`, `cov()` and `var()`.
+  contents:
+  - bcor
+- title: Distances
+  desc: Drop-in replacement for `dist()`.
+  contents:
+  - bdist
+- title: Scaling and time series
+  desc: Drop-in replacements for `scale()`, `acf()` and `filter()`.
+  contents:
+  - bscale
+  - bacf
+  - bfilter
 - title: QR decomposition
   contents:
   - bqr
