@@ -27,6 +27,7 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-more" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">More</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-more"><li><a class="dropdown-item" href="../articles/compatibility.html">Compatibility with base R</a></li>
+    <li><a class="dropdown-item" href="../articles/validation.html">Validation</a></li>
     <li><a class="dropdown-item" href="../articles/internals.html">How it works</a></li>
     <li><a class="dropdown-item" href="../news/index.html">Changelog</a></li>
   </ul></li>
@@ -48,16 +49,41 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="blockqr-010">blockqr 0.1.0<a class="anchor" aria-label="anchor" href="#blockqr-010"></a></h2>
 <ul><li>
-<code><a href="../reference/bcor.html">bcor()</a></code>, <code><a href="../reference/bcor.html">bcov()</a></code>, <code><a href="../reference/bcor.html">bvar()</a></code>: drop-ins for <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code>, <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cov()</a></code>, <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">var()</a></code> that form all cross products with one level-3 BLAS call. Same results (to rounding), <code>NA</code> handling, dimnames, errors and warnings for every <code>use =</code> option; 4-22x faster single-threaded and up to 34x with a multithreaded BLAS for p &gt;= 25. <code>use = "pairwise.complete.obs"</code> is 5-14x faster and recomputes ill-conditioned pairs exactly. Kendall goes to <code>stats</code>.</li>
+<code><a href="../reference/bcor.html">bcor()</a></code>, <code><a href="../reference/bcor.html">bcov()</a></code>, <code><a href="../reference/bcor.html">bvar()</a></code>: drop-ins for <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code>, <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cov()</a></code>, <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">var()</a></code>. Same results (to rounding), <code>NA</code> handling, dimnames, errors and warnings for every <code>use =</code> option and method.
+<ul><li>Pearson: all cross products from one level-3 BLAS call; 4-22x faster single-threaded and up to 34x with a multithreaded BLAS for p &gt;= 25.</li>
 <li>
-<code><a href="../reference/bdist.html">bdist()</a></code>: drop-in for <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> (all six methods, same <code>NA</code>/<code>Inf</code> handling and attributes). Euclidean distances use tiled BLAS products of the centred data and recompute near pairs directly: 2-25x on one thread. Other methods run a cache-tiled kernel, multithreaded with OpenMP where the compiler supports it (<code>threads</code>, option <code>blockqr.threads</code>): 6-43x on 8 threads, 1-7x single-threaded. <code>method = "binary"</code> works on bit-packed rows with popcounts: identical results, 40-330x faster on one thread (up to 960x on 8).</li>
+<code>use = "pairwise.complete.obs"</code>: masked matrix products, with ill-conditioned pairs recomputed exactly; 5-14x faster.</li>
+<li>Kendall: Knight’s O(n log n) algorithm instead of base R’s O(n^2) one, with identical results; 6x at n = 1,000, 180x at n = 10,000.</li>
+<li>Spearman: column ranking in C (identical ranks, threaded); with <code>use = "pairwise.complete.obs"</code>, one sort per column instead of base R’s re-ranking of every pair (7-13x on one thread).</li>
+<li>Means and sums of squares use compensated summation instead of long double, which is a slow software type on Linux/ARM64.</li>
+</ul></li>
+<li>
+<code><a href="../reference/bdist.html">bdist()</a></code>: drop-in for <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> (all six methods, same <code>NA</code>/<code>Inf</code> handling and attributes).
+<ul><li>Euclidean: tiled BLAS products of the centred data, with near pairs recomputed directly; 2-25x on one thread. With missing values the same products also run on the missingness pattern (3-7x on one thread). When running multithreaded under OpenMP, this path is used only from 1,000 columns (300 on Linux/ARM64; option <code>blockqr.dist_gram_min</code>): on 16-core Linux servers the threaded direct kernel was faster below that.</li>
+<li>Other methods: a cache-tiled kernel, multithreaded with OpenMP where the compiler supports it (<code>threads</code>, option <code>blockqr.threads</code>); 6-43x on 8 threads, 1-7x single-threaded.</li>
+<li>
+<code>method = "binary"</code>: bit-packed rows and popcounts; identical results, 40-330x faster on one thread (up to 960x on 8).</li>
+</ul></li>
 <li>
 <code><a href="../reference/bscale.html">bscale()</a></code>: drop-in for <code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code>, bit-for-bit identical, 6-8x faster.</li>
 <li>
-<code><a href="../reference/bacf.html">bacf()</a></code>: drop-in for <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code> using zero-padded FFTs (missing values via FFTs of the missingness pattern); 2x at lag 128, 29x at lag 1000, 110x at lag 5000. <code>type = "partial"</code> goes to <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">pacf()</a></code>.</li>
+<code><a href="../reference/bacf.html">bacf()</a></code>: drop-in for <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code> using zero-padded FFTs (missing values via FFTs of the missingness pattern); 2x at lag 128, 29x at lag 1000, 110x at lag 5000. <code>path = "auto"</code> uses the FFT from lag 128. <code>type = "partial"</code> goes to <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">pacf()</a></code>.</li>
 <li>
-<code><a href="../reference/bfilter.html">bfilter()</a></code>: drop-in for <code>filter(method = "convolution")</code> with a vectorized, optionally multithreaded direct kernel (no FFT, so no accuracy loss next to large values): 3-10x on one thread, up to 21x on 8.</li>
+<code><a href="../reference/bfilter.html">bfilter()</a></code>: drop-in for <code>filter(method = "convolution")</code> with a vectorized, optionally multithreaded direct kernel (no FFT, so no accuracy loss next to large values): 3-10x on one thread, up to 21x on 8, and 14-41x on series of 10-100 million values on Linux servers.</li>
 <li>First version prepared for CRAN.</li>
+<li>Validated against base R beyond the test suite (see the Validation article): random differential tests, R’s own regression tests and help examples, other packages’ test suites, a 256-bit reference for accuracy, sanitizers, valgrind, rchk and three BLAS libraries. Fixed what that found:
+<ul><li>
+<code><a href="../reference/bcor.html">bcor()</a></code>’s warning “the standard deviation is zero” now follows base R’s pair loop exactly (base R skips a constant column with no column before it and only columns with <code>NA</code> after it, but not one with a column of <code>NA</code> before it).</li>
+<li>Euclidean and Manhattan <code><a href="../reference/bdist.html">bdist()</a></code> on data without missing values now give base R’s exact bits when the Gram shortcut is not used (before, sums were reordered for speed, which turned some exact ties into near-ties and could change ranks and <code><a href="https://rdrr.io/r/stats/hclust.html" class="external-link">hclust()</a></code> merges). Whether this R fuses <code>dist += dev * dev</code> into one fma is probed once per session.</li>
+<li>Kendall correlations with one complete row lost base R’s quirk of dropping the dimnames (<code>Rank()</code> turns a one-row matrix into <code>row(x)</code>).</li>
+<li>Errors and warnings from <code><a href="../reference/bcor.html">bcor()</a></code>, <code><a href="../reference/bcor.html">bcov()</a></code>, <code><a href="../reference/bdist.html">bdist()</a></code> and <code><a href="../reference/bfilter.html">bfilter()</a></code> could name an internal call instead of the user’s.</li>
+<li>
+<code><a href="../reference/bcor.html">bcor()</a></code>’s Kendall and Spearman kernels ignored the <code>blockqr.threads</code> option.</li>
+<li>
+<code><a href="../reference/blm.html">blm()</a></code> and <code><a href="../reference/bqr_lm.fit.html">bqr_lm.fit()</a></code> with several responses gave last-bit differences from fitting each response alone (base R gives identical results, and forecast’s tests rely on it); each response is now processed on its own.</li>
+<li>
+<code><a href="../reference/bscale.html">bscale()</a></code> dropped attributes of the input other than <code>dim</code> and <code>dimnames</code> (base R keeps them; vegan relies on it).</li>
+</ul></li>
 <li>Arguments are validated: <code>nb</code> must be a whole number in 1..4096 and <code>tol</code> a single finite number (previously bad values were silently coerced, and a huge <code>nb</code> overflowed in the C code and returned wrong results).</li>
 <li>
 <code><a href="../reference/bqr_qty.html">bqr_qty()</a></code>, <code><a href="../reference/bqr_qty.html">bqr_qy()</a></code> and <code><a href="../reference/bqr_qty.html">bqr_coef()</a></code> check that the <code>qr</code> object’s <code>rank</code> and <code>qraux</code> are consistent before calling C.</li>

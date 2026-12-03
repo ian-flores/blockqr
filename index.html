@@ -49,6 +49,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-more" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">More</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-more">
 <li><a class="dropdown-item" href="articles/compatibility.html">Compatibility with base R</a></li>
+    <li><a class="dropdown-item" href="articles/validation.html">Validation</a></li>
     <li><a class="dropdown-item" href="articles/internals.html">How it works</a></li>
     <li><a class="dropdown-item" href="news/index.html">Changelog</a></li>
   </ul>
@@ -196,7 +197,7 @@
 </tr>
 </tbody>
 </table>
-<p>See <a href="https://ian-flores.github.io/blockqr/articles/benchmarks.html">Benchmarks</a> for the full grid, including where blocking does <em>not</em> pay off. Note that base R’s QR itself gets about 2x <em>slower</em> with a multithreaded BLAS, so against base R’s best setting (one thread) <code><a href="reference/blm.html">blm()</a></code> on all cores is 2.4x faster.</p>
+<p>See <a href="https://ian-flores.github.io/blockqr/articles/benchmarks.html">Benchmarks</a> for the full grid, including where blocking does <em>not</em> pay off. Note that base R’s QR itself gets about 2x <em>slower</em> with a multithreaded BLAS, so against base R’s best setting (one thread) <code><a href="reference/blm.html">blm()</a></code> on all cores is 2.4x faster. On 16-core Linux servers (GCP, x86 and ARM) the one-thread gains are similar, but base R’s QR <em>does</em> speed up with threads there, so on all cores very tall, moderately wide fits (100,000 x 200) are roughly even with base R; from 500 columns <code>blockqr</code> is 2-4x faster again. See <a href="https://ian-flores.github.io/blockqr/articles/benchmarks.html#across-machines">Across machines</a>.</p>
 </div>
 <div class="section level3">
 <h3 id="correlation-and-covariance">Correlation and covariance<a class="anchor" aria-label="anchor" href="#correlation-and-covariance"></a>
@@ -320,6 +321,8 @@
 <a href="https://ian-flores.github.io/blockqr/articles/benchmarks.html">Benchmarks</a>: all functions, one and many threads</li>
 <li>
 <a href="https://ian-flores.github.io/blockqr/articles/compatibility.html">Compatibility with base R</a>: what is guaranteed and what the tests check</li>
+<li>
+<a href="https://ian-flores.github.io/blockqr/articles/validation.html">Validation</a>: random inputs, R’s own regression tests, other packages’ test suites, accuracy against exact answers, sanitizers and three BLAS libraries</li>
 <li>
 <a href="https://ian-flores.github.io/blockqr/articles/internals.html">How it works</a>: the algorithms</li>
 </ul>

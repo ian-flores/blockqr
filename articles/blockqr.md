@@ -137,6 +137,23 @@ all.equal(bcor(survey[, 1:5], method = "spearman", use = "complete.obs",
 #> [1] TRUE
 ```
 
+Rank correlations are where the gains are largest. Base R’s Kendall
+correlation compares every pair of observations, so its cost grows with
+the square of the number of rows;
+[`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md) sorts
+instead, and gets exactly the same answer:
+
+``` r
+
+scores <- matrix(rnorm(2000 * 4), 2000, 4)
+c(base = system.time(k_base <- cor(scores, method = "kendall"))[["elapsed"]],
+  blockqr = system.time(k_fast <- bcor(scores, method = "kendall"))[["elapsed"]])
+#>    base blockqr 
+#>   0.297   0.001
+identical(k_base, k_fast)
+#> [1] TRUE
+```
+
 ## Distances: `bdist()`
 
 Returns the same `"dist"` object as
@@ -221,7 +238,7 @@ example
 [`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md) uses
 its kernel once `nrow(x) * ncol(x) * ncol(y)` reaches `1e5`, and
 [`bacf()`](https://ian-flores.github.io/blockqr/reference/bacf.md) uses
-the FFT from 64 lags.
+the FFT from 128 lags.
 
 ## Getting the most out of it
 

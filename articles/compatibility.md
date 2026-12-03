@@ -136,6 +136,26 @@ about 5,000 against [`base::qr()`](https://rdrr.io/r/base/qr.html),
     `fit$method` stores the whole function, which makes saved objects
     larger and prints the function. Passing the name,
     `method = "bqr_glm.fit"` (with `blockqr` attached), avoids this.
+6.  **Ill-conditioned designs.** Coefficients agree with base R to about
+    `1e-15` relative on well-conditioned designs. As the condition
+    number grows both lose digits, and they do not lose the same ones:
+    on the Longley data `blockqr`’s coefficients are about 40 times
+    further from the exact answer than base R’s, on random
+    ill-conditioned designs about as far (see
+    [Validation](https://ian-flores.github.io/blockqr/articles/validation.html#accuracy)).
+    Code that tests coefficients with
+    [`identical()`](https://rdrr.io/r/base/identical.html), or iterative
+    fits ([`nls()`](https://rdrr.io/r/stats/nls.html),
+    [`optim()`](https://rdrr.io/r/stats/optim.html) around a fit) that
+    magnify the last bits, can see the difference.
+7.  **Several responses** (`lm(cbind(y1, y2) ~ x)`) give the same bits
+    as fitting each response alone, as in base R.
+    [`bqr_qty()`](https://ian-flores.github.io/blockqr/reference/bqr_qty.md),
+    [`bqr_qy()`](https://ian-flores.github.io/blockqr/reference/bqr_qty.md)
+    and
+    [`bqr_coef()`](https://ian-flores.github.io/blockqr/reference/bqr_qty.md)
+    with a matrix apply the reflectors to all columns at once for speed,
+    so there a column’s last bits can depend on the others.
 
 ## Correlation, distances, scaling and time series
 
@@ -146,7 +166,7 @@ their results are identical to base R.
 
 | function | values | same as base R, exactly |
 |----|----|----|
-| [`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md), [`bcov()`](https://ian-flores.github.io/blockqr/reference/bcor.md), [`bvar()`](https://ian-flores.github.io/blockqr/reference/bcor.md) | agree to rounding (about `1e-16` relative) | `NA` pattern for every `use =` option, dimnames, clamping to \[-1, 1\], errors, “standard deviation is zero” warning |
+| [`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md), [`bcov()`](https://ian-flores.github.io/blockqr/reference/bcor.md), [`bvar()`](https://ian-flores.github.io/blockqr/reference/bcor.md) | agree to rounding (about `1e-16` relative); Kendall: identical | `NA` pattern for every `use =` option, dimnames, clamping to \[-1, 1\], errors, “standard deviation is zero” warning |
 | [`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md) | agree to rounding (about `1e-15` relative); binary: identical | `NA` handling and rescaling when coordinates are missing, all attributes except `call` |
 | [`bscale()`](https://ian-flores.github.io/blockqr/reference/bscale.md) | identical, bit for bit | `"scaled:center"` / `"scaled:scale"` attributes, dimnames, errors |
 | [`bacf()`](https://ian-flores.github.io/blockqr/reference/bacf.md) | agree to rounding (about `1e-15` relative to the lag-0 value) | every component of the `"acf"` object except the values |
@@ -191,13 +211,22 @@ input:
 
 ### Documented deviations
 
-1.  **Rounding.** Except for
-    [`bscale()`](https://ian-flores.github.io/blockqr/reference/bscale.md)
-    and binary
-    [`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md),
-    sums are formed in a different order from base R (by BLAS, by the
-    FFT or with several accumulators), so values agree to rounding, not
-    bit for bit.
+1.  **Rounding.**
+    [`bscale()`](https://ian-flores.github.io/blockqr/reference/bscale.md),
+    [`bfilter()`](https://ian-flores.github.io/blockqr/reference/bfilter.md),
+    Kendall correlations and
+    [`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md)
+    give base R’s exact bits, except euclidean
+    [`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md)
+    when it uses the Gram shortcut (see 3; set
+    `options(blockqr.dist_gram_min = Inf)` to turn it off). Pearson and
+    Spearman correlations, the Gram shortcut and
+    [`bacf()`](https://ian-flores.github.io/blockqr/reference/bacf.md)
+    form their sums in a different order (by BLAS or by the FFT), so
+    they agree to rounding, not bit for bit. That matters mostly for
+    exact ties: two distances or correlations that are equal in base R
+    can differ in the last bit, which can change a rank or the order in
+    which [`hclust()`](https://rdrr.io/r/stats/hclust.html) merges.
 2.  **[`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md)
     / [`bcov()`](https://ian-flores.github.io/blockqr/reference/bcor.md)
     with `use = "pairwise.complete.obs"`** use a one-pass formula on
@@ -208,13 +237,20 @@ input:
     [`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md)**
     uses `|a - b|^2 = |a|^2 + |b|^2 - 2 a.b`. Pairs that are close
     relative to their distance from the column means are recomputed
-    directly, so near-duplicate rows are as accurate as in base
-    18. 
+    directly, so near-duplicate rows are as accurate as in base R. With
+    missing values the same identity is applied to the coordinates each
+    pair shares, with the same direct recomputation.
 4.  **`call` attributes** record the call to the `blockqr` function, as
     [`blm()`](https://ian-flores.github.io/blockqr/reference/blm.md)
     does.
-5.  **Handed to base R unchanged:** Kendall correlations, Spearman with
-    `use = "pairwise.complete.obs"`, `type = "partial"` in
+5.  **Kendall correlations** are identical to base R, with one
+    exception: for `use = "everything"` without `y`, when a column
+    contains `NA`, base R’s C code reads an uninitialized value and
+    sometimes warns “the standard deviation is zero” (the values are the
+    same either way).
+    [`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md)
+    never raises that spurious warning.
+6.  **Handed to base R unchanged:** `type = "partial"` in
     [`bacf()`](https://ian-flores.github.io/blockqr/reference/bacf.md)
     ([`pacf()`](https://rdrr.io/r/stats/acf.html)),
     `method = "recursive"` and series with `Inf` in
@@ -222,7 +258,7 @@ input:
     and `method = "binary"` on data with `Inf` in
     [`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md)
     (base R warns once per non-finite value).
-6.  **[`bfilter()`](https://ian-flores.github.io/blockqr/reference/bfilter.md)
+7.  **[`bfilter()`](https://ian-flores.github.io/blockqr/reference/bfilter.md)
     does not use an FFT**, even though an FFT would be faster for long
     filters, because FFT convolution loses accuracy next to large values
     (a `1e12` spike would ruin nearby outputs).

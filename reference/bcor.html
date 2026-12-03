@@ -43,6 +43,7 @@ columns and benefits from a multithreaded BLAS."></head><body>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-more" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">More</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-more"><li><a class="dropdown-item" href="../articles/compatibility.html">Compatibility with base R</a></li>
+    <li><a class="dropdown-item" href="../articles/validation.html">Validation</a></li>
     <li><a class="dropdown-item" href="../articles/internals.html">How it works</a></li>
     <li><a class="dropdown-item" href="../news/index.html">Changelog</a></li>
   </ul></li>
@@ -125,11 +126,14 @@ columns and benefits from a multithreaded BLAS.</p>
 
 
 <dt id="arg-path">path<a class="anchor" aria-label="anchor" href="#arg-path"></a></dt>
-<dd><p><code>"auto"</code> (default) uses the BLAS kernel when the work
-<code>nrow(x) * ncol(x) * ncol(y)</code> is at least
-<code>getOption("blockqr.cov_work_min", 1e5)</code> and the <code>stats</code> function
-otherwise; <code>"blocked"</code> always uses the BLAS kernel and <code>"base"</code> always
-the <code>stats</code> function. Defaults to <code>getOption("blockqr.path", "auto")</code>.</p></dd>
+<dd><p><code>"auto"</code> (default) uses the fast kernels when base R's work
+is at least <code>getOption("blockqr.cov_work_min", 1e5)</code>, and the <code>stats</code>
+function otherwise. The work is <code>nrow(x) * ncol(x) * ncol(y)</code>, with
+<code>nrow(x)</code> squared for Kendall (base R compares every pair of
+observations) and multiplied by 100 for pairwise Spearman (base R
+loops over pairs of columns in R). <code>"blocked"</code> always uses the fast
+kernels and <code>"base"</code> always the <code>stats</code> function. Defaults to
+<code>getOption("blockqr.path", "auto")</code>.</p></dd>
 
 
 <dt id="arg-na-rm">na.rm<a class="anchor" aria-label="anchor" href="#arg-na-rm"></a></dt>
@@ -152,9 +156,23 @@ after shifting every column by its mean. Any pair for which that
 one-pass formula would lose more than about three digits is recomputed
 with base R's exact two-pass loop.</p>
 <p>Spearman correlations rank the data as base R does and then use the fast
-Pearson kernel, except with <code>use = "pairwise.complete.obs"</code>, where base R
-re-ranks every pair separately; that case and all Kendall correlations
-are passed to the <code>stats</code> functions unchanged.</p>
+Pearson kernel. With <code>use = "pairwise.complete.obs"</code>, base R re-ranks the
+rows shared by every pair of columns in an R loop; <code>bcor()</code> sorts each
+column once and reads off each pair's ranks in a single pass, in C and
+in parallel. (Inputs with no rows or a single column take base R's own
+path, whose <code>diag(diag(r))</code> step can fail for one column.)</p>
+<p>Kendall correlations use Knight's <code>O(n log n)</code> algorithm (sorting and
+counting inversions) instead of base R's comparison of every pair of
+observations, which is <code>O(n^2)</code> per pair of columns. The counts are exact
+integers and the final arithmetic follows base R, so results are
+identical to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code>, including every <code>use =</code> option and the
+per-pair warnings of <code>use = "pairwise.complete.obs"</code>. Pairs of columns
+are spread over threads where the package was built with OpenMP
+(<code>getOption("blockqr.threads")</code>, or else the number of physical cores);
+results do not depend on the number of threads. One
+difference: with <code>use = "everything"</code>, no <code>y</code> and a column containing
+<code>NA</code>, base R reads an uninitialized value and may warn "the standard
+deviation is zero" at random; <code>bcor()</code> does not.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
