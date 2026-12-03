@@ -7,3 +7,4 @@ docs/
 vignettes/*.html
 vignettes/*.R
 inst/doc
+Rplots.pdf

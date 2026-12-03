@@ -39,14 +39,13 @@ bfilter <- function(x, filter, method = c("convolution", "recursive"),
     method <- match.arg(method)
     path <- match.arg(path, c("auto", "blocked", "base"))
     no_init <- missing(init)
-    to_base <- function() {
-        if (no_init)
+    call <- sys.call()
+    to_base <- function() .with_call(if (no_init)
             stats::filter(x, filter, method = method, sides = sides,
                           circular = circular)
         else
             stats::filter(x, filter, method = method, sides = sides,
-                          circular = circular, init = init)
-    }
+                          circular = circular, init = init), call)
     if (method == "recursive" || path == "base") return(to_base())
     xo <- x
     x <- as.ts(x)
@@ -73,10 +72,7 @@ bfilter <- function(x, filter, method = c("convolution", "recursive"),
         x <- xo
         return(to_base())
     }
-    if (is.null(threads)) threads <- .default_threads()
-    threads <- as.integer(threads)
-    if (length(threads) != 1L || is.na(threads) || threads < 1L)
-        stop("'threads' must be a single positive whole number")
+    threads <- .threads(threads)
     if (is.matrix(x)) {
         y <- matrix(NA, n, nser)
         for (i in seq_len(nser))

@@ -12,3 +12,5 @@
 ^\.github$
 ^vignettes/articles$
 ^cran-comments\.md$
+^validation$
+^Rplots\.pdf$
