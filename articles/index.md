@@ -2,8 +2,10 @@
 
 ### Articles
 
-- [A larger
-  example](https://ian-flores.github.io/blockqr/articles/large-model.md):
+- [Example: a large
+  regression](https://ian-flores.github.io/blockqr/articles/large-model.md):
+- [Example: correlation and clustering on a large
+  matrix](https://ian-flores.github.io/blockqr/articles/large-matrix.md):
 - [Why blockqr](https://ian-flores.github.io/blockqr/articles/why.md):
 - [Benchmarks](https://ian-flores.github.io/blockqr/articles/benchmarks.md):
 - [Compatibility with base

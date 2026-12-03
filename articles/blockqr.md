@@ -99,15 +99,15 @@ a standard `"qr"` object, so base R’s helpers work on it:
 ``` r
 
 set.seed(1)
-X <- cbind(1, matrix(rnorm(500 * 80), 500))
-y <- rnorm(500)
+design   <- cbind(1, matrix(rnorm(500 * 80), 500))   # 500 rows, 81 columns
+response <- rnorm(500)
 
-q <- bqr(X, path = "blocked")   # force the blocked algorithm
-q$rank
+design_qr <- bqr(design, path = "blocked")   # force the blocked algorithm
+design_qr$rank
 #> [1] 81
-identical(q$pivot, qr(X)$pivot)
+identical(design_qr$pivot, qr(design)$pivot)
 #> [1] TRUE
-all.equal(qr.coef(q, y), qr.coef(qr(X), y))
+all.equal(qr.coef(design_qr, response), qr.coef(qr(design), response))
 #> [1] TRUE
 ```
 
@@ -121,18 +121,19 @@ option:
 ``` r
 
 set.seed(2)
-X <- matrix(rnorm(300 * 20), 300, 20)
-X[sample(length(X), 100)] <- NA
+# 300 observations of 20 variables, with 100 values missing at random
+survey <- matrix(rnorm(300 * 20), 300, 20)
+survey[sample(length(survey), 100)] <- NA
 
-all.equal(bcor(X, use = "pairwise.complete.obs", path = "blocked"),
-          cor(X, use = "pairwise.complete.obs"))
+all.equal(bcor(survey, use = "pairwise.complete.obs", path = "blocked"),
+          cor(survey, use = "pairwise.complete.obs"))
 #> [1] TRUE
-all.equal(bcov(X, use = "complete.obs", path = "blocked"),
-          cov(X, use = "complete.obs"))
+all.equal(bcov(survey, use = "complete.obs", path = "blocked"),
+          cov(survey, use = "complete.obs"))
 #> [1] TRUE
-all.equal(bcor(X[, 1:5], method = "spearman", use = "complete.obs",
+all.equal(bcor(survey[, 1:5], method = "spearman", use = "complete.obs",
                path = "blocked"),
-          cor(X[, 1:5], method = "spearman", use = "complete.obs"))
+          cor(survey[, 1:5], method = "spearman", use = "complete.obs"))
 #> [1] TRUE
 ```
 
@@ -146,13 +147,15 @@ compare the values:
 
 ``` r
 
-Y <- matrix(rnorm(200 * 30), 200, 30)
-all.equal(as.numeric(bdist(Y, threads = 2, path = "blocked")),
-          as.numeric(dist(Y)))
+points <- matrix(rnorm(200 * 30), 200, 30)        # 200 points in 30 dimensions
+all.equal(as.numeric(bdist(points, threads = 2, path = "blocked")),
+          as.numeric(dist(points)))
 #> [1] TRUE
-B <- matrix(rbinom(200 * 30, 1, 0.3), 200, 30)
-identical(as.numeric(bdist(B, "binary", threads = 2, path = "blocked")),
-          as.numeric(dist(B, "binary")))
+
+# presence/absence of 30 features at 200 sites
+presence <- matrix(rbinom(200 * 30, 1, 0.3), 200, 30)
+identical(as.numeric(bdist(presence, "binary", threads = 2, path = "blocked")),
+          as.numeric(dist(presence, "binary")))
 #> [1] TRUE
 ```
 
@@ -167,9 +170,10 @@ attributes included:
 
 ``` r
 
-identical(bscale(Y, path = "blocked"), scale(Y))
+identical(bscale(points, path = "blocked"), scale(points))
 #> [1] TRUE
-identical(bscale(Y, center = FALSE, path = "blocked"), scale(Y, center = FALSE))
+identical(bscale(points, center = FALSE, path = "blocked"),
+          scale(points, center = FALSE))
 #> [1] TRUE
 ```
 
@@ -183,13 +187,14 @@ replaces `filter(method = "convolution")`:
 
 ``` r
 
-z <- arima.sim(list(ar = 0.7), 2000)
-a <- bacf(z, lag.max = 300, plot = FALSE, path = "blocked")
-all.equal(a$acf, acf(z, lag.max = 300, plot = FALSE)$acf)
+series <- arima.sim(list(ar = 0.7), 2000)
+series_acf <- bacf(series, lag.max = 300, plot = FALSE, path = "blocked")
+all.equal(series_acf$acf, acf(series, lag.max = 300, plot = FALSE)$acf)
 #> [1] TRUE
 
-k <- rep(1 / 25, 25)
-all.equal(bfilter(z, k, threads = 2, path = "blocked"), stats::filter(z, k))
+moving_average <- rep(1 / 25, 25)                 # 25-term moving average
+all.equal(bfilter(series, moving_average, threads = 2, path = "blocked"),
+          stats::filter(series, moving_average))
 #> [1] TRUE
 ```
 

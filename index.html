@@ -35,7 +35,13 @@
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
 <li class="nav-item"><a class="nav-link" href="articles/blockqr.html">Get started</a></li>
-<li class="nav-item"><a class="nav-link" href="articles/large-model.html">Example</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
+<li><a class="dropdown-item" href="articles/large-model.html">A large regression</a></li>
+    <li><a class="dropdown-item" href="articles/large-matrix.html">Correlation and clustering on a large matrix</a></li>
+  </ul>
+</li>
 <li class="nav-item"><a class="nav-link" href="articles/why.html">Why</a></li>
 <li class="nav-item"><a class="nav-link" href="articles/benchmarks.html">Benchmarks</a></li>
 <li class="nav-item"><a class="nav-link" href="reference/index.html">Reference</a></li>
@@ -135,20 +141,25 @@
 <span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ian-flores.github.io/blockqr/">blockqr</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/blm.html">blm</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">.</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span>                      <span class="co"># instead of lm()</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>; <span class="fu"><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>; <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">newdata</span><span class="op">)</span>  <span class="co"># everything works as usual</span></span>
+<span><span class="co"># Models: same arguments and results as lm() and glm()</span></span>
+<span><span class="va">mpg_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/blm.html">blm</a></span><span class="op">(</span><span class="va">mpg</span> <span class="op">~</span> <span class="va">wt</span> <span class="op">+</span> <span class="va">hp</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">cyl</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">mtcars</span><span class="op">)</span>     <span class="co"># lm()</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">mpg_model</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova</a></span><span class="op">(</span><span class="va">mpg_model</span><span class="op">)</span></span>
+<span><span class="va">transmission_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm</a></span><span class="op">(</span><span class="va">am</span> <span class="op">~</span> <span class="va">wt</span> <span class="op">+</span> <span class="va">hp</span>, family <span class="op">=</span> <span class="va">binomial</span>, data <span class="op">=</span> <span class="va">mtcars</span>,</span>
+<span>                          method <span class="op">=</span> <span class="st">"bqr_glm.fit"</span><span class="op">)</span>                <span class="co"># glm()</span></span>
 <span></span>
-<span><span class="va">gfit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">.</span>, <span class="va">binomial</span>, <span class="va">d</span>, method <span class="op">=</span> <span class="va">bqr_glm.fit</span><span class="op">)</span>  <span class="co"># plugs into glm()</span></span>
+<span><span class="co"># A data matrix: rows are observations, columns are variables</span></span>
+<span><span class="va">measurements</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">5000</span> <span class="op">*</span> <span class="fl">200</span><span class="op">)</span>, nrow <span class="op">=</span> <span class="fl">5000</span>, ncol <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span>
+<span><span class="va">correlations</span>  <span class="op">&lt;-</span> <span class="fu"><a href="reference/bcor.html">bcor</a></span><span class="op">(</span><span class="va">measurements</span><span class="op">)</span>                              <span class="co"># cor()</span></span>
+<span><span class="va">covariances</span>   <span class="op">&lt;-</span> <span class="fu"><a href="reference/bcor.html">bcov</a></span><span class="op">(</span><span class="va">measurements</span>, use <span class="op">=</span> <span class="st">"pairwise.complete.obs"</span><span class="op">)</span>  <span class="co"># cov()</span></span>
+<span><span class="va">distances</span>     <span class="op">&lt;-</span> <span class="fu"><a href="reference/bdist.html">bdist</a></span><span class="op">(</span><span class="va">measurements</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">1000</span>, <span class="op">]</span><span class="op">)</span>                   <span class="co"># dist()</span></span>
+<span><span class="va">standardized</span>  <span class="op">&lt;-</span> <span class="fu"><a href="reference/bscale.html">bscale</a></span><span class="op">(</span><span class="va">measurements</span><span class="op">)</span>                            <span class="co"># scale()</span></span>
+<span><span class="va">decomposition</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/bqr.html">bqr</a></span><span class="op">(</span><span class="va">measurements</span><span class="op">)</span>                               <span class="co"># qr()</span></span>
 <span></span>
-<span><span class="va">q</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/bqr.html">bqr</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span>                                      <span class="co"># instead of qr(X)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr.coef</a></span><span class="op">(</span><span class="va">q</span>, <span class="va">y</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">r</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/bcor.html">bcor</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span>                                     <span class="co"># instead of cor(X)</span></span>
-<span><span class="va">r</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/bcor.html">bcor</a></span><span class="op">(</span><span class="va">X</span>, use <span class="op">=</span> <span class="st">"pairwise.complete.obs"</span><span class="op">)</span>      <span class="co"># every use = option works</span></span>
-<span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/bdist.html">bdist</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span>                                    <span class="co"># instead of dist(X)</span></span>
-<span><span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/bscale.html">bscale</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span>                                   <span class="co"># instead of scale(X)</span></span>
-<span><span class="va">a</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/bacf.html">bacf</a></span><span class="op">(</span><span class="va">series</span>, lag.max <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span>                <span class="co"># instead of acf()</span></span>
-<span><span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/bfilter.html">bfilter</a></span><span class="op">(</span><span class="va">series</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span> <span class="op">/</span> <span class="fl">101</span>, <span class="fl">101</span><span class="op">)</span><span class="op">)</span>          <span class="co"># instead of filter()</span></span></code></pre></div>
+<span><span class="co"># A long time series</span></span>
+<span><span class="va">signal</span>       <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/arima.sim.html" class="external-link">arima.sim</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>ar <span class="op">=</span> <span class="fl">0.7</span><span class="op">)</span>, n <span class="op">=</span> <span class="fl">1e6</span><span class="op">)</span></span>
+<span><span class="va">signal_acf</span>   <span class="op">&lt;-</span> <span class="fu"><a href="reference/bacf.html">bacf</a></span><span class="op">(</span><span class="va">signal</span>, lag.max <span class="op">=</span> <span class="fl">1000</span>, plot <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>       <span class="co"># acf()</span></span>
+<span><span class="va">moving_avg</span>   <span class="op">&lt;-</span> <span class="fu"><a href="reference/bfilter.html">bfilter</a></span><span class="op">(</span><span class="va">signal</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span> <span class="op">/</span> <span class="fl">101</span>, <span class="fl">101</span><span class="op">)</span><span class="op">)</span>               <span class="co"># filter()</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="how-much-faster">How much faster<a class="anchor" aria-label="anchor" href="#how-much-faster"></a>
@@ -291,9 +302,9 @@
 </div>
 </div>
 <div class="section level2">
-<h2 id="why-not-rcppeigen-fastglm-or-speedglm">Why not RcppEigen, fastglm or speedglm?<a class="anchor" aria-label="anchor" href="#why-not-rcppeigen-fastglm-or-speedglm"></a>
+<h2 id="why-not-another-fast-package">Why not another fast package?<a class="anchor" aria-label="anchor" href="#why-not-another-fast-package"></a>
 </h2>
-<p>They are fast, but they choose which columns to drop differently from <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>. On a rank-deficient model (a dummy-variable trap, or a term that duplicates another) they can drop a different term, give different <code>NA</code>s, and produce a different sequential <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>. <code>blockqr</code> reproduces R’s exact rules, so it can be swapped in without re-checking any results. See <a href="https://ian-flores.github.io/blockqr/articles/why.html">Why blockqr</a>.</p>
+<p>Other packages are fast too, but they usually change something besides speed: which columns a rank-deficient regression drops (RcppEigen, fastglm, speedglm), how missing values are handled, or the shape of the result. <code>blockqr</code> keeps base R’s exact rules and return values, so it can be swapped in without re-checking any results. See <a href="https://ian-flores.github.io/blockqr/articles/why.html">Why blockqr</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="learn-more">Learn more<a class="anchor" aria-label="anchor" href="#learn-more"></a>
@@ -301,6 +312,8 @@
 <ul>
 <li>
 <a href="https://ian-flores.github.io/blockqr/articles/blockqr.html">Getting started</a>: every function on a small example</li>
+<li>Examples: <a href="https://ian-flores.github.io/blockqr/articles/large-model.html">a large regression</a> and <a href="https://ian-flores.github.io/blockqr/articles/large-matrix.html">correlation and clustering on a large matrix</a>
+</li>
 <li>
 <a href="https://ian-flores.github.io/blockqr/articles/why.html">Why blockqr</a>: the problem, and why base R cannot simply switch to LAPACK</li>
 <li>

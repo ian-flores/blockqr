@@ -4,7 +4,31 @@ This page is for readers who want the algorithms. Most of it is about
 the QR decomposition (`src/bqr.c`); the last sections cover the other
 functions.
 
-## The idea
+## Overview
+
+| function | replaces | notes |
+|----|----|----|
+| `bqr(x, tol, nb, path)` | `qr(x, tol, LAPACK = FALSE)` | `"qr"` object; base `qr.*` work on it |
+| `bqr_qty`, `bqr_qy`, `bqr_coef` | `qr.qty`, `qr.qy`, `qr.coef` | blocked; helps with many right-hand sides |
+| `bqr_lm_fit(x, y, tol)` | `.lm.fit` (`Cdqrls`) | same return list |
+| `bqr_lm.fit`, `bqr_lm.wfit` | `lm.fit`, `lm.wfit` | R’s code with only the `Cdqrls` call swapped |
+| `blm(formula, data, ...)` | `lm(...)` | same signature, returns `"lm"` / `"mlm"` |
+| `bqr_glm.fit` | `glm.fit` | `glm(..., method = bqr_glm.fit)` |
+| `bcor`, `bcov`, `bvar` | `cor`, `cov`, `var` | `src/bcov.c` |
+| `bdist` | `dist` | `src/bdist.c` |
+| `bscale` | `scale` | `src/bscale.c` |
+| `bacf` | `acf` | `R/bacf.R` (FFT) |
+| `bfilter` | `filter` | `src/bfilter.c` |
+
+## The QR decomposition
+
+Used by
+[`bqr()`](https://ian-flores.github.io/blockqr/reference/bqr.md),
+[`blm()`](https://ian-flores.github.io/blockqr/reference/blm.md),
+[`bqr_glm.fit()`](https://ian-flores.github.io/blockqr/reference/bqr_glm.fit.md)
+and the `bqr_lm*` functions.
+
+### The idea
 
 A Householder QR applies one reflector `H_j = I - v_j v_j^T / v1_j` per
 column. LINPACK applies each reflector to all remaining columns right
@@ -20,7 +44,7 @@ current panel have not received the panel’s reflectors yet, so their
 norms are not up to date. `blockqr` handles this with a left-looking
 panel.
 
-## The panel loop
+### The panel loop
 
 `bqr(x, tol, nb)` processes columns in panels of `nb`:
 
@@ -64,23 +88,7 @@ apply `Q^T` and `Q` blockwise with the same compact-WY kernel. Following
 `dqrsl`, they use only reflectors `1..min(rank, n - 1)` and skip any
 with `qraux[j] == 0`.
 
-## Functions and what they replace
-
-| function | replaces | notes |
-|----|----|----|
-| `bqr(x, tol, nb, path)` | `qr(x, tol, LAPACK = FALSE)` | `"qr"` object; base `qr.*` work on it |
-| `bqr_qty`, `bqr_qy`, `bqr_coef` | `qr.qty`, `qr.qy`, `qr.coef` | blocked; helps with many right-hand sides |
-| `bqr_lm_fit(x, y, tol)` | `.lm.fit` (`Cdqrls`) | same return list |
-| `bqr_lm.fit`, `bqr_lm.wfit` | `lm.fit`, `lm.wfit` | R’s code with only the `Cdqrls` call swapped |
-| `blm(formula, data, ...)` | `lm(...)` | same signature, returns `"lm"` / `"mlm"` |
-| `bqr_glm.fit` | `glm.fit` | `glm(..., method = bqr_glm.fit)` |
-| `bcor`, `bcov`, `bvar` | `cor`, `cov`, `var` | `src/bcov.c` |
-| `bdist` | `dist` | `src/bdist.c` |
-| `bscale` | `scale` | `src/bscale.c` |
-| `bacf` | `acf` | `R/bacf.R` (FFT) |
-| `bfilter` | `filter` | `src/bfilter.c` |
-
-## When the blocked path is used
+### When the blocked path is used
 
 With `path = "auto"` (the default), the blocked code runs only when
 `p >= 64` and `n * p^2 >= 2e8`. Otherwise the call goes to base R. Both

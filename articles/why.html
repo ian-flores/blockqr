@@ -33,7 +33,13 @@
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
 <li class="nav-item"><a class="nav-link" href="../articles/blockqr.html">Get started</a></li>
-<li class="nav-item"><a class="nav-link" href="../articles/large-model.html">Example</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
+<li><a class="dropdown-item" href="../articles/large-model.html">A large regression</a></li>
+    <li><a class="dropdown-item" href="../articles/large-matrix.html">Correlation and clustering on a large matrix</a></li>
+  </ul>
+</li>
 <li class="active nav-item"><a class="nav-link" href="../articles/why.html">Why</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/benchmarks.html">Benchmarks</a></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
@@ -74,41 +80,135 @@
     
     
 <div class="section level2">
-<h2 id="the-bottleneck">The bottleneck<a class="anchor" aria-label="anchor" href="#the-bottleneck"></a>
+<h2 id="base-r-works-one-piece-at-a-time">Base R works one piece at a time<a class="anchor" aria-label="anchor" href="#base-r-works-one-piece-at-a-time"></a>
 </h2>
-<p>For a model matrix with <code>n</code> rows and <code>p</code>
-columns, <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> spend almost all their
-time in a QR decomposition, which costs about <code>n * p^2</code>
-operations. With 100,000 rows and 500 columns that is 25 billion
-floating-point operations per fit, or per IRLS iteration of a
-<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>.</p>
-<p>R does this with <code>dqrdc2</code>, Ross Ihaka’s 1995 modification
-of the LINPACK routine <code>dqrdc</code> (dated 1978 in its source
-header), with fixes to its norm updates added in 1999. It is accurate
-and has been stable for decades. But it is written as a loop over
-columns. Each step updates every remaining column with a dot product and
-a vector update, the <em>level-1</em> BLAS operations <code>ddot</code>
-and <code>daxpy</code>.</p>
-<p>Level-1 operations are limited by memory bandwidth, not arithmetic.
-Every step streams the whole remaining matrix through memory once.
-So:</p>
+<p>Much of base R’s numerical core was written to be simple and exact,
+and it is. But a lot of it works through the data one small piece at a
+time:</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>function</th>
+<th>what base R does</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>
+<code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr()</a></code>, <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>
+</td>
+<td>one column at a time (LINPACK <code>dqrdc2</code>)</td>
+</tr>
+<tr class="even">
+<td>
+<code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code>, <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cov()</a></code>, <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">var()</a></code>
+</td>
+<td>one pair of columns at a time, re-reading the data for every
+pair</td>
+</tr>
+<tr class="odd">
+<td><code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code></td>
+<td>one pair of rows at a time, jumping through memory to reach each
+row</td>
+</tr>
+<tr class="even">
+<td><code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code></td>
+<td>one lag at a time, a full pass over the series per lag</td>
+</tr>
+<tr class="odd">
+<td><code><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter()</a></code></td>
+<td>one output at a time, with a missing-value test on every term</td>
+</tr>
+<tr class="even">
+<td><code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code></td>
+<td>
+<code><a href="https://rdrr.io/r/base/sweep.html" class="external-link">sweep()</a></code>, <code><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply()</a></code> and <code><a href="https://rdrr.io/r/base/sweep.html" class="external-link">sweep()</a></code>
+again, each making a full copy</td>
+</tr>
+</tbody>
+</table>
+<p>Modern hardware rewards the opposite: doing a lot of arithmetic on
+data that is already in cache, in wide vector instructions, on several
+cores. Work organized one piece at a time is limited by how fast memory
+can feed the processor, not by the arithmetic. So:</p>
 <ul>
-<li>An optimized BLAS (OpenBLAS, MKL, Accelerate) gives
-<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> almost nothing.</li>
-<li>Extra cores give almost nothing. In our benchmarks multithreaded
-OpenBLAS made <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr()</a></code> about <strong>2x slower</strong> at n =
-100,000, because starting threads for each tiny vector operation costs
-more than it saves.</li>
+<li>
+<strong>An optimized BLAS (OpenBLAS, MKL, Accelerate) barely
+helps.</strong> Most of these functions do not call BLAS at all, and
+<code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr()</a></code> only calls it for tiny vector operations.</li>
+<li>
+<strong>Extra cores barely help.</strong> In our benchmarks,
+multithreaded OpenBLAS made <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr()</a></code> about <strong>2x
+slower</strong> at n = 100,000, because starting threads for each tiny
+vector operation costs more than it saves.</li>
 </ul>
-<p>Modern QR codes, such as LAPACK’s <code>dgeqrf</code>, group
-<code>nb</code> steps together and apply them to the rest of the matrix
-at once as a matrix-matrix product (<em>level-3</em> BLAS,
-<code>dgemm</code>). That keeps data in cache and runs in parallel,
-which is what fast BLAS libraries are tuned for.</p>
 </div>
 <div class="section level2">
-<h2 id="why-r-cannot-just-call-lapack">Why R cannot just call LAPACK<a class="anchor" aria-label="anchor" href="#why-r-cannot-just-call-lapack"></a>
+<h2 id="the-fix-reorganize-the-work-not-the-answer">The fix: reorganize the work, not the answer<a class="anchor" aria-label="anchor" href="#the-fix-reorganize-the-work-not-the-answer"></a>
 </h2>
+<p>Each <code>blockqr</code> function does the same computation in a
+shape the hardware likes:</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>function</th>
+<th><code>blockqr</code></th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>
+<code><a href="../reference/bqr.html">bqr()</a></code>, <code><a href="../reference/blm.html">blm()</a></code>,
+<code><a href="../reference/bqr_glm.fit.html">bqr_glm.fit()</a></code>
+</td>
+<td>process 32 columns at a time, so most work is matrix-matrix
+multiplication</td>
+</tr>
+<tr class="even">
+<td>
+<code><a href="../reference/bcor.html">bcor()</a></code>, <code><a href="../reference/bcor.html">bcov()</a></code>, <code><a href="../reference/bcor.html">bvar()</a></code>
+</td>
+<td>centre the data once, then every pair at once in one matrix
+multiplication</td>
+</tr>
+<tr class="odd">
+<td><code><a href="../reference/bdist.html">bdist()</a></code></td>
+<td>copy each row into contiguous memory once, work in cache-sized
+tiles, use matrix multiplication for euclidean distances and bit
+operations for binary ones</td>
+</tr>
+<tr class="even">
+<td><code><a href="../reference/bacf.html">bacf()</a></code></td>
+<td>every lag at once with fast Fourier transforms</td>
+</tr>
+<tr class="odd">
+<td><code><a href="../reference/bfilter.html">bfilter()</a></code></td>
+<td>256 outputs at a time in vector instructions, missing values found
+with a running count</td>
+</tr>
+<tr class="even">
+<td><code><a href="../reference/bscale.html">bscale()</a></code></td>
+<td>one pass per column, no temporary copies</td>
+</tr>
+</tbody>
+</table>
+<p>The <a href="benchmarks.html">benchmarks</a> show what that gains:
+typically 5-50x, and much more for binary distances and long
+autocorrelations.</p>
+</div>
+<div class="section level2">
+<h2 id="why-same-results-is-the-hard-part">Why “same results” is the hard part<a class="anchor" aria-label="anchor" href="#why-same-results-is-the-hard-part"></a>
+</h2>
+<p>Making these functions fast is well understood. Making them fast
+<em>and</em> indistinguishable from base R is the actual work, and it is
+why other fast implementations are not drop-ins.</p>
+<div class="section level3">
+<h3 id="which-columns-a-regression-drops">Which columns a regression drops<a class="anchor" aria-label="anchor" href="#which-columns-a-regression-drops"></a>
+</h3>
 <p>R already has a LAPACK QR (<code>qr(x, LAPACK = TRUE)</code>), but
 <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> cannot use it, because it decides which columns to
 drop differently.</p>
@@ -122,7 +222,9 @@ and the routine does not report a rank.</li>
 <strong>R (<code>dqrdc2</code>) uses limited pivoting.</strong>
 Columns stay in formula order. A column is moved to the end only if,
 after removing everything before it, less than <code>tol</code> (1e-7)
-of its original norm is left.</li>
+of its original norm is left. <code>dqrdc2</code> is Ross Ihaka’s 1995
+modification of the LINPACK routine <code>dqrdc</code> (dated 1978 in
+its source header), with fixes to its norm updates added in 1999.</li>
 </ul>
 <p>Several <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> behaviors depend on that rule:</p>
 <ul>
@@ -135,14 +237,57 @@ sequential sums of squares in <code><a href="https://rdrr.io/r/stats/anova.html"
 <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr.coef()</a></code>, <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr.qty()</a></code>, <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr.resid()</a></code>
 and many packages read directly.</li>
 </ul>
-<p>So a faster drop-in has to be blocked <strong>and</strong> make
-exactly the same pivoting decisions. That is what <code>blockqr</code>
-does.</p>
+<p>So <code><a href="../reference/bqr.html">bqr()</a></code> is blocked <strong>and</strong> makes exactly
+the same pivoting decisions, which takes a left-looking panel that keeps
+every column’s norm up to date (see <a href="internals.html">How it
+works</a>).</p>
+</div>
+<div class="section level3">
+<h3 id="missing-values">Missing values<a class="anchor" aria-label="anchor" href="#missing-values"></a>
+</h3>
+<p>Base R’s handling of <code>NA</code> is detailed, and results depend
+on it:</p>
+<ul>
+<li>
+<code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code> has five <code>use =</code> options. With
+<code>"pairwise.complete.obs"</code> every pair of columns has its own
+set of rows, its own means and its own standard deviations.</li>
+<li>
+<code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> skips coordinates that are missing in either row
+and rescales the sum to the full number of columns.</li>
+<li>
+<code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code> with <code>na.pass</code> divides each lag by the
+number of usable pairs at that lag plus the lag.</li>
+</ul>
+<p><code>blockqr</code> reproduces each of these, still with matrix
+products or transforms, by also transforming the pattern of missing
+values.</p>
+</div>
+<div class="section level3">
+<h3 id="accuracy">Accuracy<a class="anchor" aria-label="anchor" href="#accuracy"></a>
+</h3>
+<p>The fast formulas are not always as accurate as the slow ones:</p>
+<ul>
+<li>
+<code>|a - b|^2 = |a|^2 + |b|^2 - 2 a.b</code> makes euclidean
+distances a matrix product, but it cancels digits when two rows are
+close. <code><a href="../reference/bdist.html">bdist()</a></code> recomputes every such pair directly.</li>
+<li>A one-pass variance formula makes pairwise-complete correlations a
+matrix product, but it cancels digits when a column’s mean is large.
+<code><a href="../reference/bcor.html">bcor()</a></code> shifts columns by their means first, and recomputes
+any pair that would still lose more than about three digits.</li>
+<li>Convolution by fast Fourier transform is the fastest way to apply a
+long filter, but its error grows with the largest value in the series.
+<code><a href="../reference/bfilter.html">bfilter()</a></code> does not use it.</li>
+</ul>
+<p>Every function is tested against base R on data chosen to break these
+shortcuts (see <a href="compatibility.html">Compatibility</a>).</p>
+</div>
 </div>
 <div class="section level2">
-<h2 id="existing-fast-regression-packages">Existing fast-regression packages<a class="anchor" aria-label="anchor" href="#existing-fast-regression-packages"></a>
+<h2 id="existing-fast-packages">Existing fast packages<a class="anchor" aria-label="anchor" href="#existing-fast-packages"></a>
 </h2>
-<p>These packages, as far as we know, fit models faster than base R, but
+<p>Several packages fit models faster than base R, but as far as we know
 none reproduces <code>dqrdc2</code>’s limited pivoting. Their
 rank-deficient fits can therefore differ from <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and
 <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>:</p>
@@ -193,22 +338,16 @@ handling differs</td>
 </table>
 <p>On full-rank, well-conditioned problems they give the same answers as
 <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, and some are faster than <code>blockqr</code>,
-especially the cross-product methods. <code>blockqr</code> is for when
-you need <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>’s exact results: the same <code>NA</code>s,
-the same <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>, and a genuine <code>"lm"</code>
-object.</p>
-</div>
-<div class="section level2">
-<h2 id="not-just-qr">Not just QR<a class="anchor" aria-label="anchor" href="#not-just-qr"></a>
-</h2>
-<p>The same pattern shows up elsewhere in base R. <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code> and
-<code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cov()</a></code> form one dot product per pair of columns;
-<code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> walks the data with a large stride for every pair;
-<code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code> sums each lag directly. Each is accurate and simple,
-and each leaves most of a modern machine unused. The other functions in
-<code>blockqr</code> apply the same idea: keep base R’s results, change
-how the work is organized. The <a href="https://ian-flores.github.io/blockqr/articles/benchmarks.html">benchmarks</a>
-show how much that gains.</p>
+especially the cross-product methods.</p>
+<p>Fast correlation and distance functions also exist in other packages
+(for example Rfast, coop, parallelDist and WGCNA). Each has its own
+interface, options and conventions, and they are not designed as
+replacements with base R’s exact <code>NA</code> handling, warnings and
+return values. Check one against base R on your own data before swapping
+it in.</p>
+<p><code>blockqr</code> is for when you need base R’s exact results: the
+same <code>NA</code>s, the same <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>, the same
+<code>"dist"</code> and <code>"acf"</code> objects, only faster.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

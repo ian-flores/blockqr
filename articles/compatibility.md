@@ -4,7 +4,22 @@
 how the tests check it, and the few documented corner cases: first for
 the QR decomposition and model fits, then for the other functions.
 
-## What you can rely on
+## In short
+
+Every function returns what its base R counterpart returns, with the
+same `NA` handling, attributes, errors and warnings. Values agree to
+rounding error;
+[`bscale()`](https://ian-flores.github.io/blockqr/reference/bscale.md)
+and binary
+[`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md) are
+identical bit for bit. Small inputs go straight to base R
+(`path = "auto"`), so they are identical too. The sections below give
+the details and the documented exceptions, first for the QR
+decomposition and model fits, then for the other functions.
+
+## Linear models and the QR decomposition
+
+### What you can rely on
 
 - **[`blm()`](https://ian-flores.github.io/blockqr/reference/blm.md)
   returns a genuine `"lm"` (or `"mlm"`) object.** It is a copy of
@@ -37,7 +52,7 @@ the QR decomposition and model fits, then for the other functions.
   [`bqr_use_blocked()`](https://ian-flores.github.io/blockqr/reference/bqr_use_blocked.md)),
   so their results are bitwise identical to base R.
 
-## What the tests check
+### What the tests check
 
 The whole suite runs about 16,500 expectations. For the QR code, it runs
 about 5,000 against [`base::qr()`](https://rdrr.io/r/base/qr.html),
@@ -87,7 +102,7 @@ about 5,000 against [`base::qr()`](https://rdrr.io/r/base/qr.html),
 - Non-finite input is an error, as in base. Column names are permuted as
   in [`qr.default()`](https://rdrr.io/r/base/qr.html).
 
-## Documented deviations
+### Documented deviations
 
 1.  **Results agree to rounding, not bitwise.** Blocked code adds
     numbers in a different order. The rank decision can therefore differ
