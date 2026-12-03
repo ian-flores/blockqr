@@ -45,24 +45,23 @@ jobs:
   sanitizers:
     if: github.event_name == 'workflow_dispatch' || github.event.schedule == '43 10 * * 0'
     runs-on: ubuntu-latest
-    container: rocker/r-devel-san
-    env:
-      ASAN_OPTIONS: detect_leaks=0
-      UBSAN_OPTIONS: print_stacktrace=1
-      BLOCKQR_FUZZ_N: 200
     steps:
       - uses: actions/checkout@v4
-      - name: Install
+      - name: Tests under ASan/UBSan (rocker/r-devel-san)
         run: |
-          RDsan -e 'install.packages("testthat", repos = "https://cloud.r-project.org")'
-          RDsan CMD INSTALL .
-      - name: Tests under ASan/UBSan
-        run: |
-          cd tests
-          RDsan -f testthat.R 2>&1 | tee ../san.log
-          if grep -qE 'runtime error|ERROR: AddressSanitizer' ../san.log; then
+          # AddressSanitizer crashes at startup with the address-space
+          # randomization of recent kernels
+          sudo sysctl -w vm.mmap_rnd_bits=28
+          # in rocker/r-devel-san, RD is R-devel built with ASan and UBSan
+          docker run --rm -v "$PWD":/pkg -w /pkg \
+            -e ASAN_OPTIONS=detect_leaks=0 -e UBSAN_OPTIONS=print_stacktrace=1 \
+            -e BLOCKQR_FUZZ_N=200 rocker/r-devel-san bash -c '
+              RD -e "install.packages(\"testthat\", repos = \"https://cloud.r-project.org\")" &&
+              RD CMD INSTALL . && cd tests && RD -f testthat.R' 2>&1 | tee san.log
+          if grep -qE 'runtime error|ERROR: AddressSanitizer' san.log; then
             echo "::error::sanitizer report"; exit 1
           fi
+          grep -q 'FAIL 0' san.log
 
   rchk:
     if: github.event_name == 'workflow_dispatch' || github.event.schedule == '43 10 * * 0'

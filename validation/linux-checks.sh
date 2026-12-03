@@ -64,13 +64,17 @@ for blas in reference openblas mkl; do
   esac
   update-alternatives --set libblas.so.3-$arch "$b" >/dev/null
   update-alternatives --set liblapack.so.3-$arch "$l" >/dev/null
-  BLOCKQR_FUZZ_N=1000 Rscript runtests.R "$TESTDIR/blockqr/tests/testthat" > "tests-$blas.log" 2>&1
+  # Ubuntu's threaded MKL wants Intel's OpenMP runtime; use gcc's instead
+  MKL_THREADING_LAYER=GNU BLOCKQR_FUZZ_N=1000 Rscript runtests.R "$TESTDIR/blockqr/tests/testthat" > "tests-$blas.log" 2>&1
   summary "tests-$blas: $(grep -h '^expectations' tests-$blas.log)"
 done
 update-alternatives --set libblas.so.3-$arch /usr/lib/$arch/openblas-pthread/libblas.so.3 >/dev/null
 update-alternatives --set liblapack.so.3-$arch /usr/lib/$arch/openblas-pthread/liblapack.so.3 >/dev/null
 
 ### 3. memory checkers (in parallel) ########################################
+# AddressSanitizer crashes at startup with the high address-space
+# randomization of recent kernels
+sysctl -w vm.mmap_rnd_bits=28 > /dev/null
 PKGDIR=$(mktemp -d); cp "$TARBALL" "$PKGDIR/"; TB=$(basename "$TARBALL")
 cat > "$PKGDIR/san.sh" <<'EOF'
 # run inside a sanitizer image: $1 = R binary (RDsan, RDcsan)
@@ -83,7 +87,7 @@ mkdir -p /tmp/t && tar -xzf /pkg/*.tar.gz -C /tmp/t
 cd /tmp/t/blockqr/tests && BLOCKQR_FUZZ_N=200 $1 -f testthat.R
 EOF
 (
-  docker run --rm -v "$PKGDIR":/pkg rocker/r-devel-san bash /pkg/san.sh RDsan > asan-gcc.log 2>&1
+  docker run --rm -v "$PKGDIR":/pkg rocker/r-devel-san bash /pkg/san.sh RD > asan-gcc.log 2>&1
   summary "asan-gcc: exit $?, reports: $(grep -c 'runtime error\|ERROR: AddressSanitizer' asan-gcc.log)"
 ) &
 (
