@@ -13,6 +13,8 @@ SEXP C_colrank(SEXP, SEXP);
 SEXP C_bfilter(SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP C_dist_probe(SEXP);
 SEXP C_dist_set_mode(SEXP);
+SEXP C_filter_probe(SEXP, SEXP);
+SEXP C_filter_set_mode(SEXP);
 
 static const R_CallMethodDef CallEntries[] = {
     {"C_bqr", (DL_FUNC) &C_bqr, 4},
@@ -26,6 +28,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"C_bfilter", (DL_FUNC) &C_bfilter, 5},
     {"C_dist_probe", (DL_FUNC) &C_dist_probe, 1},
     {"C_dist_set_mode", (DL_FUNC) &C_dist_set_mode, 1},
+    {"C_filter_probe", (DL_FUNC) &C_filter_probe, 2},
+    {"C_filter_set_mode", (DL_FUNC) &C_filter_set_mode, 1},
     {NULL, NULL, 0}
 };
 
