@@ -4,27 +4,38 @@
 [![R-CMD-check](https://github.com/ian-flores/blockqr/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/ian-flores/blockqr/actions/workflows/R-CMD-check.yaml)
 <!-- badges: end -->
 
-**Same `lm()` and `glm()` results, about 2x faster on big models on one core, more with several.**
+**Faster drop-ins for base R's number crunching: same results, often 5-50x faster.**
 
-Almost all the time `lm()` and `glm()` spend on a large model goes into one
-step: a QR decomposition written in the LINPACK style of the late 1970s.
-It works through the matrix one column at a time. That pattern cannot use
-what makes modern linear algebra fast. Your optimized BLAS (OpenBLAS, MKL,
-Apple Accelerate) and your extra CPU cores barely help it. On big data,
-threads can even make it *slower*.
+A lot of base R's numerical core still works the way it did decades ago:
+one column, one pair or one lag at a time. That pattern cannot use what
+makes modern hardware fast. Your optimized BLAS (OpenBLAS, MKL, Apple
+Accelerate) and your extra CPU cores barely help it. On big data, threads
+can even make it *slower*.
 
-`blockqr` does the same decomposition in blocks of columns, so most of the
-work becomes matrix-matrix multiplication, which fast BLAS libraries are
-built for. The answers do not change: same coefficients, same `NA` for
-aliased terms, same `anova()` table, same `"lm"` object.
+`blockqr` started with the QR decomposition behind `lm()` and `glm()` and
+now covers more of base R. Each function is a drop-in with the same
+arguments and the same results, including `NA` handling, attributes,
+errors and warnings:
+
+| base R | blockqr | how |
+|---|---|---|
+| `lm()`, `glm.fit()`, `qr()` | `blm()`, `bqr_glm.fit()`, `bqr()` | blocked Householder QR with R's exact pivoting rules |
+| `cor()`, `cov()`, `var()` | `bcor()`, `bcov()`, `bvar()` | one BLAS matrix product instead of a loop over pairs |
+| `dist()` | `bdist()` | BLAS products for euclidean, cache tiling and threads for the rest, bit tricks for binary |
+| `scale()` | `bscale()` | one pass per column, bit-for-bit identical |
+| `acf()` | `bacf()` | fast Fourier transforms |
+| `filter()` | `bfilter()` | vectorized, threaded convolution |
+
+Small inputs are passed straight to base R, so they run exactly as before.
 
 ## Who it is for
 
-You will notice the difference when a model has **hundreds of columns and
-tens of thousands of rows or more**. Typical cases are factors with many
-levels, spline bases, fixed effects, or the same model refitted inside a
-bootstrap or simulation. Small models are passed straight to base R, so
-they run exactly as before.
+For models, you will notice the difference when a model has **hundreds of
+columns and tens of thousands of rows or more**: factors with many levels,
+spline bases, fixed effects, or the same model refitted inside a bootstrap
+or simulation. For correlations and distances, gains start at a few dozen
+columns. For `acf()`, at a hundred lags or so; for `filter()`, at filters
+of about ten terms.
 
 ## Usage
 
@@ -51,6 +62,8 @@ f <- bfilter(series, rep(1 / 101, 101))          # instead of filter()
 ```
 
 ## How much faster
+
+### Linear models
 
 Apple Silicon, OpenBLAS, n = 100,000 rows, 200 columns. Speedup is relative to base R with the same thread setting:
 
@@ -111,9 +124,11 @@ exact rules, so it can be swapped in without re-checking any results. See
 
 ## Learn more
 
+* [Getting started](https://ian-flores.github.io/blockqr/articles/blockqr.html): every function on a small example
 * [Why blockqr](https://ian-flores.github.io/blockqr/articles/why.html): the problem, and why base R cannot simply switch to LAPACK
-* [Benchmarks](https://ian-flores.github.io/blockqr/articles/benchmarks.html)
+* [Benchmarks](https://ian-flores.github.io/blockqr/articles/benchmarks.html): all functions, one and many threads
 * [Compatibility with base R](https://ian-flores.github.io/blockqr/articles/compatibility.html): what is guaranteed and what the tests check
-* [How it works](https://ian-flores.github.io/blockqr/articles/internals.html): the algorithm
+* [How it works](https://ian-flores.github.io/blockqr/articles/internals.html): the algorithms
 
-License: GPL (>= 2). The fitting code is adapted from R's `stats` package.
+License: GPL (>= 2). The argument handling of each drop-in is adapted from
+R's `stats` and `base` packages.
