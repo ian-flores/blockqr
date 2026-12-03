@@ -1,7 +1,8 @@
 # How it works
 
-This page is for readers who want the algorithm. The source is
-`src/bqr.c`.
+This page is for readers who want the algorithms. Most of it is about
+the QR decomposition (`src/bqr.c`); the last sections cover the other
+functions.
 
 ## The idea
 
@@ -73,6 +74,11 @@ with `qraux[j] == 0`.
 | `bqr_lm.fit`, `bqr_lm.wfit` | `lm.fit`, `lm.wfit` | R’s code with only the `Cdqrls` call swapped |
 | `blm(formula, data, ...)` | `lm(...)` | same signature, returns `"lm"` / `"mlm"` |
 | `bqr_glm.fit` | `glm.fit` | `glm(..., method = bqr_glm.fit)` |
+| `bcor`, `bcov`, `bvar` | `cor`, `cov`, `var` | `src/bcov.c` |
+| `bdist` | `dist` | `src/bdist.c` |
+| `bscale` | `scale` | `src/bscale.c` |
+| `bacf` | `acf` | `R/bacf.R` (FFT) |
+| `bfilter` | `filter` | `src/bfilter.c` |
 
 ## When the blocked path is used
 
@@ -82,3 +88,75 @@ thresholds come from the benchmarks and can be changed with
 `options(blockqr.p_min = , blockqr.work_min = )`. Use
 `path = "blocked"`, `path = "base"`, or `options(blockqr.path = )` to
 force one route.
+
+## Correlation and covariance
+
+Base R’s `C_cov` loops over every pair of columns and forms one
+long-double dot product per pair, with the means subtracted inside the
+loop. [`bcov()`](https://ian-flores.github.io/blockqr/reference/bcor.md)
+centres each column once, using base R’s two-pass mean, and then gets
+every cross product from a single `dsyrk` (or `dgemm` for `cor(x, y)`)
+call. Variances and the scales of correlations are still summed in long
+double, as in base R.
+
+For `use = "pairwise.complete.obs"`, each pair has its own set of rows.
+With `z` the zero-filled data and `m` its 0/1 missingness pattern, every
+pairwise count, sum and sum of squares is a matrix product:
+`t(m) %*% m`, `t(z) %*% m`, `t(z^2) %*% m` and `t(z) %*% z`. Columns are
+first shifted by their means (correlations do not change), which keeps
+the one-pass variance formula accurate. A pair whose sum of squares is
+more than 1,000 times its centred sum of squares is recomputed with base
+R’s two-pass loop.
+
+## Distances
+
+Base R visits the data with a stride of `nrow(x)` for every pair.
+[`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md)
+copies the data once so each observation is contiguous, and visits pairs
+in tiles that stay in cache, in parallel with OpenMP when available. The
+per-pair functions are base R’s, with versions unrolled into four
+accumulators for data without `NA` or `Inf`.
+
+Euclidean distances on finite data use the Gram matrix: the columns are
+centred, the inner products come from 512 x 512 tiles of `dgemm`, and
+`d^2 = |a|^2 + |b|^2 - 2 a.b`. That identity cancels digits when a pair
+is close relative to the norms. So every pair with
+`|a|^2 + |b|^2 > 64 d^2` is recomputed directly.
+
+Binary distances only depend on which entries are zero. Each row is
+packed into 64-bit words (one word for “nonzero”, one for “present”),
+and each pair needs only AND, OR, XOR and a population count per word.
+The counts are exact integers, so the result is identical to base R.
+
+## Scaling
+
+[`scale()`](https://rdrr.io/r/base/scale.html) builds the centred matrix
+with [`sweep()`](https://rdrr.io/r/base/sweep.html), then computes
+column scales with [`apply()`](https://rdrr.io/r/base/apply.html), then
+divides with another [`sweep()`](https://rdrr.io/r/base/sweep.html).
+[`bscale()`](https://ian-flores.github.io/blockqr/reference/bscale.md)
+does each column in one pass in C, with the same arithmetic:
+`x - center`, then `sum(v^2)` over the non-missing values with
+long-double accumulation, as R’s
+[`sum()`](https://rdrr.io/r/base/sum.html) does. The product `v * v` is
+rounded to double before it is added, matching R (a compiler would
+otherwise fuse it into one multiply-add and change the last bit).
+
+## Autocorrelation
+
+Base R forms each lag with a direct sum, `O(n)` per lag.
+[`bacf()`](https://ian-flores.github.io/blockqr/reference/bacf.md) pads
+each series with zeros to at least `n + lag.max` and gets every lag at
+once from `ifft(fft(x_u) * Conj(fft(x_v)))`. With missing values, the
+zero-filled series gives the same sums, and the number of usable pairs
+at each lag (base R’s divisor) comes from the same transform applied to
+the missingness pattern, rounded to whole numbers.
+
+## Filtering
+
+[`bfilter()`](https://ian-flores.github.io/blockqr/reference/bfilter.md)
+keeps base R’s direct convolution and its order of summation for each
+output. It computes 256 outputs at a time so the inner loop runs over
+outputs (which vectorizes), finds windows that contain `NA` or `NaN`
+from a running count instead of testing every term, and splits the
+series across OpenMP threads.

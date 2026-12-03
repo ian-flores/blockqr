@@ -84,3 +84,17 @@ On full-rank, well-conditioned problems they give the same answers as
 you need [`lm()`](https://rdrr.io/r/stats/lm.html)’s exact results: the
 same `NA`s, the same [`anova()`](https://rdrr.io/r/stats/anova.html),
 and a genuine `"lm"` object.
+
+## Not just QR
+
+The same pattern shows up elsewhere in base R.
+[`cor()`](https://rdrr.io/r/stats/cor.html) and
+[`cov()`](https://rdrr.io/r/stats/cor.html) form one dot product per
+pair of columns; [`dist()`](https://rdrr.io/r/stats/dist.html) walks the
+data with a large stride for every pair;
+[`acf()`](https://rdrr.io/r/stats/acf.html) sums each lag directly. Each
+is accurate and simple, and each leaves most of a modern machine unused.
+The other functions in `blockqr` apply the same idea: keep base R’s
+results, change how the work is organized. The
+[benchmarks](https://ian-flores.github.io/blockqr/articles/benchmarks.html)
+show how much that gains.

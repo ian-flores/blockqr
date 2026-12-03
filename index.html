@@ -65,13 +65,66 @@
 </h1></div>
 <!-- badges: start -->
 
-<p><strong>Same <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> results, about 2x faster on big models on one core, more with several.</strong></p>
-<p>Almost all the time <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> spend on a large model goes into one step: a QR decomposition written in the LINPACK style of the late 1970s. It works through the matrix one column at a time. That pattern cannot use what makes modern linear algebra fast. Your optimized BLAS (OpenBLAS, MKL, Apple Accelerate) and your extra CPU cores barely help it. On big data, threads can even make it <em>slower</em>.</p>
-<p><code>blockqr</code> does the same decomposition in blocks of columns, so most of the work becomes matrix-matrix multiplication, which fast BLAS libraries are built for. The answers do not change: same coefficients, same <code>NA</code> for aliased terms, same <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> table, same <code>"lm"</code> object.</p>
+<p><strong>Faster drop-ins for base R’s number crunching: same results, often 5-50x faster.</strong></p>
+<p>A lot of base R’s numerical core still works the way it did decades ago: one column, one pair or one lag at a time. That pattern cannot use what makes modern hardware fast. Your optimized BLAS (OpenBLAS, MKL, Apple Accelerate) and your extra CPU cores barely help it. On big data, threads can even make it <em>slower</em>.</p>
+<p><code>blockqr</code> started with the QR decomposition behind <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> and now covers more of base R. Each function is a drop-in with the same arguments and the same results, including <code>NA</code> handling, attributes, errors and warnings:</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr>
+<th>base R</th>
+<th>blockqr</th>
+<th>how</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>
+<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm.fit()</a></code>, <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr()</a></code>
+</td>
+<td>
+<code><a href="reference/blm.html">blm()</a></code>, <code><a href="reference/bqr_glm.fit.html">bqr_glm.fit()</a></code>, <code><a href="reference/bqr.html">bqr()</a></code>
+</td>
+<td>blocked Householder QR with R’s exact pivoting rules</td>
+</tr>
+<tr>
+<td>
+<code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code>, <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cov()</a></code>, <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">var()</a></code>
+</td>
+<td>
+<code><a href="reference/bcor.html">bcor()</a></code>, <code><a href="reference/bcor.html">bcov()</a></code>, <code><a href="reference/bcor.html">bvar()</a></code>
+</td>
+<td>one BLAS matrix product instead of a loop over pairs</td>
+</tr>
+<tr>
+<td><code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code></td>
+<td><code><a href="reference/bdist.html">bdist()</a></code></td>
+<td>BLAS products for euclidean, cache tiling and threads for the rest, bit tricks for binary</td>
+</tr>
+<tr>
+<td><code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code></td>
+<td><code><a href="reference/bscale.html">bscale()</a></code></td>
+<td>one pass per column, bit-for-bit identical</td>
+</tr>
+<tr>
+<td><code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code></td>
+<td><code><a href="reference/bacf.html">bacf()</a></code></td>
+<td>fast Fourier transforms</td>
+</tr>
+<tr>
+<td><code><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter()</a></code></td>
+<td><code><a href="reference/bfilter.html">bfilter()</a></code></td>
+<td>vectorized, threaded convolution</td>
+</tr>
+</tbody>
+</table>
+<p>Small inputs are passed straight to base R, so they run exactly as before.</p>
 <div class="section level2">
 <h2 id="who-it-is-for">Who it is for<a class="anchor" aria-label="anchor" href="#who-it-is-for"></a>
 </h2>
-<p>You will notice the difference when a model has <strong>hundreds of columns and tens of thousands of rows or more</strong>. Typical cases are factors with many levels, spline bases, fixed effects, or the same model refitted inside a bootstrap or simulation. Small models are passed straight to base R, so they run exactly as before.</p>
+<p>For models, you will notice the difference when a model has <strong>hundreds of columns and tens of thousands of rows or more</strong>: factors with many levels, spline bases, fixed effects, or the same model refitted inside a bootstrap or simulation. For correlations and distances, gains start at a few dozen columns. For <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code>, at a hundred lags or so; for <code><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter()</a></code>, at filters of about ten terms.</p>
 </div>
 <div class="section level2">
 <h2 id="usage">Usage<a class="anchor" aria-label="anchor" href="#usage"></a>
@@ -100,6 +153,9 @@
 <div class="section level2">
 <h2 id="how-much-faster">How much faster<a class="anchor" aria-label="anchor" href="#how-much-faster"></a>
 </h2>
+<div class="section level3">
+<h3 id="linear-models">Linear models<a class="anchor" aria-label="anchor" href="#linear-models"></a>
+</h3>
 <p>Apple Silicon, OpenBLAS, n = 100,000 rows, 200 columns. Speedup is relative to base R with the same thread setting:</p>
 <table class="table">
 <thead><tr>
@@ -130,6 +186,7 @@
 </tbody>
 </table>
 <p>See <a href="https://ian-flores.github.io/blockqr/articles/benchmarks.html">Benchmarks</a> for the full grid, including where blocking does <em>not</em> pay off. Note that base R’s QR itself gets about 2x <em>slower</em> with a multithreaded BLAS, so against base R’s best setting (one thread) <code><a href="reference/blm.html">blm()</a></code> on all cores is 2.4x faster.</p>
+</div>
 <div class="section level3">
 <h3 id="correlation-and-covariance">Correlation and covariance<a class="anchor" aria-label="anchor" href="#correlation-and-covariance"></a>
 </h3>
@@ -243,14 +300,17 @@
 </h2>
 <ul>
 <li>
+<a href="https://ian-flores.github.io/blockqr/articles/blockqr.html">Getting started</a>: every function on a small example</li>
+<li>
 <a href="https://ian-flores.github.io/blockqr/articles/why.html">Why blockqr</a>: the problem, and why base R cannot simply switch to LAPACK</li>
-<li><a href="https://ian-flores.github.io/blockqr/articles/benchmarks.html">Benchmarks</a></li>
+<li>
+<a href="https://ian-flores.github.io/blockqr/articles/benchmarks.html">Benchmarks</a>: all functions, one and many threads</li>
 <li>
 <a href="https://ian-flores.github.io/blockqr/articles/compatibility.html">Compatibility with base R</a>: what is guaranteed and what the tests check</li>
 <li>
-<a href="https://ian-flores.github.io/blockqr/articles/internals.html">How it works</a>: the algorithm</li>
+<a href="https://ian-flores.github.io/blockqr/articles/internals.html">How it works</a>: the algorithms</li>
 </ul>
-<p>License: GPL (&gt;= 2). The fitting code is adapted from R’s <code>stats</code> package.</p>
+<p>License: GPL (&gt;= 2). The argument handling of each drop-in is adapted from R’s <code>stats</code> and <code>base</code> packages.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">
