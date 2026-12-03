@@ -1,5 +1,5 @@
 ---
-title: "A larger example"
+title: "Example: a large regression"
 ---
 
 ```{r, include = FALSE}
