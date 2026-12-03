@@ -7,6 +7,12 @@ ignores `OPENBLAS_NUM_THREADS`); “all cores” is OpenBLAS’s default.
 Speedup is the time for base R divided by the time for `blockqr`, so
 above 1 means `blockqr` is faster.
 
+The page covers the QR decomposition and model fits first, then
+correlation, distances, scaling and time series. The functions other
+than QR were timed with the same machine and R; where threads matter, “8
+threads” is a build with OpenMP (gcc-15 `-fopenmp`), because the default
+macOS toolchain builds without it.
+
 ## Speedup of the QR decomposition
 
 ![Two line charts of blockqr's speedup over base R's qr() against the
@@ -87,6 +93,125 @@ model frame and model matrix (and the IRLS bookkeeping in
 and does not detect rank, so [`lm()`](https://rdrr.io/r/stats/lm.html)
 cannot use it. `blockqr` is faster than it in almost every case.
 
+## Correlation and covariance
+
+[`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md) /
+[`bcov()`](https://ian-flores.github.io/blockqr/reference/bcor.md)
+against [`cor()`](https://rdrr.io/r/stats/cor.html) /
+[`cov()`](https://rdrr.io/r/stats/cor.html), with the fast kernel forced
+(`path = "blocked"`). Largest absolute difference from base R in any
+cell: 7e-16.
+
+![Two line charts of bcor()'s speedup over cor() against the number of
+columns p, on log scales, one line per row count n. Speedup rises from
+about 1.1-1.3x at 5 columns to about 4x at 25, 10x at 100 and 18-21x at
+500 columns with one thread, reaching 25-30x at 500 columns with all
+cores.](benchmarks_files/figure-html/cor-plot-1.png)
+
+Speedup grows with the number of columns, because base R’s cost per pair
+of columns is a full pass over the data while the BLAS product reuses
+each column from cache. (The n = 100,000 line stops at 100 columns;
+larger sizes were not run.) Other cases:
+
+| case                       | size         | base R | 1 thread | all cores |
+|:---------------------------|:-------------|-------:|---------:|----------:|
+| cov, everything            | 20,000 x 500 | 3.19 s |    22.1x |     34.5x |
+| cor(x, y), everything      | 20,000 x 500 | 2.59 s |    18.9x |     31.2x |
+| cor, complete.obs          | 20,000 x 500 | 3.03 s |    21.3x |     32.6x |
+| cor, pairwise.complete.obs | 5,000 x 300  | 0.52 s |     5.0x |     12.5x |
+| cor, pairwise.complete.obs | 20,000 x 500 | 5.87 s |     5.3x |     14.5x |
+| spearman, everything       | 20,000 x 200 | 0.95 s |     2.1x |      2.2x |
+
+`cor(x, y)` has 200 columns in `y`. Pairwise-complete data have 2% of
+values missing at random. Spearman is limited by ranking the data, which
+is not sped up.
+
+## Distances
+
+[`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md)
+against [`dist()`](https://rdrr.io/r/stats/dist.html). “direct” is the
+cache-tiled kernel used for every method; “Gram” is the BLAS path used
+for euclidean distances on finite data. By default
+[`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md)
+uses the Gram path from 2 columns, or from 64 columns when it runs
+multithreaded under OpenMP, which is where the two cross over below.
+
+| method    | size        |  base R | 1 thr direct | 1 thr Gram | 8 thr direct | 8 thr Gram |
+|:----------|:------------|--------:|-------------:|-----------:|-------------:|-----------:|
+| euclidean | 1,000 x 2   | 0.001 s |         1.0x |       1.0x |         2.0x |       2.0x |
+| euclidean | 1,000 x 4   | 0.002 s |         2.0x |       2.0x |         Infx |       2.0x |
+| euclidean | 1,000 x 8   | 0.004 s |         4.0x |       4.0x |         4.0x |       4.0x |
+| euclidean | 1,000 x 16  | 0.008 s |         2.7x |       8.0x |        10.0x |       3.3x |
+| euclidean | 1,000 x 32  | 0.016 s |         3.2x |      16.0x |        16.0x |      16.0x |
+| euclidean | 1,000 x 100 | 0.053 s |         3.8x |      13.2x |        26.5x |      26.5x |
+| euclidean | 1,000 x 500 | 0.308 s |         4.7x |      17.1x |        23.6x |      43.9x |
+| euclidean | 3,000 x 2   | 0.013 s |         1.0x |       1.9x |         4.7x |       2.3x |
+| euclidean | 3,000 x 4   | 0.020 s |         1.7x |       2.9x |         6.7x |       3.3x |
+| euclidean | 3,000 x 8   | 0.039 s |         3.0x |       4.9x |        12.7x |       5.4x |
+| euclidean | 3,000 x 16  | 0.071 s |         2.6x |       7.9x |        15.2x |       6.3x |
+| euclidean | 3,000 x 32  | 0.142 s |         3.0x |      10.9x |        29.2x |      16.2x |
+| euclidean | 3,000 x 100 | 0.479 s |         4.0x |      17.1x |        36.8x |      39.9x |
+| euclidean | 3,000 x 500 | 2.987 s |         5.2x |      24.9x |        32.7x |      71.7x |
+| euclidean | 10,000 x 3  | 0.218 s |         1.3x |       2.6x |         4.4x |       2.8x |
+| euclidean | 10,000 x 50 | 2.482 s |         3.3x |      13.7x |        40.0x |      20.7x |
+| binary    | 3,000 x 4   | 0.083 s |         2.6x |         \- |        13.8x |         \- |
+| binary    | 3,000 x 100 | 2.548 s |         0.9x |         \- |         7.2x |         \- |
+| canberra  | 3,000 x 4   | 0.035 s |         0.9x |         \- |         6.8x |         \- |
+| canberra  | 3,000 x 100 | 0.905 s |         1.0x |         \- |         7.8x |         \- |
+| manhattan | 3,000 x 4   | 0.019 s |         2.1x |         \- |         9.5x |         \- |
+| manhattan | 3,000 x 100 | 0.435 s |         2.9x |         \- |        42.8x |         \- |
+| maximum   | 3,000 x 4   | 0.023 s |         2.3x |         \- |         7.3x |         \- |
+| maximum   | 3,000 x 100 | 0.592 s |         7.0x |         \- |        24.3x |         \- |
+| minkowski | 3,000 x 4   | 0.094 s |         1.2x |         \- |         5.8x |         \- |
+| minkowski | 3,000 x 100 | 1.824 s |         1.1x |         \- |         6.9x |         \- |
+
+Largest relative difference from
+[`dist()`](https://rdrr.io/r/stats/dist.html): 2e-15. Very small timings
+(a few milliseconds) are noisy. Binary distances are compared separately
+below, because they use a different algorithm.
+
+## Scaling, time series and binary distances
+
+| function | size | base R | 1 thread | 8 threads | difference from base R |
+|:---|:---|---:|---:|---:|:---|
+| scale() | 10000x50 | 0.0114 s | 7.0x | same | identical |
+| scale() | 20000x500 | 0.2630 s | 8.2x | same | identical |
+| scale() | 1e+06x5 | 0.0970 s | 6.0x | same | identical |
+| acf() | n=1e5 lag=8 | 0.0031 s | 0.5x | same | 5e-15 |
+| acf() | n=1e5 lag=16 | 0.0041 s | 0.7x | same | 5e-15 |
+| acf() | n=1e5 lag=32 | 0.0071 s | 1.2x | same | 5e-15 |
+| acf() | n=1e5 lag=64 | 0.0101 s | 1.5x | same | 5e-15 |
+| acf() | n=1e5 lag=128 | 0.0188 s | 2.4x | same | 5e-15 |
+| acf() | n=1e5 lag=1000 | 0.1670 s | 28.7x | same | 5e-15 |
+| acf() | n=1e5 lag=5000 | 0.6620 s | 110.3x | same | 5e-15 |
+| acf() | 4 series n=2e4 lag=500 | 0.2010 s | 23.5x | same | 2e-16 |
+| filter() | n=1e6 k=3 | 0.0060 s | 0.9x | 1.2x | 0e+00 |
+| filter() | n=1e6 k=13 | 0.0200 s | 3.1x | 3.1x | 0e+00 |
+| filter() | n=1e6 k=101 | 0.1450 s | 8.3x | 11.6x | 0e+00 |
+| filter() | n=1e6 k=501 | 0.7120 s | 9.9x | 20.6x | 0e+00 |
+| dist(method = “binary”) | 3000x20 | 0.4450 s | 41.4x | 130.1x | identical |
+| dist(method = “binary”) | 3000x100 | 2.5620 s | 140.4x | 477.9x | identical |
+| dist(method = “binary”) | 3000x1000 | 29.2520 s | 328.7x | 959.5x | identical |
+
+- [`bscale()`](https://ian-flores.github.io/blockqr/reference/bscale.md)
+  and binary
+  [`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md)
+  are bit-for-bit identical to base R.
+- [`bacf()`](https://ian-flores.github.io/blockqr/reference/bacf.md) is
+  slower than [`acf()`](https://rdrr.io/r/stats/acf.html) below about 32
+  lags, because the FFT has a fixed cost. With `path = "auto"` it hands
+  anything under 64 lags to [`acf()`](https://rdrr.io/r/stats/acf.html).
+- [`bfilter()`](https://ian-flores.github.io/blockqr/reference/bfilter.md)
+  with a 3-term filter is break-even, so `path = "auto"` keeps filters
+  shorter than 8 terms in
+  [`filter()`](https://rdrr.io/r/stats/filter.html).
+- [`scale()`](https://rdrr.io/r/base/scale.html) and
+  [`acf()`](https://rdrr.io/r/stats/acf.html) are not threaded (“same”).
+
+## Raw data
+
 The raw data are in
-[`inst/bench/results.csv`](https://github.com/ian-flores/blockqr/blob/main/inst/bench/results.csv),
-and the benchmark scripts are next to it.
+[`inst/bench/`](https://github.com/ian-flores/blockqr/tree/main/inst/bench):
+`results.csv` and `results_models.csv` (QR and models), `cov-*.csv`,
+`dist-*.csv` and `misc-*.csv`, with the scripts that produced them and
+`SURVEY.md`, the survey that chose which base R functions to speed up.

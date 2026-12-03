@@ -75,7 +75,8 @@
     
 <p><code>blockqr</code> aims to change only speed. This page lists what
 is guaranteed, how the tests check it, and the few documented corner
-cases.</p>
+cases: first for the QR decomposition and model fits, then for the other
+functions.</p>
 <div class="section level2">
 <h2 id="what-you-can-rely-on">What you can rely on<a class="anchor" aria-label="anchor" href="#what-you-can-rely-on"></a>
 </h2>
@@ -108,7 +109,8 @@ their results are bitwise identical to base R.</li>
 <div class="section level2">
 <h2 id="what-the-tests-check">What the tests check<a class="anchor" aria-label="anchor" href="#what-the-tests-check"></a>
 </h2>
-<p>The suite runs 5,045 expectations against <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">base::qr()</a></code>,
+<p>The whole suite runs about 16,500 expectations. For the QR code, it
+runs about 5,000 against <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">base::qr()</a></code>,
 <code><a href="https://rdrr.io/r/stats/lmfit.html" class="external-link">.lm.fit()</a></code>, <code><a href="https://rdrr.io/r/stats/lmfit.html" class="external-link">lm.fit()</a></code>, <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and
 <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>.</p>
 <ul>
@@ -201,6 +203,154 @@ stores the whole function, which makes saved objects larger and prints
 the function. Passing the name, <code>method = "bqr_glm.fit"</code>
 (with <code>blockqr</code> attached), avoids this.</li>
 </ol>
+</div>
+<div class="section level2">
+<h2 id="correlation-distances-scaling-and-time-series">Correlation, distances, scaling and time series<a class="anchor" aria-label="anchor" href="#correlation-distances-scaling-and-time-series"></a>
+</h2>
+<p>Each of these functions copies the argument handling of the base R
+function it replaces and swaps only the computation. With
+<code>path = "auto"</code> (the default), small inputs go to base R
+itself, so their results are identical to base R.</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th>function</th>
+<th>values</th>
+<th>same as base R, exactly</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>
+<code><a href="../reference/bcor.html">bcor()</a></code>, <code><a href="../reference/bcor.html">bcov()</a></code>, <code><a href="../reference/bcor.html">bvar()</a></code>
+</td>
+<td>agree to rounding (about <code>1e-16</code> relative)</td>
+<td>
+<code>NA</code> pattern for every <code>use =</code> option,
+dimnames, clamping to [-1, 1], errors, “standard deviation is zero”
+warning</td>
+</tr>
+<tr class="even">
+<td><code><a href="../reference/bdist.html">bdist()</a></code></td>
+<td>agree to rounding (about <code>1e-15</code> relative); binary:
+identical</td>
+<td>
+<code>NA</code> handling and rescaling when coordinates are missing,
+all attributes except <code>call</code>
+</td>
+</tr>
+<tr class="odd">
+<td><code><a href="../reference/bscale.html">bscale()</a></code></td>
+<td>identical, bit for bit</td>
+<td>
+<code>"scaled:center"</code> / <code>"scaled:scale"</code>
+attributes, dimnames, errors</td>
+</tr>
+<tr class="even">
+<td><code><a href="../reference/bacf.html">bacf()</a></code></td>
+<td>agree to rounding (about <code>1e-15</code> relative to the lag-0
+value)</td>
+<td>every component of the <code>"acf"</code> object except the
+values</td>
+</tr>
+<tr class="odd">
+<td><code><a href="../reference/bfilter.html">bfilter()</a></code></td>
+<td>agree to rounding (identical in the benchmarks)</td>
+<td>
+<code>NA</code> positions, <code>"ts"</code> attributes, errors</td>
+</tr>
+</tbody>
+</table>
+<div class="section level3">
+<h3 id="what-the-tests-check-1">What the tests check<a class="anchor" aria-label="anchor" href="#what-the-tests-check-1"></a>
+</h3>
+<p>Every test compares against the base R function itself, on the same
+input:</p>
+<ul>
+<li>
+<strong><code><a href="../reference/bcor.html">bcor()</a></code>, <code><a href="../reference/bcor.html">bcov()</a></code>,
+<code><a href="../reference/bcor.html">bvar()</a></code></strong> (about 9,800 expectations): all five
+<code>use =</code> options, with and without <code>y</code>, Pearson and
+Spearman; vectors, integer, logical and data-frame input;
+<code>NA</code>, <code>NaN</code> and <code>Inf</code>; constant and
+all-missing columns; pairs of columns with no observations in common;
+<code>n</code> of 0, 1 and 2; badly conditioned columns (offsets of
+<code>1e8</code>, values near <code>1e150</code> and
+<code>1e-150</code>, and a bimodal column whose pairwise subsets see
+only one mode); and 30 random shapes and missing-value patterns.
+Warnings and error messages must match.</li>
+<li>
+<strong><code><a href="../reference/bdist.html">bdist()</a></code></strong> (about 1,150): all six methods
+with <code>p</code> of 0.5 and 3 for Minkowski; <code>NA</code>,
+<code>NaN</code>, <code>Inf</code> and all-missing rows; <code>n</code>
+of 0, 1 and 2; labels, <code>diag</code> and <code>upper</code>;
+near-duplicate rows, tight distant clusters, exact duplicates and
+extreme scales for the euclidean shortcut; binary data across 64-bit
+word boundaries; and 1 vs 2 threads, which must give identical
+results.</li>
+<li>
+<strong><code><a href="../reference/bscale.html">bscale()</a></code></strong>: every combination of
+<code>center</code> and <code>scale</code> (logical and numeric), with
+<code>NA</code>, <code>NaN</code>, <code>Inf</code>, constant, empty and
+integer columns; compared with <code><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical()</a></code>.</li>
+<li>
+<strong><code><a href="../reference/bacf.html">bacf()</a></code></strong>: all three types,
+<code>lag.max</code> from 0 to beyond the series length,
+<code>demean = FALSE</code>, large offsets, multivariate series,
+<code>ts</code> frequencies, missing values with <code>na.pass</code>
+(including lags with no pairs), zero variance and the error cases.</li>
+<li>
+<strong><code><a href="../reference/bfilter.html">bfilter()</a></code></strong>: filter lengths from 1 to
+the series length, one- and two-sided, circular or not, <code>NA</code>,
+<code>NaN</code> and <code>Inf</code>, multivariate series, the
+recursive method, and a series with a <code>1e12</code> spike.</li>
+</ul>
+</div>
+<div class="section level3">
+<h3 id="documented-deviations-1">Documented deviations<a class="anchor" aria-label="anchor" href="#documented-deviations-1"></a>
+</h3>
+<ol style="list-style-type: decimal">
+<li>
+<strong>Rounding.</strong> Except for <code><a href="../reference/bscale.html">bscale()</a></code> and
+binary <code><a href="../reference/bdist.html">bdist()</a></code>, sums are formed in a different order from
+base R (by BLAS, by the FFT or with several accumulators), so values
+agree to rounding, not bit for bit.</li>
+<li>
+<strong><code><a href="../reference/bcor.html">bcor()</a></code> / <code><a href="../reference/bcor.html">bcov()</a></code> with
+<code>use = "pairwise.complete.obs"</code></strong> use a one-pass
+formula on mean-shifted data. Any pair where that formula would lose
+more than about three digits is recomputed with base R’s two-pass loop,
+so accuracy matches base R.</li>
+<li>
+<strong>Euclidean <code><a href="../reference/bdist.html">bdist()</a></code></strong> uses
+<code>|a - b|^2 = |a|^2 + |b|^2 - 2 a.b</code>. Pairs that are close
+relative to their distance from the column means are recomputed
+directly, so near-duplicate rows are as accurate as in base
+<ol start="18" style="list-style-type: upper-alpha">
+<li></li>
+</ol>
+</li>
+<li>
+<strong><code>call</code> attributes</strong> record the call to the
+<code>blockqr</code> function, as <code><a href="../reference/blm.html">blm()</a></code> does.</li>
+<li>
+<strong>Handed to base R unchanged:</strong> Kendall correlations,
+Spearman with <code>use = "pairwise.complete.obs"</code>,
+<code>type = "partial"</code> in <code><a href="../reference/bacf.html">bacf()</a></code>
+(<code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">pacf()</a></code>), <code>method = "recursive"</code> and series with
+<code>Inf</code> in <code><a href="../reference/bfilter.html">bfilter()</a></code>, and
+<code>method = "binary"</code> on data with <code>Inf</code> in
+<code><a href="../reference/bdist.html">bdist()</a></code> (base R warns once per non-finite value).</li>
+<li>
+<strong><code><a href="../reference/bfilter.html">bfilter()</a></code> does not use an FFT</strong>, even
+though an FFT would be faster for long filters, because FFT convolution
+loses accuracy next to large values (a <code>1e12</code> spike would
+ruin nearby outputs).</li>
+</ol>
+</div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

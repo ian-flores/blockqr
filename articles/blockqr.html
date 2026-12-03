@@ -73,12 +73,15 @@
 
     
     
-<p><code>blockqr</code> speeds up the QR decomposition behind
-<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> without changing any results.
-This vignette shows how to use it. The examples are deliberately small
-so that they run quickly. On data this small <code>blockqr</code> just
-hands the work to base R, and the speed-up only appears on large models
-(see the last section).</p>
+<p><code>blockqr</code> speeds up base R routines without changing their
+results: the QR decomposition behind <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and
+<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>, and <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code>, <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cov()</a></code>,
+<code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">var()</a></code>, <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code>, <code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code>,
+<code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code> and <code><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter()</a></code>. This vignette shows how to
+use each one. The examples are deliberately small so that they run
+quickly; several force the fast code with <code>path = "blocked"</code>,
+because on data this small the default (<code>path = "auto"</code>) just
+hands the work to base R.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ian-flores.github.io/blockqr/">blockqr</a></span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
@@ -157,6 +160,75 @@ base R’s helpers work on it:</p>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 </div>
 <div class="section level2">
+<h2 id="correlation-and-covariance-bcor-bcov-bvar">Correlation and covariance: <code>bcor()</code>,
+<code>bcov()</code>, <code>bvar()</code><a class="anchor" aria-label="anchor" href="#correlation-and-covariance-bcor-bcov-bvar"></a>
+</h2>
+<p>Same arguments as <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code>, <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cov()</a></code> and
+<code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">var()</a></code>, including every <code>use =</code> option:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span></span>
+<span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">300</span> <span class="op">*</span> <span class="fl">20</span><span class="op">)</span>, <span class="fl">300</span>, <span class="fl">20</span><span class="op">)</span></span>
+<span><span class="va">X</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span>, <span class="fl">100</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="../reference/bcor.html">bcor</a></span><span class="op">(</span><span class="va">X</span>, use <span class="op">=</span> <span class="st">"pairwise.complete.obs"</span>, path <span class="op">=</span> <span class="st">"blocked"</span><span class="op">)</span>,</span>
+<span>          <span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">X</span>, use <span class="op">=</span> <span class="st">"pairwise.complete.obs"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] TRUE</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="../reference/bcor.html">bcov</a></span><span class="op">(</span><span class="va">X</span>, use <span class="op">=</span> <span class="st">"complete.obs"</span>, path <span class="op">=</span> <span class="st">"blocked"</span><span class="op">)</span>,</span>
+<span>          <span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cov</a></span><span class="op">(</span><span class="va">X</span>, use <span class="op">=</span> <span class="st">"complete.obs"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] TRUE</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="../reference/bcor.html">bcor</a></span><span class="op">(</span><span class="va">X</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">]</span>, method <span class="op">=</span> <span class="st">"spearman"</span>, use <span class="op">=</span> <span class="st">"complete.obs"</span>,</span>
+<span>               path <span class="op">=</span> <span class="st">"blocked"</span><span class="op">)</span>,</span>
+<span>          <span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">X</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">]</span>, method <span class="op">=</span> <span class="st">"spearman"</span>, use <span class="op">=</span> <span class="st">"complete.obs"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="distances-bdist">Distances: <code>bdist()</code><a class="anchor" aria-label="anchor" href="#distances-bdist"></a>
+</h2>
+<p>Returns the same <code>"dist"</code> object as <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code>,
+for all six methods. The <code>call</code> attribute records the call to
+<code><a href="../reference/bdist.html">bdist()</a></code>, so compare the values:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">Y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">200</span> <span class="op">*</span> <span class="fl">30</span><span class="op">)</span>, <span class="fl">200</span>, <span class="fl">30</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="../reference/bdist.html">bdist</a></span><span class="op">(</span><span class="va">Y</span>, threads <span class="op">=</span> <span class="fl">2</span>, path <span class="op">=</span> <span class="st">"blocked"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>          <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">Y</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] TRUE</span></span>
+<span><span class="va">B</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="fl">200</span> <span class="op">*</span> <span class="fl">30</span>, <span class="fl">1</span>, <span class="fl">0.3</span><span class="op">)</span>, <span class="fl">200</span>, <span class="fl">30</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="../reference/bdist.html">bdist</a></span><span class="op">(</span><span class="va">B</span>, <span class="st">"binary"</span>, threads <span class="op">=</span> <span class="fl">2</span>, path <span class="op">=</span> <span class="st">"blocked"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>          <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">B</span>, <span class="st">"binary"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+<p><code>threads</code> only has an effect when the package was built
+with OpenMP (standard on Linux and Windows). Euclidean distances also
+use your BLAS, which may be multithreaded.</p>
+</div>
+<div class="section level2">
+<h2 id="centring-and-scaling-bscale">Centring and scaling: <code>bscale()</code><a class="anchor" aria-label="anchor" href="#centring-and-scaling-bscale"></a>
+</h2>
+<p>Bit-for-bit the same as <code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code>, attributes
+included:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="fu"><a href="../reference/bscale.html">bscale</a></span><span class="op">(</span><span class="va">Y</span>, path <span class="op">=</span> <span class="st">"blocked"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">Y</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] TRUE</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="fu"><a href="../reference/bscale.html">bscale</a></span><span class="op">(</span><span class="va">Y</span>, center <span class="op">=</span> <span class="cn">FALSE</span>, path <span class="op">=</span> <span class="st">"blocked"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">Y</span>, center <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="time-series-bacf-and-bfilter">Time series: <code>bacf()</code> and <code>bfilter()</code><a class="anchor" aria-label="anchor" href="#time-series-bacf-and-bfilter"></a>
+</h2>
+<p><code><a href="../reference/bacf.html">bacf()</a></code> computes all lags at once with fast Fourier
+transforms, so it pays off for long series and many lags.
+<code><a href="../reference/bfilter.html">bfilter()</a></code> replaces
+<code>filter(method = "convolution")</code>:</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">z</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/arima.sim.html" class="external-link">arima.sim</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>ar <span class="op">=</span> <span class="fl">0.7</span><span class="op">)</span>, <span class="fl">2000</span><span class="op">)</span></span>
+<span><span class="va">a</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bacf.html">bacf</a></span><span class="op">(</span><span class="va">z</span>, lag.max <span class="op">=</span> <span class="fl">300</span>, plot <span class="op">=</span> <span class="cn">FALSE</span>, path <span class="op">=</span> <span class="st">"blocked"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">a</span><span class="op">$</span><span class="va">acf</span>, <span class="fu"><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf</a></span><span class="op">(</span><span class="va">z</span>, lag.max <span class="op">=</span> <span class="fl">300</span>, plot <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">$</span><span class="va">acf</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] TRUE</span></span>
+<span></span>
+<span><span class="va">k</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span> <span class="op">/</span> <span class="fl">25</span>, <span class="fl">25</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="../reference/bfilter.html">bfilter</a></span><span class="op">(</span><span class="va">z</span>, <span class="va">k</span>, threads <span class="op">=</span> <span class="fl">2</span>, path <span class="op">=</span> <span class="st">"blocked"</span><span class="op">)</span>, <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">z</span>, <span class="va">k</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+</div>
+<div class="section level2">
 <h2 id="when-the-blocked-algorithm-is-used">When the blocked algorithm is used<a class="anchor" aria-label="anchor" href="#when-the-blocked-algorithm-is-used"></a>
 </h2>
 <p>The blocked algorithm only pays off on large problems. By default
@@ -165,14 +237,18 @@ matrix has at least 64 columns and <code>n * p^2</code> is at least
 <code>2e8</code>, and otherwise calls base R.
 <code><a href="../reference/bqr_use_blocked.html">bqr_use_blocked()</a></code> tells you which way a problem of a given
 size will go:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/bqr_use_blocked.html">bqr_use_blocked</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">1000</span>, p <span class="op">=</span> <span class="fl">10</span><span class="op">)</span>       <span class="co"># small: base R</span></span>
 <span><span class="co">#&gt; [1] FALSE</span></span>
 <span><span class="fu"><a href="../reference/bqr_use_blocked.html">bqr_use_blocked</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">100000</span>, p <span class="op">=</span> <span class="fl">200</span><span class="op">)</span>    <span class="co"># large: blocked</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 <p>You can force one route with <code>path = "blocked"</code> or
 <code>path = "base"</code>, or for a whole session with
-<code>options(blockqr.path = "blocked")</code>.</p>
+<code>options(blockqr.path = "blocked")</code>. The other functions have
+their own cutoffs, each described on its help page: for example
+<code><a href="../reference/bcor.html">bcor()</a></code> uses its kernel once
+<code>nrow(x) * ncol(x) * ncol(y)</code> reaches <code>1e5</code>, and
+<code><a href="../reference/bacf.html">bacf()</a></code> uses the FFT from 64 lags.</p>
 </div>
 <div class="section level2">
 <h2 id="getting-the-most-out-of-it">Getting the most out of it<a class="anchor" aria-label="anchor" href="#getting-the-most-out-of-it"></a>
@@ -180,10 +256,11 @@ size will go:</p>
 <p><code>blockqr</code> is fastest with an optimized BLAS (OpenBLAS, MKL
 or Apple Accelerate) rather than the reference BLAS that some R builds
 ship with. You can check which one your R uses:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span><span class="op">$</span><span class="va">BLAS</span></span></code></pre></div>
 <p>On a large model you can expect roughly 2x faster fits on one core,
-and more with a multithreaded BLAS. The <a href="https://ian-flores.github.io/blockqr/articles/benchmarks.html">benchmarks</a>
+and more with a multithreaded BLAS; correlations and distances gain much
+more (10-30x is typical). The <a href="https://ian-flores.github.io/blockqr/articles/benchmarks.html">benchmarks</a>
 have the details, and the <a href="https://ian-flores.github.io/blockqr/articles/large-model.html">larger
 example</a> walks through a realistic model.</p>
 </div>

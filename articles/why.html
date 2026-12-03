@@ -198,6 +198,18 @@ you need <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">l
 the same <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>, and a genuine <code>"lm"</code>
 object.</p>
 </div>
+<div class="section level2">
+<h2 id="not-just-qr">Not just QR<a class="anchor" aria-label="anchor" href="#not-just-qr"></a>
+</h2>
+<p>The same pattern shows up elsewhere in base R. <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code> and
+<code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cov()</a></code> form one dot product per pair of columns;
+<code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> walks the data with a large stride for every pair;
+<code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code> sums each lag directly. Each is accurate and simple,
+and each leaves most of a modern machine unused. The other functions in
+<code>blockqr</code> apply the same idea: keep base R’s results, change
+how the work is organized. The <a href="https://ian-flores.github.io/blockqr/articles/benchmarks.html">benchmarks</a>
+show how much that gains.</p>
+</div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>
 </div>

@@ -1,12 +1,19 @@
 # Getting started with blockqr
 
-`blockqr` speeds up the QR decomposition behind
-[`lm()`](https://rdrr.io/r/stats/lm.html) and
-[`glm()`](https://rdrr.io/r/stats/glm.html) without changing any
-results. This vignette shows how to use it. The examples are
-deliberately small so that they run quickly. On data this small
-`blockqr` just hands the work to base R, and the speed-up only appears
-on large models (see the last section).
+`blockqr` speeds up base R routines without changing their results: the
+QR decomposition behind [`lm()`](https://rdrr.io/r/stats/lm.html) and
+[`glm()`](https://rdrr.io/r/stats/glm.html), and
+[`cor()`](https://rdrr.io/r/stats/cor.html),
+[`cov()`](https://rdrr.io/r/stats/cor.html),
+[`var()`](https://rdrr.io/r/stats/cor.html),
+[`dist()`](https://rdrr.io/r/stats/dist.html),
+[`scale()`](https://rdrr.io/r/base/scale.html),
+[`acf()`](https://rdrr.io/r/stats/acf.html) and
+[`filter()`](https://rdrr.io/r/stats/filter.html). This vignette shows
+how to use each one. The examples are deliberately small so that they
+run quickly; several force the fast code with `path = "blocked"`,
+because on data this small the default (`path = "auto"`) just hands the
+work to base R.
 
 ``` r
 
@@ -104,6 +111,88 @@ all.equal(qr.coef(q, y), qr.coef(qr(X), y))
 #> [1] TRUE
 ```
 
+## Correlation and covariance: `bcor()`, `bcov()`, `bvar()`
+
+Same arguments as [`cor()`](https://rdrr.io/r/stats/cor.html),
+[`cov()`](https://rdrr.io/r/stats/cor.html) and
+[`var()`](https://rdrr.io/r/stats/cor.html), including every `use =`
+option:
+
+``` r
+
+set.seed(2)
+X <- matrix(rnorm(300 * 20), 300, 20)
+X[sample(length(X), 100)] <- NA
+
+all.equal(bcor(X, use = "pairwise.complete.obs", path = "blocked"),
+          cor(X, use = "pairwise.complete.obs"))
+#> [1] TRUE
+all.equal(bcov(X, use = "complete.obs", path = "blocked"),
+          cov(X, use = "complete.obs"))
+#> [1] TRUE
+all.equal(bcor(X[, 1:5], method = "spearman", use = "complete.obs",
+               path = "blocked"),
+          cor(X[, 1:5], method = "spearman", use = "complete.obs"))
+#> [1] TRUE
+```
+
+## Distances: `bdist()`
+
+Returns the same `"dist"` object as
+[`dist()`](https://rdrr.io/r/stats/dist.html), for all six methods. The
+`call` attribute records the call to
+[`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md), so
+compare the values:
+
+``` r
+
+Y <- matrix(rnorm(200 * 30), 200, 30)
+all.equal(as.numeric(bdist(Y, threads = 2, path = "blocked")),
+          as.numeric(dist(Y)))
+#> [1] TRUE
+B <- matrix(rbinom(200 * 30, 1, 0.3), 200, 30)
+identical(as.numeric(bdist(B, "binary", threads = 2, path = "blocked")),
+          as.numeric(dist(B, "binary")))
+#> [1] TRUE
+```
+
+`threads` only has an effect when the package was built with OpenMP
+(standard on Linux and Windows). Euclidean distances also use your BLAS,
+which may be multithreaded.
+
+## Centring and scaling: `bscale()`
+
+Bit-for-bit the same as [`scale()`](https://rdrr.io/r/base/scale.html),
+attributes included:
+
+``` r
+
+identical(bscale(Y, path = "blocked"), scale(Y))
+#> [1] TRUE
+identical(bscale(Y, center = FALSE, path = "blocked"), scale(Y, center = FALSE))
+#> [1] TRUE
+```
+
+## Time series: `bacf()` and `bfilter()`
+
+[`bacf()`](https://ian-flores.github.io/blockqr/reference/bacf.md)
+computes all lags at once with fast Fourier transforms, so it pays off
+for long series and many lags.
+[`bfilter()`](https://ian-flores.github.io/blockqr/reference/bfilter.md)
+replaces `filter(method = "convolution")`:
+
+``` r
+
+z <- arima.sim(list(ar = 0.7), 2000)
+a <- bacf(z, lag.max = 300, plot = FALSE, path = "blocked")
+all.equal(a$acf, acf(z, lag.max = 300, plot = FALSE)$acf)
+#> [1] TRUE
+
+k <- rep(1 / 25, 25)
+all.equal(bfilter(z, k, threads = 2, path = "blocked"), stats::filter(z, k))
+#> [1] TRUE
+```
+
 ## When the blocked algorithm is used
 
 The blocked algorithm only pays off on large problems. By default
@@ -121,7 +210,13 @@ bqr_use_blocked(n = 100000, p = 200)    # large: blocked
 ```
 
 You can force one route with `path = "blocked"` or `path = "base"`, or
-for a whole session with `options(blockqr.path = "blocked")`.
+for a whole session with `options(blockqr.path = "blocked")`. The other
+functions have their own cutoffs, each described on its help page: for
+example
+[`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md) uses
+its kernel once `nrow(x) * ncol(x) * ncol(y)` reaches `1e5`, and
+[`bacf()`](https://ian-flores.github.io/blockqr/reference/bacf.md) uses
+the FFT from 64 lags.
 
 ## Getting the most out of it
 
@@ -135,7 +230,8 @@ sessionInfo()$BLAS
 ```
 
 On a large model you can expect roughly 2x faster fits on one core, and
-more with a multithreaded BLAS. The
+more with a multithreaded BLAS; correlations and distances gain much
+more (10-30x is typical). The
 [benchmarks](https://ian-flores.github.io/blockqr/articles/benchmarks.html)
 have the details, and the [larger
 example](https://ian-flores.github.io/blockqr/articles/large-model.html)

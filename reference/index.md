@@ -67,4 +67,4 @@ Drop-in replacements for [`scale()`](https://rdrr.io/r/base/scale.html),
   : Decide whether the blocked algorithm is used
 - [`blockqr`](https://ian-flores.github.io/blockqr/reference/blockqr-package.md)
   [`blockqr-package`](https://ian-flores.github.io/blockqr/reference/blockqr-package.md)
-  : blockqr: Blocked Householder QR Compatible with R's LINPACK 'dqrdc2'
+  : blockqr: Faster Drop-in Replacements for Base R Numerical Routines
