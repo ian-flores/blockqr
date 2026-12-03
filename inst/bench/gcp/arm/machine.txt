@@ -1,0 +1,6 @@
+R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+CPU(s):                                  16
+Vendor ID:                               ARM
+Model name:                              Neoverse-V2
+BLAS: /usr/lib/aarch64-linux-gnu/openblas-pthread/libblas.so.3 
+openmp: TRUE 
