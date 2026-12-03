@@ -96,10 +96,19 @@ all.equal(as.numeric(base_dist$value), as.numeric(fast_dist$value))
 
 `bdist()` can also take the data with the missing values left in. It
 then handles them exactly as `dist()` does (skip coordinates missing in
-either cell, scale the sum up to all genes), but it cannot use its fast
-matrix-product path, so the gain comes only from its cache-friendly
-direct kernel and from threads (available when the package is built with
-OpenMP).
+either cell, scale the sum up to all genes). It still uses matrix
+products, now also of the pattern of missing values, which takes about
+four times the arithmetic, so the gain is smaller than on complete data:
+
+
+```{r}
+cells_with_na <- expression[1:4000, ]
+base_dist_na <- timed(dist(cells_with_na))
+fast_dist_na <- timed(bdist(cells_with_na, threads = 2))
+c(base = base_dist_na$seconds, blockqr = fast_dist_na$seconds,
+  speedup = round(base_dist_na$seconds / fast_dist_na$seconds, 1))
+all.equal(as.numeric(base_dist_na$value), as.numeric(fast_dist_na$value))
+```
 
 The `"dist"` object goes straight into `hclust()`, exactly as before:
 

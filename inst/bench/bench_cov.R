@@ -22,14 +22,17 @@ cases <- c(cases, list(
   list(kernel = "cor", n = 2e4, p = 500, use = "complete.obs"),
   list(kernel = "cor", n = 5e3, p = 300, use = "pairwise.complete.obs"),
   list(kernel = "cor", n = 2e4, p = 500, use = "pairwise.complete.obs"),
-  list(kernel = "spearman", n = 2e4, p = 200, use = "everything")))
+  list(kernel = "spearman", n = 2e4, p = 200, use = "everything"),
+  list(kernel = "spearman", n = 5e3, p = 100, use = "pairwise.complete.obs"),
+  list(kernel = "kendall", n = 1e3, p = 20, use = "everything"),
+  list(kernel = "kendall", n = 1e4, p = 10, use = "everything")))
 res <- do.call(rbind, lapply(cases, function(cs) {
   x <- matrix(rnorm(cs$n * cs$p), cs$n)
   if (cs$use == "complete.obs") x[sample(cs$n, 0.05 * cs$n), 1] <- NA
   if (cs$use == "pairwise.complete.obs") x[sample(length(x), 0.02 * length(x))] <- NA
   y <- if (cs$kernel == "cor_xy") matrix(rnorm(cs$n * 200), cs$n) else NULL
   f <- switch(cs$kernel, cov = list(cov, bcov), list(cor, bcor))
-  m <- if (cs$kernel == "spearman") "spearman" else "pearson"
+  m <- if (cs$kernel %in% c("spearman", "kendall")) cs$kernel else "pearson"
   a <- function() f[[1]](x, y, use = cs$use, method = m)
   b <- function() f[[2]](x, y, use = cs$use, method = m, path = "blocked")
   err <- max(abs(a() - b()), na.rm = TRUE)

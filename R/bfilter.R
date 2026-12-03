@@ -39,15 +39,15 @@ bfilter <- function(x, filter, method = c("convolution", "recursive"),
     method <- match.arg(method)
     path <- match.arg(path, c("auto", "blocked", "base"))
     no_init <- missing(init)
-    to_base <- function() {
-        if (no_init)
+    call <- sys.call()
+    to_base <- function() .with_call(if (no_init)
             stats::filter(x, filter, method = method, sides = sides,
                           circular = circular)
         else
             stats::filter(x, filter, method = method, sides = sides,
-                          circular = circular, init = init)
-    }
+                          circular = circular, init = init), call)
     if (method == "recursive" || path == "base") return(to_base())
+    .filter_sum_mode()
     xo <- x
     x <- as.ts(x)
     storage.mode(x) <- "double"
@@ -73,10 +73,7 @@ bfilter <- function(x, filter, method = c("convolution", "recursive"),
         x <- xo
         return(to_base())
     }
-    if (is.null(threads)) threads <- .default_threads()
-    threads <- as.integer(threads)
-    if (length(threads) != 1L || is.na(threads) || threads < 1L)
-        stop("'threads' must be a single positive whole number")
+    threads <- .threads(threads)
     if (is.matrix(x)) {
         y <- matrix(NA, n, nser)
         for (i in seq_len(nser))
@@ -87,4 +84,25 @@ bfilter <- function(x, filter, method = c("convolution", "recursive"),
     tsp(y) <- xtsp
     class(y) <- if (nser > 1L) c("mts", "ts") else "ts"
     y
+}
+
+# Does this R's filter() fuse 'z += filter[j] * tmp' into one fma? It
+# depends on how R was built, and bfilter() must round the same way to give
+# base R's exact bits. Probed once per session, on a fixed input, at the
+# first output where the two differ.
+.filter_sum_mode <- function()
+{
+    if (!is.null(.blockqr_cache$filter_mode)) return(.blockqr_cache$filter_mode)
+    x <- round(100 * sin(seq_len(4000) * 0.37), 3)
+    f <- c(0.3, 1 / 3, 0.7, 0.123)
+    pr <- .Call(C_filter_probe, x, f)
+    mode <- -1L
+    if (!is.null(pr)) {
+        i <- as.integer(pr[1L])
+        base <- stats::filter(x[(i - 3L):i], f, sides = 1L)[4L]
+        mode <- if (base == pr[2L]) 1L else if (base == pr[3L]) 0L else -1L
+    }
+    .Call(C_filter_set_mode, mode)
+    .blockqr_cache$filter_mode <- mode
+    mode
 }

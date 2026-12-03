@@ -56,8 +56,9 @@ bscale <- function(x, center = TRUE, scale = TRUE,
     dn <- dimnames(x)
     if (!is.double(x)) storage.mode(x) <- "double"
     r <- .Call(C_bscale, x, cen, sc, doscale)
+    # base R's arithmetic keeps all of x's attributes, in order
+    attributes(r[[1L]]) <- attributes(x)
     x <- r[[1L]]
-    if (!is.null(dn)) dimnames(x) <- dn
     if (doscale) {
         scale <- r[[2L]]
         names(scale) <- dn[[2L]]

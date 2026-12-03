@@ -1,0 +1,81 @@
+# Deeper checks than R-CMD-check, on a schedule:
+#   - nightly: random differential tests against base R with fresh seeds
+#     (5,000 cases per function), on Linux and macOS
+#   - weekly: the test suite under gcc's AddressSanitizer and
+#     UndefinedBehaviorSanitizer (rocker/r-devel-san), and rchk
+# Any job can also be started by hand.
+on:
+  schedule:
+    - cron: '17 9 * * *'    # nightly: fuzz
+    - cron: '43 10 * * 0'   # weekly: sanitizers, rchk
+  workflow_dispatch:
+
+name: validation
+
+permissions: read-all
+
+jobs:
+  fuzz:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 9 * * *'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      BLOCKQR_FUZZ_N: 5000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::testthat, local::.
+          needs: check
+      - name: Random differential tests
+        run: |
+          # a different block of seeds every night; the seed of any failure
+          # is in its message, to replay with BLOCKQR_FUZZ_SEED
+          export BLOCKQR_FUZZ_SEED=$(( (GITHUB_RUN_NUMBER * 5000) % 2000000000 + 1 ))
+          echo "first seed: $BLOCKQR_FUZZ_SEED"
+          Rscript -e 'testthat::test_file("tests/testthat/test-fuzz.R", package = "blockqr", load_package = "installed", reporter = "check")'
+
+  sanitizers:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '43 10 * * 0'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests under ASan/UBSan (rocker/r-devel-san)
+        run: |
+          # AddressSanitizer crashes at startup with the address-space
+          # randomization of recent kernels
+          sudo sysctl -w vm.mmap_rnd_bits=28
+          # in rocker/r-devel-san, RD is R-devel built with ASan and UBSan
+          docker run --rm -v "$PWD":/pkg -w /pkg \
+            -e ASAN_OPTIONS=detect_leaks=0 -e UBSAN_OPTIONS=print_stacktrace=1 \
+            -e BLOCKQR_FUZZ_N=200 rocker/r-devel-san bash -c '
+              RD -e "install.packages(\"testthat\", repos = \"https://cloud.r-project.org\")" &&
+              RD CMD INSTALL . && cd tests && RD -f testthat.R' 2>&1 | tee san.log
+          if grep -qE 'runtime error|ERROR: AddressSanitizer' san.log; then
+            echo "::error::sanitizer report"; exit 1
+          fi
+          grep -q 'FAIL 0' san.log
+
+  rchk:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '43 10 * * 0'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+      - name: Build
+        run: |
+          mkdir -p packages
+          R CMD build --no-build-vignettes --no-manual . && mv blockqr_*.tar.gz packages/
+      - name: rchk
+        run: |
+          docker run --rm -v "$PWD/packages":/rchk/packages kalibera/rchk:latest /rchk/packages/$(ls packages) | tee rchk.log
+          if grep -qiE 'protect|fresh pointer|unsupported form' rchk.log; then
+            echo "::error::rchk report"; exit 1
+          fi

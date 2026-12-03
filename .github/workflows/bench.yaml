@@ -1,0 +1,36 @@
+# Flags pull requests that make blockqr slower: installs the PR and main
+# side by side and times key cases with each, alternating between them.
+# Shared runners are noisy, so slowdowns are reported as warnings, not
+# failures.
+on:
+  pull_request:
+    paths: ['src/**', 'R/**']
+  workflow_dispatch:
+
+name: benchmark
+
+permissions: read-all
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: new
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: base
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - name: Install both versions
+        run: |
+          mkdir -p lib-base lib-new
+          R CMD INSTALL -l lib-base base
+          R CMD INSTALL -l lib-new new
+      - name: Compare
+        run: Rscript new/inst/bench/bench_pr.R lib-base lib-new 9

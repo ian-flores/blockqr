@@ -20,7 +20,7 @@
 #'   numeric vector or numeric matrix, as for
 #'   [stats::acf()].
 #' @param path `"auto"` (default) uses the FFT when
-#'   `lag.max >= getOption("blockqr.acf_fft_min_lag", 64)` and
+#'   `lag.max >= getOption("blockqr.acf_fft_min_lag", 128)` and
 #'   [stats::acf()] otherwise; `"blocked"` and `"base"` force one or the
 #'   other. Defaults to `getOption("blockqr.path", "auto")`.
 #' @return As for [stats::acf()].
@@ -65,7 +65,7 @@ bacf <- function(x, lag.max = NULL,
     if (is.na(lag.max) || lag.max < 0)
         stop("'lag.max' must be at least 0")
     if (path == "auto" &&
-        lag.max < getOption("blockqr.acf_fft_min_lag", 64))
+        lag.max < getOption("blockqr.acf_fft_min_lag", 128))
         return(to_base())
     if (demean)
         x <- sweep(x, 2, colMeans(x, na.rm = TRUE), check.margin = FALSE)

@@ -11,11 +11,15 @@
 #' cache-sized tiles, and the work is spread over `threads` threads where
 #' the compiler supports OpenMP.
 #'
-#' For `method = "euclidean"` on data without `NA`, `NaN` or `Inf` and with
-#' at least `getOption("blockqr.dist_gram_min")` columns (default 64 when
-#' running multithreaded with OpenMP, else 2), inner products
-#' come from blocks of a level-3 BLAS matrix product of the column-centred
-#' data. That shortcut loses accuracy when two observations are much closer
+#' For `method = "euclidean"` on data without `Inf` and with at least
+#' `getOption("blockqr.dist_gram_min")` columns (default 2, or when running
+#' multithreaded with OpenMP 300 on Linux on ARM64 and 1000 elsewhere, from
+#' benchmarks on 16-core servers), inner products come from blocks of a
+#' level-3 BLAS matrix product of the column-centred data. With `NA` or
+#' `NaN` values, the per-pair sums over the coordinates present in both
+#' observations, and their number, come from products with the missingness
+#' pattern too, and the result is rescaled exactly as [stats::dist()]
+#' does. The shortcut loses accuracy when two observations are much closer
 #' to each other than to the column means, so every such pair (squared
 #' distance below 1/64 of the sum of the two squared norms) is recomputed
 #' directly. Results agree with [stats::dist()] to rounding error.
@@ -62,17 +66,13 @@ bdist <- function(x, method = "euclidean", diag = FALSE, upper = FALSE,
     if (use_fast && imethod == 5L && is.numeric(x) && any(is.infinite(x)))
         use_fast <- FALSE
     if (!use_fast) {
-        d <- stats::dist(x, method = METHODS[imethod], diag = diag,
-                         upper = upper, p = p)
+        d <- .with_call(stats::dist(x, method = METHODS[imethod], diag = diag,
+                                    upper = upper, p = p), sys.call())
         attr(d, "call") <- match.call()
         return(d)
     }
-    if (is.null(threads)) threads <- .default_threads()
-    threads <- as.integer(threads)
-    if (length(threads) != 1L || is.na(threads) || threads < 1L)
-        stop("'threads' must be a single positive whole number")
-    gram_min <- getOption("blockqr.dist_gram_min",
-                          if (threads > 1L && .Call(C_has_openmp)) 64 else 2)
+    threads <- .threads(threads)
+    gram_min <- getOption("blockqr.dist_gram_min", .dist_gram_default(threads))
     gram <- ncol(x) >= gram_min
     attrs <- if (imethod == 6L)
         list(Size = N, Labels = dimnames(x)[[1L]], Diag = diag,
@@ -82,14 +82,68 @@ bdist <- function(x, method = "euclidean", diag = FALSE, upper = FALSE,
         list(Size = N, Labels = dimnames(x)[[1L]], Diag = diag,
              Upper = upper, method = METHODS[imethod],
              call = match.call(), class = "dist")
+    if (imethod == 1L) .dist_sum_mode()
     d <- .Call(C_bdist, x, imethod, as.double(p), threads, gram)
     attributes(d) <- attrs
     d
 }
 
+# Columns from which euclidean distances use the BLAS (Gram) path. Without
+# OpenMP threads it wins from 2 columns. With threads, the threaded direct
+# kernel beat it below about 300 columns on a 16-core ARM64 Linux server and
+# below at least 500 columns on a 16-core x86 Linux server (where the
+# BLAS's and bdist()'s threads competed).
+.dist_gram_default <- function(threads)
+{
+    if (threads <= 1L || !.Call(C_has_openmp)) return(2)
+    if (grepl("^(aarch64|arm64)", R.version$arch) && R.version$os == "linux-gnu")
+        300 else 1000
+}
+
+.blockqr_cache <- new.env(parent = emptyenv())
+
+# Does this R's dist() fuse 'dist += dev * dev' into one fma? It depends on
+# the compiler R was built with, and euclidean bdist() must round the same
+# way to give base R's exact results. Probed once per session on a fixed
+# input where the two differ.
+.dist_sum_mode <- function()
+{
+    if (!is.null(.blockqr_cache$dist_mode)) return(.blockqr_cache$dist_mode)
+    # a fixed matrix with values like real data (one decimal); the first
+    # pair of rows on which fused and unfused sums differ decides
+    x <- matrix(round(10 * abs(sin(seq_len(64 * 37) * 0.7))) / 10, 64)
+    pr <- .Call(C_dist_probe, x)
+    mode <- -1L
+    if (!is.null(pr)) {
+        base <- as.numeric(stats::dist(x[pr[1:2], , drop = FALSE]))
+        mode <- if (base == pr[3L]) 1L else if (base == pr[4L]) 0L else -1L
+    }
+    .Call(C_dist_set_mode, mode)
+    .blockqr_cache$dist_mode <- mode
+    mode
+}
+
+# Thread count for functions without a 'threads' argument (and the default
+# for those with one): getOption("blockqr.threads"), else the physical cores.
+.threads <- function(threads = getOption("blockqr.threads"))
+{
+    if (is.null(threads)) return(.default_threads())
+    t <- suppressWarnings(as.integer(threads))
+    if (length(t) != 1L || is.na(t) || t < 1L || !is.numeric(threads))
+        stop("'threads' must be a single positive whole number")
+    t
+}
+
+# Number of physical cores, looked up once per session (detectCores() is
+# slow: about 20 ms per call on macOS).
 .default_threads <- function()
 {
-    n <- tryCatch(parallel::detectCores(logical = FALSE),
-                  error = function(e) NA_integer_)
-    if (is.na(n) || n < 1L) 1L else as.integer(n)
+    n <- .blockqr_cache$threads
+    if (is.null(n)) {
+        n <- tryCatch(parallel::detectCores(logical = FALSE),
+                      error = function(e) NA_integer_)
+        n <- if (is.na(n) || n < 1L) 1L else as.integer(n)
+        .blockqr_cache$threads <- n
+    }
+    n
 }

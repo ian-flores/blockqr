@@ -27,16 +27,34 @@
 #' with base R's exact two-pass loop.
 #'
 #' Spearman correlations rank the data as base R does and then use the fast
-#' Pearson kernel, except with `use = "pairwise.complete.obs"`, where base R
-#' re-ranks every pair separately; that case and all Kendall correlations
-#' are passed to the `stats` functions unchanged.
+#' Pearson kernel. With `use = "pairwise.complete.obs"`, base R re-ranks the
+#' rows shared by every pair of columns in an R loop; `bcor()` sorts each
+#' column once and reads off each pair's ranks in a single pass, in C and
+#' in parallel. (Inputs with no rows or a single column take base R's own
+#' path, whose `diag(diag(r))` step can fail for one column.)
+#'
+#' Kendall correlations use Knight's `O(n log n)` algorithm (sorting and
+#' counting inversions) instead of base R's comparison of every pair of
+#' observations, which is `O(n^2)` per pair of columns. The counts are exact
+#' integers and the final arithmetic follows base R, so results are
+#' identical to [stats::cor()], including every `use =` option and the
+#' per-pair warnings of `use = "pairwise.complete.obs"`. Pairs of columns
+#' are spread over threads where the package was built with OpenMP
+#' (`getOption("blockqr.threads")`, or else the number of physical cores);
+#' results do not depend on the number of threads. One
+#' difference: with `use = "everything"`, no `y` and a column containing
+#' `NA`, base R reads an uninitialized value and may warn "the standard
+#' deviation is zero" at random; `bcor()` does not.
 #'
 #' @inheritParams stats::cor
-#' @param path `"auto"` (default) uses the BLAS kernel when the work
-#'   `nrow(x) * ncol(x) * ncol(y)` is at least
-#'   `getOption("blockqr.cov_work_min", 1e5)` and the `stats` function
-#'   otherwise; `"blocked"` always uses the BLAS kernel and `"base"` always
-#'   the `stats` function. Defaults to `getOption("blockqr.path", "auto")`.
+#' @param path `"auto"` (default) uses the fast kernels when base R's work
+#'   is at least `getOption("blockqr.cov_work_min", 1e5)`, and the `stats`
+#'   function otherwise. The work is `nrow(x) * ncol(x) * ncol(y)`, with
+#'   `nrow(x)` squared for Kendall (base R compares every pair of
+#'   observations) and multiplied by 100 for pairwise Spearman (base R
+#'   loops over pairs of columns in R). `"blocked"` always uses the fast
+#'   kernels and `"base"` always the `stats` function. Defaults to
+#'   `getOption("blockqr.path", "auto")`.
 #' @return As for [stats::cor()], [stats::cov()] and [stats::var()].
 #' @seealso [stats::cor()]
 #' @examples
@@ -50,7 +68,7 @@ bcor <- function(x, y = NULL, use = "everything",
                  method = c("pearson", "kendall", "spearman"),
                  path = getOption("blockqr.path", "auto"))
 {
-    .bcorcov(x, y, use, method, path, cor = TRUE)
+    .with_call(.bcorcov(x, y, use, method, path, cor = TRUE), sys.call())
 }
 
 #' @rdname bcor
@@ -59,7 +77,7 @@ bcov <- function(x, y = NULL, use = "everything",
                  method = c("pearson", "kendall", "spearman"),
                  path = getOption("blockqr.path", "auto"))
 {
-    .bcorcov(x, y, use, method, path, cor = FALSE)
+    .with_call(.bcorcov(x, y, use, method, path, cor = FALSE), sys.call())
 }
 
 #' @rdname bcor
@@ -79,17 +97,38 @@ bvar <- function(x, y = NULL, na.rm = FALSE, use,
     if (is.data.frame(y)) y <- as.matrix(y) else if (!is.null(y)) stopifnot(is.atomic(y))
     if (!.bcov_use_blas(x, y, path))
         return(stats::var(x, y, use = use))
-    .Call(C_bcov, x, y, na.method, FALSE)
+    .Call(C_bcov, x, y, na.method, FALSE, FALSE, 1L)
 }
 
-.bcov_use_blas <- function(x, y, path)
+# Report errors and warnings raised in the helpers (or in the stats
+# function they fall back to) against the user's call, as base R does.
+.with_call <- function(expr, call)
+{
+    withCallingHandlers(expr,
+        error = function(e) {
+            e$call <- call
+            stop(e)
+        },
+        warning = function(w) {
+            w$call <- call
+            warning(w)
+            invokeRestart("muffleWarning")
+        })
+}
+
+.bcov_use_blas <- function(x, y, path, method = "pearson", pairwise = FALSE)
 {
     if (path == "blocked") return(TRUE)
     if (path == "base") return(FALSE)
-    n <- NROW(x)
+    n <- as.double(NROW(x))
     px <- if (is.matrix(x)) ncol(x) else 1
     py <- if (is.null(y)) px else if (is.matrix(y)) ncol(y) else 1
-    as.double(n) * px * py >= getOption("blockqr.cov_work_min", 1e5)
+    # base R's cost per pair of columns: n for Pearson, n^2 for Kendall,
+    # an R-level loop iteration plus two sorts for pairwise Spearman
+    work <- if (method == "kendall") n * n
+            else if (method == "spearman" && pairwise) 100 * n
+            else n
+    work * px * py >= getOption("blockqr.cov_work_min", 1e5)
 }
 
 .bcorcov <- function(x, y, use, method, path, cor)
@@ -104,8 +143,11 @@ bvar <- function(x, y = NULL, na.rm = FALSE, use,
         f <- if (cor) stats::cor else stats::cov
         f(x, y, use = use, method = method)
     }
-    if (method == "kendall" ||
-        (method == "spearman" && na.method == 3L))
+    if (na.method == 3L && method != "pearson" &&
+        (!cor || (is.null(y) && is.matrix(x) && (nrow(x) == 0L || ncol(x) == 1L))))
+        # base rejects cov(use = "pairwise") for ranks; with no rows it
+        # returns NA, and with one column its diag(diag(r)) step can fail:
+        # leave those cheap corner cases to stats for identical behavior
         return(fallback())
     if (is.data.frame(y)) y <- as.matrix(y)
     if (is.data.frame(x)) x <- as.matrix(x)
@@ -122,21 +164,53 @@ bvar <- function(x, y = NULL, na.rm = FALSE, use,
         stopifnot(is.numeric(x) || is.logical(x), is.atomic(x))
         if (!is.null(y)) stopifnot(is.numeric(y) || is.logical(y), is.atomic(y))
     }
-    if (!.bcov_use_blas(x, y, path))
+    if (!.bcov_use_blas(x, y, path, method, na.method == 3L))
         return(fallback())
 
+    # base R's Rank(): apply(u, 2, rank, na.last = "keep"), with the
+    # column ranking done in C (same average ranks, one sort per column)
     Rank <- function(u) {
         if (length(u) == 0L) u
         else if (is.matrix(u)) {
-            if (nrow(u) > 1L) apply(u, 2L, rank, na.last = "keep") else row(u)
+            if (nrow(u) > 1L) {
+                r <- .Call(C_colrank, u, .threads())
+                dimnames(r) <- dimnames(u)
+                r
+            } else row(u)
         } else rank(u, na.last = "keep")
     }
     if (method == "pearson")
-        return(.Call(C_bcov, x, y, na.method, cor))
+        return(.Call(C_bcov, x, y, na.method, cor, FALSE, 1L))
+    if (method == "spearman" && na.method == 3L) {
+        # base re-ranks the complete rows of every pair; done in C
+        if (!is.null(y) && (length(x) == 0L || length(y) == 0L))
+            stop("both 'x' and 'y' must be non-empty")
+        return(.Call(C_bcov, x, y, na.method, cor, 2L, .threads()))
+    }
+    if (method == "kendall") {
+        # Kendall only depends on order, so base R's ranking is not needed
+        if (na.method == 3L && !is.null(y) && (length(x) == 0L || length(y) == 0L))
+            stop("both 'x' and 'y' must be non-empty")
+        if (na.method %in% c(1L, 4L)) {
+            # base R ranks first, and its Rank() turns a one-row matrix
+            # into row(x), which drops any NA in that row
+            if (is.matrix(x) && nrow(x) == 1L) x <- row(x)
+            if (is.matrix(y) && nrow(y) == 1L) y <- row(y)
+        } else if (na.method %in% c(2L, 5L)) {
+            # here base ranks the complete rows; when exactly one is left,
+            # the same row() turns it into a matrix without dimnames
+            ok <- if (is.null(y)) stats::complete.cases(x) else stats::complete.cases(x, y)
+            if (sum(ok) == 1L) {
+                if (is.matrix(x)) x <- row(x[ok, , drop = FALSE])
+                if (is.matrix(y)) y <- row(y[ok, , drop = FALSE])
+            }
+        }
+        return(.Call(C_bcov, x, y, na.method, cor, 1L, .threads()))
+    }
     # spearman, na.method != 3
     if (na.method %in% c(2L, 5L)) {
         if (is.null(y)) {
-            .Call(C_bcov, Rank(na.omit(x)), NULL, na.method, cor)
+            .Call(C_bcov, Rank(na.omit(x)), NULL, na.method, cor, FALSE, 1L)
         } else {
             nas <- attr(na.omit(cbind(x, y)), "na.action")
             dropNA <- function(x, nas) {
@@ -145,11 +219,11 @@ bvar <- function(x, y = NULL, na.rm = FALSE, use,
                 } else x
             }
             .Call(C_bcov, Rank(dropNA(x, nas)), Rank(dropNA(y, nas)),
-                  na.method, cor)
+                  na.method, cor, FALSE, 1L)
         }
     } else {
         x <- Rank(x)
         if (!is.null(y)) y <- Rank(y)
-        .Call(C_bcov, x, y, na.method, cor)
+        .Call(C_bcov, x, y, na.method, cor, FALSE, 1L)
     }
 }

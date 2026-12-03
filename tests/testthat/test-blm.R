@@ -143,3 +143,27 @@ test_that("bqr_lm.fit / bqr_lm.wfit match lm.fit / lm.wfit", {
         options(old)
     }
 })
+
+test_that("fitting responses together gives the same bits as one at a time", {
+    # as in base R, where each column of y goes through dqrsl on its own
+    # (forecast's tests rely on this)
+    set.seed(31)
+    n <- 500
+    d <- data.frame(x1 = rnorm(n), x2 = rnorm(n), x3 = rnorm(n))
+    Y <- cbind(a = rnorm(n) * 1e3 + 10, b = rnorm(n), c = d$x1 * 3 + rnorm(n) * 1e-3)
+    joint <- blm(Y ~ x1 + x2 + x3, d)
+    for (j in colnames(Y)) {
+        one <- blm(Y[, j] ~ x1 + x2 + x3, d)
+        expect_identical(unname(coef(joint)[, j]), unname(coef(one)), info = j)
+        expect_identical(unname(residuals(joint)[, j]), unname(residuals(one)), info = j)
+        expect_identical(unname(fitted(joint)[, j]), unname(fitted(one)), info = j)
+    }
+    X <- cbind(1, matrix(rnorm(n * 40), n))
+    jf <- bqr_lm.fit(X, Y)
+    for (j in seq_len(ncol(Y)))
+        expect_identical(unname(jf$coefficients[, j]), unname(bqr_lm.fit(X, Y[, j])$coefficients))
+    jf <- bqr_lm_fit(X, Y, path = "blocked")
+    for (j in seq_len(ncol(Y)))
+        expect_identical(unname(jf$coefficients[, j]),
+                         unname(bqr_lm_fit(X, Y[, j], path = "blocked")$coefficients))
+})

@@ -54,3 +54,18 @@ test_that("auto path agrees with scale()", {
     expect_identical(bscale(x, path = "auto"), scale(x))
     expect_identical(bscale(x[1:5, ], path = "auto"), scale(x[1:5, ]))
 })
+
+test_that("bscale() keeps the input's other attributes, as scale() does", {
+    # vegan::decostand() stores its parameters as attributes and scales
+    x <- matrix(rnorm(60), 20, dimnames = list(paste0("r", 1:20), NULL))
+    attr(x, "ropt") <- 3
+    attr(x, "parameters") <- list(ropt = 3)
+    for (ctr in list(TRUE, FALSE, rnorm(3)))
+        for (scl in list(TRUE, FALSE, abs(rnorm(3))))
+            expect_identical(bscale(x, ctr, scl, path = "blocked"), scale(x, ctr, scl))
+    # an earlier "scaled:center" is overwritten in place
+    y <- scale(x)
+    expect_identical(bscale(y, path = "blocked"), scale(y))
+    xi <- matrix(1:20, 5); attr(xi, "foo") <- "bar"
+    expect_identical(bscale(xi, path = "blocked"), scale(xi))
+})

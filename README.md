@@ -82,6 +82,11 @@ See [Benchmarks](https://ian-flores.github.io/blockqr/articles/benchmarks.html)
 for the full grid, including where blocking does *not* pay off.
 Note that base R's QR itself gets about 2x *slower* with a multithreaded BLAS,
 so against base R's best setting (one thread) `blm()` on all cores is 2.4x faster.
+On 16-core Linux servers (GCP, x86 and ARM) the one-thread gains are similar,
+but base R's QR *does* speed up with threads there, so on all cores very tall,
+moderately wide fits (100,000 x 200) are roughly even with base R; from 500
+columns `blockqr` is 2-4x faster again. See
+[Across machines](https://ian-flores.github.io/blockqr/articles/benchmarks.html#across-machines).
 
 ### Correlation and covariance
 
@@ -134,6 +139,7 @@ be swapped in without re-checking any results. See
 * [Why blockqr](https://ian-flores.github.io/blockqr/articles/why.html): the problem, and why base R cannot simply switch to LAPACK
 * [Benchmarks](https://ian-flores.github.io/blockqr/articles/benchmarks.html): all functions, one and many threads
 * [Compatibility with base R](https://ian-flores.github.io/blockqr/articles/compatibility.html): what is guaranteed and what the tests check
+* [Validation](https://ian-flores.github.io/blockqr/articles/validation.html): random inputs, R's own regression tests, other packages' test suites, accuracy against exact answers, sanitizers and three BLAS libraries
 * [How it works](https://ian-flores.github.io/blockqr/articles/internals.html): the algorithms
 
 License: GPL (>= 2). The argument handling of each drop-in is adapted from

@@ -3,7 +3,8 @@ uses <- c("everything", "all.obs", "complete.obs", "na.or.complete",
 
 # Compare one call of f (cor/cov/var) and its b-version on the same args:
 # value (with NA pattern), dimnames, and the set of warnings / the error.
-expect_same_as_base <- function(f, bf, ..., tol = 1e-12, info = "") {
+expect_same_as_base <- function(f, bf, ..., tol = 1e-12, info = "",
+                                check_warnings = TRUE) {
     run <- function(g) {
         w <- character()
         v <- withCallingHandlers(
@@ -22,7 +23,7 @@ expect_same_as_base <- function(f, bf, ..., tol = 1e-12, info = "") {
         return(invisible())
     }
     expect_false(inherits(b$v, "err"), info = paste(info, unclass(b$v)))
-    expect_identical(b$w, a$w, info = info)
+    if (check_warnings) expect_identical(b$w, a$w, info = info)
     expect_identical(attributes(b$v), attributes(a$v), info = info)
     expect_identical(is.na(b$v), is.na(a$v), info = info)
     expect_identical(is.nan(b$v), is.nan(a$v), info = info)
@@ -142,4 +143,128 @@ test_that("path = 'auto' and 'base' dispatch", {
     on.exit(options(old))
     expect_equal(bcor(x, path = "auto"), cor(x), tolerance = 1e-14)
     expect_error(bcor(x, path = "nope"))
+})
+
+check_kendall <- function(x, y = NULL, info = "") {
+    for (u in uses) {
+        # base R's Kendall with use = "everything" and no y reads an
+        # uninitialized scale for columns containing NA, so whether it warns
+        # "the standard deviation is zero" there is not reproducible
+        cw <- !(u == "everything" && is.null(y) && anyNA(x))
+        expect_same_as_base(cor, bcor, x, y, use = u, method = "kendall",
+                            tol = 0, info = paste("cor kendall", info, u),
+                            check_warnings = cw)
+        expect_same_as_base(cov, bcov, x, y, use = u, method = "kendall",
+                            tol = 0, info = paste("cov kendall", info, u))
+    }
+}
+
+test_that("Kendall matches base exactly", {
+    set.seed(11)
+    x <- matrix(rnorm(120 * 6), 120, 6, dimnames = list(NULL, letters[1:6]))
+    y <- matrix(rnorm(120 * 3), 120, 3)
+    check_kendall(x, info = "x")
+    check_kendall(x, y, info = "x,y")
+    check_kendall(x[, 1], y, info = "vec,y")
+    check_kendall(x[, 1], y[, 2], info = "vec,vec")
+    ties <- matrix(sample(1:4, 150 * 5, TRUE), 150, 5)    # heavy ties
+    ties[, 5] <- 3                                       # constant column
+    check_kendall(ties, info = "ties")
+    check_kendall(ties, ties[, 1:2] * -1, info = "ties xy")
+    xi <- x; xi[3, 2] <- Inf; xi[4, 2] <- Inf; xi[5, 3] <- -Inf
+    check_kendall(xi, info = "inf")
+})
+
+test_that("Kendall with missing values, tiny n and degenerate input", {
+    set.seed(12)
+    x <- matrix(sample(1:6, 80 * 5, TRUE) + 0, 80, 5)
+    x[sample(400, 40)] <- NA
+    x[, 4] <- NA
+    x[1:40, 5] <- NA
+    y <- matrix(rnorm(80 * 2), 80, 2); y[sample(160, 10)] <- NA
+    check_kendall(x, info = "na")
+    check_kendall(x, y, info = "na xy")
+    check_kendall(x[1:2, ], info = "n=2")
+    check_kendall(x[1, , drop = FALSE], info = "n=1")
+    check_kendall(matrix(c(1, 1, 1, 2, 3, 4), 3), info = "const col")
+    check_kendall(matrix(runif(40) > 0.5, 20), info = "logical")
+})
+
+test_that("Kendall random shapes", {
+    set.seed(13)
+    for (it in 1:15) {
+        n <- sample(c(3:8, 50, 300), 1); p <- sample(1:6, 1)
+        x <- matrix(round(rnorm(n * p), sample(0:2, 1)), n, p)
+        x[runif(n * p) < runif(1, 0, 0.3)] <- NA
+        check_kendall(x, info = paste("it", it))
+    }
+})
+
+test_that("pairwise Spearman matches base", {
+    set.seed(21)
+    sp <- function(x, y = NULL, info = "")
+        expect_same_as_base(cor, bcor, x, y, use = "pairwise.complete.obs",
+                            method = "spearman", info = info)
+    x <- matrix(round(rnorm(200 * 7), 1), 200, 7, dimnames = list(NULL, LETTERS[1:7]))
+    x[sample(1400, 150)] <- NA
+    sp(x, info = "x")
+    sp(x, x[, 1:3] * 2 + 1, info = "x,y")
+    sp(x[, 1], x[, 2], info = "vec,vec")
+    sp(x[, 1], x, info = "vec,mat")
+    t <- matrix(sample(1:3, 60 * 4, TRUE) + 0, 60, 4)    # heavy ties
+    t[1:30, 1] <- NA; t[31:60, 2] <- NA                  # cols 1, 2 share no row
+    t[, 4] <- 2                                          # constant -> warnings
+    sp(t, info = "ties")
+    sp(t[1:2, ], info = "n=2")
+    sp(matrix(c(NA, 1, NA, 2), 2), info = "one shared row")
+    expect_same_as_base(cor, bcor, matrix(numeric(0), 0, 3),
+                        use = "pairwise.complete.obs", method = "spearman")
+    expect_same_as_base(cor, bcor, numeric(0), 1:3,
+                        use = "pairwise.complete.obs", method = "spearman")
+    for (it in 1:10) {
+        n <- sample(c(3:6, 40, 300), 1); p <- sample(1:6, 1)
+        r <- matrix(round(rnorm(n * p), sample(0:2, 1)), n, p)
+        r[runif(n * p) < runif(1, 0, 0.4)] <- NA
+        sp(r, info = paste("it", it))
+    }
+})
+
+test_that("rank-based pairwise corner cases behave like base (incl. its errors)", {
+    one <- matrix(c(NA, 1), 2, 1)          # base: diag(diag(NA)) fails
+    for (m in c("spearman", "kendall")) {
+        expect_same_as_base(cor, bcor, one, use = "pairwise.complete.obs",
+                            method = m, info = m)
+        expect_same_as_base(cor, bcor, matrix(1:4 + 0, 4, 1),
+                            use = "pairwise.complete.obs", method = m, info = m)
+        expect_same_as_base(cor, bcor, matrix(numeric(0), 0, 2),
+                            use = "pairwise.complete.obs", method = m, info = m)
+    }
+})
+
+test_that("errors and warnings name the function the user called", {
+    e <- tryCatch(bcor(matrix(numeric(), 0, 2)[, FALSE], use = "pairwise", method = "kendall",
+                       path = "blocked"), error = identity)
+    expect_identical(conditionCall(e)[[1L]], quote(bcor))
+    w <- tryCatch(bcor(cbind(1:3, c(1, 1, 1)), path = "blocked"), warning = identity)
+    expect_identical(conditionMessage(w), "the standard deviation is zero")
+    expect_identical(conditionCall(w)[[1L]], quote(bcor))
+    w <- tryCatch(bcov(cbind(1:3, c(1, 1, 1)), method = "kendall", path = "blocked"),
+                  warning = identity, error = identity)
+    expect_false(inherits(w, "condition") && identical(conditionCall(w)[[1L]], quote(.bcorcov)))
+    e <- tryCatch(bvar(matrix(NA_real_, 3, 2), use = "all.obs", path = "blocked"),
+                  error = identity)
+    expect_identical(conditionCall(e)[[1L]], quote(bvar))
+})
+
+test_that("zero-variance warnings follow base R's pair loop exactly", {
+    # base warns for a constant column without NA when any column comes
+    # before it (even one with NA), or a column without NA comes after it
+    k <- c(2, 2, 2)
+    cases <- list(cbind(NA_real_, k), cbind(c(1, NA, 3), k), cbind(k, c(1, NA, 3)),
+                  cbind(k, c(1, 2, 3)), cbind(k), cbind(k, k), cbind(c(NA, 1, 2), NA, k),
+                  cbind(k, NA, NA), cbind(1:3, k, NA), cbind(c(1e8, NA), c(2e8, 2e8)))
+    for (i in seq_along(cases))
+        for (m in c("pearson", "spearman"))
+            expect_same_as_base(cor, bcor, cases[[i]], use = "everything", method = m,
+                                info = paste("case", i, m))
 })
