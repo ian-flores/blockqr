@@ -2,6 +2,38 @@
 
 ## blockqr 0.1.0
 
+- [`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md),
+  [`bcov()`](https://ian-flores.github.io/blockqr/reference/bcor.md),
+  [`bvar()`](https://ian-flores.github.io/blockqr/reference/bcor.md):
+  drop-ins for [`cor()`](https://rdrr.io/r/stats/cor.html),
+  [`cov()`](https://rdrr.io/r/stats/cor.html),
+  [`var()`](https://rdrr.io/r/stats/cor.html) that form all cross
+  products with one level-3 BLAS call. Same results (to rounding), `NA`
+  handling, dimnames, errors and warnings for every `use =` option;
+  4-22x faster single-threaded and up to 34x with a multithreaded BLAS
+  for p \>= 25. `use = "pairwise.complete.obs"` is 5-14x faster and
+  recomputes ill-conditioned pairs exactly. Kendall goes to `stats`.
+- [`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md):
+  drop-in for [`dist()`](https://rdrr.io/r/stats/dist.html) (all six
+  methods, same `NA`/`Inf` handling and attributes). Euclidean distances
+  use tiled BLAS products of the centred data and recompute near pairs
+  directly: 2-25x on one thread. Other methods run a cache-tiled kernel,
+  multithreaded with OpenMP where the compiler supports it (`threads`,
+  option `blockqr.threads`): 6-43x on 8 threads, 1-7x single-threaded.
+  `method = "binary"` works on bit-packed rows with popcounts: identical
+  results, 40-330x faster on one thread (up to 960x on 8).
+- [`bscale()`](https://ian-flores.github.io/blockqr/reference/bscale.md):
+  drop-in for [`scale()`](https://rdrr.io/r/base/scale.html),
+  bit-for-bit identical, 6-8x faster.
+- [`bacf()`](https://ian-flores.github.io/blockqr/reference/bacf.md):
+  drop-in for [`acf()`](https://rdrr.io/r/stats/acf.html) using
+  zero-padded FFTs (missing values via FFTs of the missingness pattern);
+  2x at lag 128, 29x at lag 1000, 110x at lag 5000. `type = "partial"`
+  goes to [`pacf()`](https://rdrr.io/r/stats/acf.html).
+- [`bfilter()`](https://ian-flores.github.io/blockqr/reference/bfilter.md):
+  drop-in for `filter(method = "convolution")` with a vectorized,
+  optionally multithreaded direct kernel (no FFT, so no accuracy loss
+  next to large values): 3-10x on one thread, up to 21x on 8.
 - First version prepared for CRAN.
 - Arguments are validated: `nb` must be a whole number in 1..4096 and
   `tol` a single finite number (previously bad values were silently
