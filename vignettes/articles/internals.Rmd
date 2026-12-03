@@ -106,6 +106,26 @@ variance formula accurate. A pair whose sum of squares is more than 1,000
 times its centred sum of squares is recomputed with base R's two-pass
 loop.
 
+### Kendall's tau
+
+Base R computes Kendall's tau by comparing every pair of observations,
+`O(n^2)` per pair of columns. `bcor()` uses Knight's algorithm instead:
+sort the observations by the first variable (ties broken by the second),
+then count how many pairs are out of order in the second variable with a
+merge sort, `O(n log n)`. Together with the numbers of tied pairs this
+gives exactly the same integer counts base R sums, and the final division
+follows base R's code path for each `use =` option, so the results are
+identical.
+
+### Pairwise Spearman
+
+With `use = "pairwise.complete.obs"`, base R loops over pairs of columns in
+R, ranks the rows both columns share, and correlates the ranks. Sorting
+both columns again for every pair is most of the cost. `bcor()` sorts each
+column once; for a pair, it walks that order, skips rows missing in the
+other column and gives tied values their average rank, so each pair takes
+one pass instead of two sorts.
+
 ## Distances
 
 Base R visits the data with a stride of `nrow(x)` for every pair. `bdist()`
@@ -119,6 +139,14 @@ centred, the inner products come from 512 x 512 tiles of `dgemm`, and
 `d^2 = |a|^2 + |b|^2 - 2 a.b`. That identity cancels digits when a pair
 is close relative to the norms. So every pair with
 `|a|^2 + |b|^2 > 64 d^2` is recomputed directly.
+
+With missing values, base R sums only the coordinates present in both
+rows and scales the sum up to all columns. With `z` the centred data set
+to 0 where missing, `q = z^2` and `m` the 0/1 presence pattern, the sums
+for every pair are again matrix products: `z z'` (cross products), `q m'`
+and `m q'` (each row's squared norm over the shared coordinates) and
+`m m'` (how many coordinates are shared). The same accuracy test and
+direct recomputation apply.
 
 Binary distances only depend on which entries are zero. Each row is
 packed into 64-bit words (one word for "nonzero", one for "present"),
@@ -150,4 +178,7 @@ missingness pattern, rounded to whole numbers.
 for each output. It computes 256 outputs at a time so the inner loop runs
 over outputs (which vectorizes), finds windows that contain `NA` or `NaN`
 from a running count instead of testing every term, and splits the series
-across OpenMP threads.
+across OpenMP threads. Outside macOS the inner loop instead keeps eight
+outputs in registers across the whole filter, which gcc compiles to faster
+code on x86 and ARM Linux (1.1-1.9x); Apple clang does better with the
+plain loop. Both forms add the terms of each output in the same order.

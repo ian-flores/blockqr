@@ -136,3 +136,42 @@ test_that("binary distance is exact across word boundaries and NA masks", {
         expect_identical(as.numeric(b), as.numeric(a), info = paste("nc", nc))
     }
 })
+
+test_that("euclidean with missing values matches dist on hostile data", {
+    set.seed(7)
+    x <- matrix(rnorm(300 * 40), 300, 40)
+    x[sample(length(x), 600)] <- NA
+    expect_dist_matches(x, "euclidean", info = "random NA")
+    near <- x
+    near[2:300, ] <- rep(x[1, ], each = 299) + 1e-7 * x[2:300, ]
+    near <- near + 1e3                       # near-duplicates far from 0
+    near[sample(length(near), 300)] <- NA
+    expect_dist_matches(near, "euclidean", tol = 1e-10, info = "near-dup NA")
+    nov <- x
+    nov[1:150, 1:20] <- NA; nov[151:300, 21:40] <- NA   # halves share no column
+    nov[5, ] <- NA                                       # all-missing row
+    expect_dist_matches(nov, "euclidean", info = "no overlap")
+    nc <- x; nc[, 3] <- NA; nc[, 7] <- NaN               # missing columns
+    expect_dist_matches(nc, "euclidean", info = "NA columns")
+    big <- x * 1e150; big[1:10, 1] <- 1e300              # huge values with NA
+    expect_dist_matches(big, "euclidean", tol = 1e-10, info = "huge")
+    xi <- x; xi[3, 4] <- Inf                             # Inf with NA
+    expect_dist_matches(xi, "euclidean", info = "Inf and NA")
+    tall <- matrix(rnorm(1100 * 20), 1100, 20)            # > one Gram tile
+    tall[sample(length(tall), 500)] <- NA
+    expect_dist_matches(tall, "euclidean", info = "tiles")
+})
+
+test_that("direct kernels give base R's bits, so ties stay ties", {
+    # rounding differences break exact ties, which change ranks and
+    # hclust() merge orders; the direct kernels sum in base R's order
+    set.seed(41)
+    x <- matrix(round(runif(203 * 37) * 10) / 10, 203)
+    for (m in c("euclidean", "manhattan", "maximum", "canberra", "minkowski"))
+        for (t in c(1L, 3L)) {
+            a <- dist(x, m, p = 3)
+            b <- with_opt(list(blockqr.dist_gram_min = Inf),
+                          bdist(x, m, p = 3, threads = t, path = "blocked"))
+            expect_identical(as.numeric(b), as.numeric(a), info = paste(m, t))
+        }
+})
