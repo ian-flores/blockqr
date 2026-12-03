@@ -61,11 +61,14 @@ bvar(x, y = NULL, na.rm = FALSE, use, path = getOption("blockqr.path", "auto"))
 
 - path:
 
-  `"auto"` (default) uses the BLAS kernel when the work
-  `nrow(x) * ncol(x) * ncol(y)` is at least
-  `getOption("blockqr.cov_work_min", 1e5)` and the `stats` function
-  otherwise; `"blocked"` always uses the BLAS kernel and `"base"` always
-  the `stats` function. Defaults to `getOption("blockqr.path", "auto")`.
+  `"auto"` (default) uses the fast kernels when base R's work is at
+  least `getOption("blockqr.cov_work_min", 1e5)`, and the `stats`
+  function otherwise. The work is `nrow(x) * ncol(x) * ncol(y)`, with
+  `nrow(x)` squared for Kendall (base R compares every pair of
+  observations) and multiplied by 100 for pairwise Spearman (base R
+  loops over pairs of columns in R). `"blocked"` always uses the fast
+  kernels and `"base"` always the `stats` function. Defaults to
+  `getOption("blockqr.path", "auto")`.
 
 - na.rm:
 
@@ -91,9 +94,25 @@ one-pass formula would lose more than about three digits is recomputed
 with base R's exact two-pass loop.
 
 Spearman correlations rank the data as base R does and then use the fast
-Pearson kernel, except with `use = "pairwise.complete.obs"`, where base
-R re-ranks every pair separately; that case and all Kendall correlations
-are passed to the `stats` functions unchanged.
+Pearson kernel. With `use = "pairwise.complete.obs"`, base R re-ranks
+the rows shared by every pair of columns in an R loop; `bcor()` sorts
+each column once and reads off each pair's ranks in a single pass, in C
+and in parallel. (Inputs with no rows or a single column take base R's
+own path, whose `diag(diag(r))` step can fail for one column.)
+
+Kendall correlations use Knight's `O(n log n)` algorithm (sorting and
+counting inversions) instead of base R's comparison of every pair of
+observations, which is `O(n^2)` per pair of columns. The counts are
+exact integers and the final arithmetic follows base R, so results are
+identical to [`stats::cor()`](https://rdrr.io/r/stats/cor.html),
+including every `use =` option and the per-pair warnings of
+`use = "pairwise.complete.obs"`. Pairs of columns are spread over
+threads where the package was built with OpenMP
+(`getOption("blockqr.threads")`, or else the number of physical cores);
+results do not depend on the number of threads. One difference: with
+`use = "everything"`, no `y` and a column containing `NA`, base R reads
+an uninitialized value and may warn "the standard deviation is zero" at
+random; `bcor()` does not.
 
 ## See also
 

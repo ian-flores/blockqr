@@ -55,7 +55,7 @@ base_scaled  <- timed(scale(expression))
 fast_scaled  <- timed(bscale(expression))
 c(base = base_scaled$seconds, blockqr = fast_scaled$seconds)
 #>    base blockqr 
-#>   0.448   0.086
+#>   0.339   0.046
 identical(base_scaled$value, fast_scaled$value)
 #> [1] TRUE
 ```
@@ -72,7 +72,7 @@ fast_cor <- timed(bcor(expression, use = "pairwise.complete.obs"))
 c(base = base_cor$seconds, blockqr = fast_cor$seconds,
   speedup = round(base_cor$seconds / fast_cor$seconds, 1))
 #>    base blockqr speedup 
-#>   6.802   0.456  14.900
+#>   5.267   0.260  20.300
 all.equal(base_cor$value, fast_cor$value)
 #> [1] TRUE
 ```
@@ -111,7 +111,7 @@ fast_dist <- timed(bdist(cells, threads = 2))
 c(base = base_dist$seconds, blockqr = fast_dist$seconds,
   speedup = round(base_dist$seconds / fast_dist$seconds, 1))
 #>    base blockqr speedup 
-#>   4.799   0.178  27.000
+#>   2.986   0.232  12.900
 all.equal(as.numeric(base_dist$value), as.numeric(fast_dist$value))
 #> [1] TRUE
 ```
@@ -119,10 +119,23 @@ all.equal(as.numeric(base_dist$value), as.numeric(fast_dist$value))
 [`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md) can
 also take the data with the missing values left in. It then handles them
 exactly as [`dist()`](https://rdrr.io/r/stats/dist.html) does (skip
-coordinates missing in either cell, scale the sum up to all genes), but
-it cannot use its fast matrix-product path, so the gain comes only from
-its cache-friendly direct kernel and from threads (available when the
-package is built with OpenMP).
+coordinates missing in either cell, scale the sum up to all genes). It
+still uses matrix products, now also of the pattern of missing values,
+which takes about four times the arithmetic, so the gain is smaller than
+on complete data:
+
+``` r
+
+cells_with_na <- expression[1:4000, ]
+base_dist_na <- timed(dist(cells_with_na))
+fast_dist_na <- timed(bdist(cells_with_na, threads = 2))
+c(base = base_dist_na$seconds, blockqr = fast_dist_na$seconds,
+  speedup = round(base_dist_na$seconds / fast_dist_na$seconds, 1))
+#>    base blockqr speedup 
+#>   3.324   1.451   2.300
+all.equal(as.numeric(base_dist_na$value), as.numeric(fast_dist_na$value))
+#> [1] TRUE
+```
 
 The `"dist"` object goes straight into
 [`hclust()`](https://rdrr.io/r/stats/hclust.html), exactly as before:
@@ -146,9 +159,9 @@ data.frame(
     blockqr_seconds = c(fast_scaled$seconds, fast_cor$seconds, fast_dist$seconds)
 )
 #>            step base_seconds blockqr_seconds
-#> 1       scale()        0.448           0.086
-#> 2 cor(pairwise)        6.802           0.456
-#> 3        dist()        4.799           0.178
+#> 1       scale()        0.339           0.046
+#> 2 cor(pairwise)        5.267           0.260
+#> 3        dist()        2.986           0.232
 ```
 
 All three results match base R:

@@ -10,5 +10,6 @@
 - [Benchmarks](https://ian-flores.github.io/blockqr/articles/benchmarks.md):
 - [Compatibility with base
   R](https://ian-flores.github.io/blockqr/articles/compatibility.md):
+- [Validation](https://ian-flores.github.io/blockqr/articles/validation.md):
 - [How it
   works](https://ian-flores.github.io/blockqr/articles/internals.md):

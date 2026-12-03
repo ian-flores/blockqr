@@ -64,7 +64,7 @@ bacf(
 - path:
 
   `"auto"` (default) uses the FFT when
-  `lag.max >= getOption("blockqr.acf_fft_min_lag", 64)` and
+  `lag.max >= getOption("blockqr.acf_fft_min_lag", 128)` and
   [`stats::acf()`](https://rdrr.io/r/stats/acf.html) otherwise;
   `"blocked"` and `"base"` force one or the other. Defaults to
   `getOption("blockqr.path", "auto")`.

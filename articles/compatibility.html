@@ -47,6 +47,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-more" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">More</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-more">
 <li><a class="dropdown-item" href="../articles/compatibility.html">Compatibility with base R</a></li>
+    <li><a class="dropdown-item" href="../articles/validation.html">Validation</a></li>
     <li><a class="dropdown-item" href="../articles/internals.html">How it works</a></li>
     <li><a class="dropdown-item" href="../news/index.html">Changelog</a></li>
   </ul>
@@ -222,6 +223,23 @@ you passed. If you pass the function itself, <code>fit$method</code>
 stores the whole function, which makes saved objects larger and prints
 the function. Passing the name, <code>method = "bqr_glm.fit"</code>
 (with <code>blockqr</code> attached), avoids this.</li>
+<li>
+<strong>Ill-conditioned designs.</strong> Coefficients agree with
+base R to about <code>1e-15</code> relative on well-conditioned designs.
+As the condition number grows both lose digits, and they do not lose the
+same ones: on the Longley data <code>blockqr</code>’s coefficients are
+about 40 times further from the exact answer than base R’s, on random
+ill-conditioned designs about as far (see <a href="validation.html#accuracy">Validation</a>). Code that tests
+coefficients with <code><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical()</a></code>, or iterative fits
+(<code><a href="https://rdrr.io/r/stats/nls.html" class="external-link">nls()</a></code>, <code><a href="https://rdrr.io/r/stats/optim.html" class="external-link">optim()</a></code> around a fit) that magnify the
+last bits, can see the difference.</li>
+<li>
+<strong>Several responses</strong>
+(<code>lm(cbind(y1, y2) ~ x)</code>) give the same bits as fitting each
+response alone, as in base R. <code><a href="../reference/bqr_qty.html">bqr_qty()</a></code>,
+<code><a href="../reference/bqr_qty.html">bqr_qy()</a></code> and <code><a href="../reference/bqr_qty.html">bqr_coef()</a></code> with a matrix apply
+the reflectors to all columns at once for speed, so there a column’s
+last bits can depend on the others.</li>
 </ol>
 </div>
 </div>
@@ -248,7 +266,8 @@ itself, so their results are identical to base R.</p>
 <td>
 <code><a href="../reference/bcor.html">bcor()</a></code>, <code><a href="../reference/bcor.html">bcov()</a></code>, <code><a href="../reference/bcor.html">bvar()</a></code>
 </td>
-<td>agree to rounding (about <code>1e-16</code> relative)</td>
+<td>agree to rounding (about <code>1e-16</code> relative); Kendall:
+identical</td>
 <td>
 <code>NA</code> pattern for every <code>use =</code> option,
 dimnames, clamping to [-1, 1], errors, “standard deviation is zero”
@@ -335,10 +354,17 @@ recursive method, and a series with a <code>1e12</code> spike.</li>
 </h3>
 <ol style="list-style-type: decimal">
 <li>
-<strong>Rounding.</strong> Except for <code><a href="../reference/bscale.html">bscale()</a></code> and
-binary <code><a href="../reference/bdist.html">bdist()</a></code>, sums are formed in a different order from
-base R (by BLAS, by the FFT or with several accumulators), so values
-agree to rounding, not bit for bit.</li>
+<strong>Rounding.</strong> <code><a href="../reference/bscale.html">bscale()</a></code>,
+<code><a href="../reference/bfilter.html">bfilter()</a></code>, Kendall correlations and <code><a href="../reference/bdist.html">bdist()</a></code>
+give base R’s exact bits, except euclidean <code><a href="../reference/bdist.html">bdist()</a></code> when it
+uses the Gram shortcut (see 3; set
+<code>options(blockqr.dist_gram_min = Inf)</code> to turn it off).
+Pearson and Spearman correlations, the Gram shortcut and
+<code><a href="../reference/bacf.html">bacf()</a></code> form their sums in a different order (by BLAS or by
+the FFT), so they agree to rounding, not bit for bit. That matters
+mostly for exact ties: two distances or correlations that are equal in
+base R can differ in the last bit, which can change a rank or the order
+in which <code><a href="https://rdrr.io/r/stats/hclust.html" class="external-link">hclust()</a></code> merges.</li>
 <li>
 <strong><code><a href="../reference/bcor.html">bcor()</a></code> / <code><a href="../reference/bcor.html">bcov()</a></code> with
 <code>use = "pairwise.complete.obs"</code></strong> use a one-pass
@@ -349,17 +375,21 @@ so accuracy matches base R.</li>
 <strong>Euclidean <code><a href="../reference/bdist.html">bdist()</a></code></strong> uses
 <code>|a - b|^2 = |a|^2 + |b|^2 - 2 a.b</code>. Pairs that are close
 relative to their distance from the column means are recomputed
-directly, so near-duplicate rows are as accurate as in base
-<ol start="18" style="list-style-type: upper-alpha">
-<li></li>
-</ol>
-</li>
+directly, so near-duplicate rows are as accurate as in base R. With
+missing values the same identity is applied to the coordinates each pair
+shares, with the same direct recomputation.</li>
 <li>
 <strong><code>call</code> attributes</strong> record the call to the
 <code>blockqr</code> function, as <code><a href="../reference/blm.html">blm()</a></code> does.</li>
 <li>
-<strong>Handed to base R unchanged:</strong> Kendall correlations,
-Spearman with <code>use = "pairwise.complete.obs"</code>,
+<strong>Kendall correlations</strong> are identical to base R, with
+one exception: for <code>use = "everything"</code> without
+<code>y</code>, when a column contains <code>NA</code>, base R’s C code
+reads an uninitialized value and sometimes warns “the standard deviation
+is zero” (the values are the same either way). <code><a href="../reference/bcor.html">bcor()</a></code> never
+raises that spurious warning.</li>
+<li>
+<strong>Handed to base R unchanged:</strong>
 <code>type = "partial"</code> in <code><a href="../reference/bacf.html">bacf()</a></code>
 (<code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">pacf()</a></code>), <code>method = "recursive"</code> and series with
 <code>Inf</code> in <code><a href="../reference/bfilter.html">bfilter()</a></code>, and

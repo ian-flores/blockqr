@@ -47,6 +47,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-more" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">More</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-more">
 <li><a class="dropdown-item" href="../articles/compatibility.html">Compatibility with base R</a></li>
+    <li><a class="dropdown-item" href="../articles/validation.html">Validation</a></li>
     <li><a class="dropdown-item" href="../articles/internals.html">How it works</a></li>
     <li><a class="dropdown-item" href="../news/index.html">Changelog</a></li>
   </ul>
@@ -124,7 +125,7 @@ values are missing.</p>
 <span><span class="va">fast_scaled</span>  <span class="op">&lt;-</span> <span class="fu">timed</span><span class="op">(</span><span class="fu"><a href="../reference/bscale.html">bscale</a></span><span class="op">(</span><span class="va">expression</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base <span class="op">=</span> <span class="va">base_scaled</span><span class="op">$</span><span class="va">seconds</span>, blockqr <span class="op">=</span> <span class="va">fast_scaled</span><span class="op">$</span><span class="va">seconds</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    base blockqr </span></span>
-<span><span class="co">#&gt;   0.448   0.086</span></span>
+<span><span class="co">#&gt;   0.339   0.046</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">base_scaled</span><span class="op">$</span><span class="va">value</span>, <span class="va">fast_scaled</span><span class="op">$</span><span class="va">value</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 </div>
@@ -139,7 +140,7 @@ measured (<code>use = "pairwise.complete.obs"</code>):</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base <span class="op">=</span> <span class="va">base_cor</span><span class="op">$</span><span class="va">seconds</span>, blockqr <span class="op">=</span> <span class="va">fast_cor</span><span class="op">$</span><span class="va">seconds</span>,</span>
 <span>  speedup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">base_cor</span><span class="op">$</span><span class="va">seconds</span> <span class="op">/</span> <span class="va">fast_cor</span><span class="op">$</span><span class="va">seconds</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    base blockqr speedup </span></span>
-<span><span class="co">#&gt;   6.802   0.456  14.900</span></span>
+<span><span class="co">#&gt;   5.267   0.260  20.300</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">base_cor</span><span class="op">$</span><span class="va">value</span>, <span class="va">fast_cor</span><span class="op">$</span><span class="va">value</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 <p>The correlation matrix recovers the eight modules:</p>
@@ -172,18 +173,28 @@ standardizing), a common choice before clustering:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base <span class="op">=</span> <span class="va">base_dist</span><span class="op">$</span><span class="va">seconds</span>, blockqr <span class="op">=</span> <span class="va">fast_dist</span><span class="op">$</span><span class="va">seconds</span>,</span>
 <span>  speedup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">base_dist</span><span class="op">$</span><span class="va">seconds</span> <span class="op">/</span> <span class="va">fast_dist</span><span class="op">$</span><span class="va">seconds</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    base blockqr speedup </span></span>
-<span><span class="co">#&gt;   4.799   0.178  27.000</span></span>
+<span><span class="co">#&gt;   2.986   0.232  12.900</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">base_dist</span><span class="op">$</span><span class="va">value</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">fast_dist</span><span class="op">$</span><span class="va">value</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 <p><code><a href="../reference/bdist.html">bdist()</a></code> can also take the data with the missing values
 left in. It then handles them exactly as <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> does (skip
-coordinates missing in either cell, scale the sum up to all genes), but
-it cannot use its fast matrix-product path, so the gain comes only from
-its cache-friendly direct kernel and from threads (available when the
-package is built with OpenMP).</p>
+coordinates missing in either cell, scale the sum up to all genes). It
+still uses matrix products, now also of the pattern of missing values,
+which takes about four times the arithmetic, so the gain is smaller than
+on complete data:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">cells_with_na</span> <span class="op">&lt;-</span> <span class="va">expression</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4000</span>, <span class="op">]</span></span>
+<span><span class="va">base_dist_na</span> <span class="op">&lt;-</span> <span class="fu">timed</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">cells_with_na</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">fast_dist_na</span> <span class="op">&lt;-</span> <span class="fu">timed</span><span class="op">(</span><span class="fu"><a href="../reference/bdist.html">bdist</a></span><span class="op">(</span><span class="va">cells_with_na</span>, threads <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base <span class="op">=</span> <span class="va">base_dist_na</span><span class="op">$</span><span class="va">seconds</span>, blockqr <span class="op">=</span> <span class="va">fast_dist_na</span><span class="op">$</span><span class="va">seconds</span>,</span>
+<span>  speedup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">base_dist_na</span><span class="op">$</span><span class="va">seconds</span> <span class="op">/</span> <span class="va">fast_dist_na</span><span class="op">$</span><span class="va">seconds</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;    base blockqr speedup </span></span>
+<span><span class="co">#&gt;   3.324   1.451   2.300</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">base_dist_na</span><span class="op">$</span><span class="va">value</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">fast_dist_na</span><span class="op">$</span><span class="va">value</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 <p>The <code>"dist"</code> object goes straight into
 <code><a href="https://rdrr.io/r/stats/hclust.html" class="external-link">hclust()</a></code>, exactly as before:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cell_tree</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/hclust.html" class="external-link">hclust</a></span><span class="op">(</span><span class="va">fast_dist</span><span class="op">$</span><span class="va">value</span>, method <span class="op">=</span> <span class="st">"ward.D2"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/cutree.html" class="external-link">cutree</a></span><span class="op">(</span><span class="va">cell_tree</span>, k <span class="op">=</span> <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -193,16 +204,16 @@ package is built with OpenMP).</p>
 <div class="section level2">
 <h2 id="summary">Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
 </h2>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    step <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"scale()"</span>, <span class="st">"cor(pairwise)"</span>, <span class="st">"dist()"</span><span class="op">)</span>,</span>
 <span>    base_seconds <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">base_scaled</span><span class="op">$</span><span class="va">seconds</span>, <span class="va">base_cor</span><span class="op">$</span><span class="va">seconds</span>, <span class="va">base_dist</span><span class="op">$</span><span class="va">seconds</span><span class="op">)</span>,</span>
 <span>    blockqr_seconds <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">fast_scaled</span><span class="op">$</span><span class="va">seconds</span>, <span class="va">fast_cor</span><span class="op">$</span><span class="va">seconds</span>, <span class="va">fast_dist</span><span class="op">$</span><span class="va">seconds</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt;            step base_seconds blockqr_seconds</span></span>
-<span><span class="co">#&gt; 1       scale()        0.448           0.086</span></span>
-<span><span class="co">#&gt; 2 cor(pairwise)        6.802           0.456</span></span>
-<span><span class="co">#&gt; 3        dist()        4.799           0.178</span></span></code></pre></div>
+<span><span class="co">#&gt; 1       scale()        0.339           0.046</span></span>
+<span><span class="co">#&gt; 2 cor(pairwise)        5.267           0.260</span></span>
+<span><span class="co">#&gt; 3        dist()        2.986           0.232</span></span></code></pre></div>
 <p>All three results match base R: <code><a href="../reference/bscale.html">bscale()</a></code> bit for bit,
 <code><a href="../reference/bcor.html">bcor()</a></code> and <code><a href="../reference/bdist.html">bdist()</a></code> to rounding error.</p>
 </div>

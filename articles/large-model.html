@@ -47,6 +47,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-more" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">More</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-more">
 <li><a class="dropdown-item" href="../articles/compatibility.html">Compatibility with base R</a></li>
+    <li><a class="dropdown-item" href="../articles/validation.html">Validation</a></li>
     <li><a class="dropdown-item" href="../articles/internals.html">How it works</a></li>
     <li><a class="dropdown-item" href="../news/index.html">Changelog</a></li>
   </ul>
@@ -131,7 +132,7 @@ blocked algorithm.</p>
 <span><span class="va">t_blm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">fit_blm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/blm.html">blm</a></span><span class="op">(</span><span class="va">form</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span><span class="op">)</span><span class="op">[[</span><span class="st">"elapsed"</span><span class="op">]</span><span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>lm <span class="op">=</span> <span class="va">t_lm</span>, blm <span class="op">=</span> <span class="va">t_blm</span>, speedup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">t_lm</span> <span class="op">/</span> <span class="va">t_blm</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      lm     blm speedup </span></span>
-<span><span class="co">#&gt;   1.566   0.649   2.410</span></span></code></pre></div>
+<span><span class="co">#&gt;   0.992   0.452   2.190</span></span></code></pre></div>
 <p>Part of the time in both fits is spent building the model matrix,
 which <code>blockqr</code> does not change. The QR step alone shows the
 difference more clearly:</p>
@@ -142,7 +143,7 @@ difference more clearly:</p>
 <span><span class="va">t_bqr</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">f2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bqr_lm_fit.html">bqr_lm_fit</a></span><span class="op">(</span><span class="va">X</span>, <span class="va">y</span><span class="op">)</span><span class="op">)</span><span class="op">[[</span><span class="st">"elapsed"</span><span class="op">]</span><span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base <span class="op">=</span> <span class="va">t_base</span>, blockqr <span class="op">=</span> <span class="va">t_bqr</span>, speedup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">t_base</span> <span class="op">/</span> <span class="va">t_bqr</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    base blockqr speedup </span></span>
-<span><span class="co">#&gt;   1.295   0.486   2.660</span></span></code></pre></div>
+<span><span class="co">#&gt;   0.856   0.325   2.630</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="same-answers">Same answers<a class="anchor" aria-label="anchor" href="#same-answers"></a>
@@ -196,7 +197,7 @@ iteration.</p>
 <span><span class="op">)</span><span class="op">[[</span><span class="st">"elapsed"</span><span class="op">]</span><span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>glm <span class="op">=</span> <span class="va">t_glm</span>, blockqr <span class="op">=</span> <span class="va">t_bqr</span>, speedup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">t_glm</span> <span class="op">/</span> <span class="va">t_bqr</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;     glm blockqr speedup </span></span>
-<span><span class="co">#&gt;   8.474   3.816   2.220</span></span>
+<span><span class="co">#&gt;   5.743   2.611   2.200</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">g1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">g2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base <span class="op">=</span> <span class="va">g1</span><span class="op">$</span><span class="va">iter</span>, blockqr <span class="op">=</span> <span class="va">g2</span><span class="op">$</span><span class="va">iter</span><span class="op">)</span></span>
