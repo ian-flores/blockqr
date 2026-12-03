@@ -1,30 +1,37 @@
 Package: blockqr
 Type: Package
-Title: Fast Blocked QR Decomposition with 'LINPACK' 'dqrdc2' Semantics
+Title: Faster Drop-in Replacements for Base R Numerical Routines
 Version: 0.1.0
 Authors@R: c(
     person("Ian", "Flores", role = c("aut", "cre"),
            email = "iflores.siaca@hey.com"),
     person("R Core Team", role = "cph",
-           comment = "lm.fit(), lm.wfit(), glm.fit() and lm() code adapted from R's stats package; dqrdc2 algorithm"))
-Description: A blocked Householder QR (orthogonal-triangular)
-    decomposition built on level-3 'BLAS' (Basic Linear Algebra
-    Subprograms) matrix-matrix operations. It reproduces the limited column
-    pivoting, rank decisions and storage format of the 'LINPACK' (Linear
-    Algebra Package) routine 'dqrdc2' that base R uses in qr(), lm.fit()
-    and glm.fit(), so results can be passed unchanged to qr.coef(),
-    qr.qty() and related functions. Also provides blm(), a drop-in for
-    lm() that returns genuine "lm" objects, and bqr_glm.fit(), a fitting
-    method for glm(). The 'LINPACK' routine is described in Dongarra et al.
-    (1979, ISBN:0-89871-172-X); blocking follows Schreiber and Van Loan
-    (1989) <doi:10.1137/0910005>.
+           comment = "lm.fit(), lm.wfit(), glm.fit(), lm(), cor(), cov(), var(), dist(), scale(), acf() and filter() code adapted from R's stats package; dqrdc2 algorithm"))
+Description: Faster versions of numerical routines in base R that
+    return the same results. A blocked Householder QR
+    (orthogonal-triangular) decomposition built on level-3 'BLAS' (Basic
+    Linear Algebra Subprograms) matrix-matrix operations reproduces the
+    limited column pivoting, rank decisions and storage format of the
+    'LINPACK' (Linear Algebra Package) routine 'dqrdc2' that base R uses
+    in qr(), lm.fit() and glm.fit(), so results can be passed unchanged to
+    qr.coef(), qr.qty() and related functions. blm() is a drop-in for lm()
+    that returns genuine "lm" objects, and bqr_glm.fit() is a fitting
+    method for glm(). bcor(), bcov() and bvar() replace cor(), cov() and
+    var(), forming all cross products with one level-3 'BLAS' call while
+    keeping base R's missing-value handling, and bdist() replaces dist()
+    with cache-tiled, optionally multithreaded ('OpenMP') kernels.
+    bscale(), bacf() and bfilter() replace scale(), acf() (using fast
+    Fourier transforms) and filter(). The
+    'LINPACK' routine is
+    described in Dongarra et al. (1979, ISBN:0-89871-172-X); blocking
+    follows Schreiber and Van Loan (1989) <doi:10.1137/0910005>.
 URL: https://ian-flores.github.io/blockqr/, https://github.com/ian-flores/blockqr
 BugReports: https://github.com/ian-flores/blockqr/issues
 License: GPL (>= 2)
 Encoding: UTF-8
 Language: en-US
 Depends: R (>= 4.1.0)
-Imports: stats, utils
+Imports: parallel, stats, utils
 Suggests:
     knitr,
     rmarkdown,

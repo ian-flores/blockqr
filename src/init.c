@@ -5,11 +5,21 @@
 SEXP C_bqr(SEXP, SEXP, SEXP, SEXP);
 SEXP C_bqr_qy(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP C_bqr_lmfit(SEXP, SEXP, SEXP, SEXP);
+SEXP C_bcov(SEXP, SEXP, SEXP, SEXP);
+SEXP C_bdist(SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP C_has_openmp(void);
+SEXP C_bscale(SEXP, SEXP, SEXP, SEXP);
+SEXP C_bfilter(SEXP, SEXP, SEXP, SEXP, SEXP);
 
 static const R_CallMethodDef CallEntries[] = {
     {"C_bqr", (DL_FUNC) &C_bqr, 4},
     {"C_bqr_qy", (DL_FUNC) &C_bqr_qy, 6},
     {"C_bqr_lmfit", (DL_FUNC) &C_bqr_lmfit, 4},
+    {"C_bcov", (DL_FUNC) &C_bcov, 4},
+    {"C_bdist", (DL_FUNC) &C_bdist, 5},
+    {"C_has_openmp", (DL_FUNC) &C_has_openmp, 0},
+    {"C_bscale", (DL_FUNC) &C_bscale, 4},
+    {"C_bfilter", (DL_FUNC) &C_bfilter, 5},
     {NULL, NULL, 0}
 };
 
