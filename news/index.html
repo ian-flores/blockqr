@@ -43,7 +43,17 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="blockqr-010">blockqr 0.1.0<a class="anchor" aria-label="anchor" href="#blockqr-010"></a></h2>
-<ul><li>First version prepared for CRAN.</li>
+<ul><li>
+<code><a href="../reference/bcor.html">bcor()</a></code>, <code><a href="../reference/bcor.html">bcov()</a></code>, <code><a href="../reference/bcor.html">bvar()</a></code>: drop-ins for <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code>, <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cov()</a></code>, <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">var()</a></code> that form all cross products with one level-3 BLAS call. Same results (to rounding), <code>NA</code> handling, dimnames, errors and warnings for every <code>use =</code> option; 4-22x faster single-threaded and up to 34x with a multithreaded BLAS for p &gt;= 25. <code>use = "pairwise.complete.obs"</code> is 5-14x faster and recomputes ill-conditioned pairs exactly. Kendall goes to <code>stats</code>.</li>
+<li>
+<code><a href="../reference/bdist.html">bdist()</a></code>: drop-in for <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> (all six methods, same <code>NA</code>/<code>Inf</code> handling and attributes). Euclidean distances use tiled BLAS products of the centred data and recompute near pairs directly: 2-25x on one thread. Other methods run a cache-tiled kernel, multithreaded with OpenMP where the compiler supports it (<code>threads</code>, option <code>blockqr.threads</code>): 6-43x on 8 threads, 1-7x single-threaded. <code>method = "binary"</code> works on bit-packed rows with popcounts: identical results, 40-330x faster on one thread (up to 960x on 8).</li>
+<li>
+<code><a href="../reference/bscale.html">bscale()</a></code>: drop-in for <code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code>, bit-for-bit identical, 6-8x faster.</li>
+<li>
+<code><a href="../reference/bacf.html">bacf()</a></code>: drop-in for <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code> using zero-padded FFTs (missing values via FFTs of the missingness pattern); 2x at lag 128, 29x at lag 1000, 110x at lag 5000. <code>type = "partial"</code> goes to <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">pacf()</a></code>.</li>
+<li>
+<code><a href="../reference/bfilter.html">bfilter()</a></code>: drop-in for <code>filter(method = "convolution")</code> with a vectorized, optionally multithreaded direct kernel (no FFT, so no accuracy loss next to large values): 3-10x on one thread, up to 21x on 8.</li>
+<li>First version prepared for CRAN.</li>
 <li>Arguments are validated: <code>nb</code> must be a whole number in 1..4096 and <code>tol</code> a single finite number (previously bad values were silently coerced, and a huge <code>nb</code> overflowed in the C code and returned wrong results).</li>
 <li>
 <code><a href="../reference/bqr_qty.html">bqr_qty()</a></code>, <code><a href="../reference/bqr_qty.html">bqr_qy()</a></code> and <code><a href="../reference/bqr_qty.html">bqr_coef()</a></code> check that the <code>qr</code> object’s <code>rank</code> and <code>qraux</code> are consistent before calling C.</li>

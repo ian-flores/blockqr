@@ -42,6 +42,13 @@ gfit <- glm(y ~ ., binomial, d, method = bqr_glm.fit)  # plugs into glm()
 
 q <- bqr(X)                                      # instead of qr(X)
 qr.coef(q, y)
+
+r <- bcor(X)                                     # instead of cor(X)
+r <- bcor(X, use = "pairwise.complete.obs")      # every use = option works
+d <- bdist(X)                                    # instead of dist(X)
+s <- bscale(X)                                   # instead of scale(X)
+a <- bacf(series, lag.max = 1000)                # instead of acf()
+f <- bfilter(series, rep(1 / 101, 101))          # instead of filter()
 ```
 
 ## How much faster
@@ -62,6 +69,48 @@ that base R’s QR itself gets about 2x *slower* with a multithreaded
 BLAS, so against base R’s best setting (one thread)
 [`blm()`](https://ian-flores.github.io/blockqr/reference/blm.md) on all
 cores is 2.4x faster.
+
+### Correlation and covariance
+
+[`cor()`](https://rdrr.io/r/stats/cor.html) and
+[`cov()`](https://rdrr.io/r/stats/cor.html) compute one dot product per
+pair of columns.
+[`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md),
+[`bcov()`](https://ian-flores.github.io/blockqr/reference/bcor.md) and
+[`bvar()`](https://ian-flores.github.io/blockqr/reference/bcor.md)
+centre the data once and get every pair from a single matrix
+multiplication, with the same results, `NA` handling and warnings.
+20,000 rows, 500 columns:
+
+|  | 1 thread | all cores |
+|----|---:|---:|
+| [`cor()`](https://rdrr.io/r/stats/cor.html) / [`cov()`](https://rdrr.io/r/stats/cor.html) vs [`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md) / [`bcov()`](https://ian-flores.github.io/blockqr/reference/bcor.md) | 22x | 34x |
+| `cor(use = "pairwise.complete.obs")` | 5.3x | 14.5x |
+| `cor(method = "spearman")` (ranking dominates) | 2.1x | 2.2x |
+
+### Distances
+
+[`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md)
+returns the same `"dist"` object as
+[`dist()`](https://rdrr.io/r/stats/dist.html). 3,000 rows; “8 threads”
+needs a compiler with OpenMP (standard on Linux and Windows, not in the
+default macOS toolchain):
+
+|                                                     |  1 thread | 8 threads |
+|-----------------------------------------------------|----------:|----------:|
+| euclidean, 100 / 500 columns                        | 17x / 25x | 40x / 72x |
+| manhattan, 100 columns                              |      2.9x |       43x |
+| maximum, 100 columns                                |      7.0x |       24x |
+| canberra / minkowski, 100 columns                   |       ~1x |      7-8x |
+| binary (bit-packed, identical results), 100 columns |      140x |      480x |
+
+### Scaling and time series
+
+|  | 1 thread | 8 threads |
+|----|---:|---:|
+| [`scale()`](https://rdrr.io/r/base/scale.html), 20,000 x 500 (bit-identical) | 8.2x | 8.2x |
+| [`acf()`](https://rdrr.io/r/stats/acf.html), n = 100,000, lag.max = 1,000 | 29x | 29x |
+| [`filter()`](https://rdrr.io/r/stats/filter.html), n = 1,000,000, 101-term moving average | 8.3x | 11.6x |
 
 ## Why not RcppEigen, fastglm or speedglm?
 
@@ -111,6 +160,37 @@ Drop-in replacements for [`lm()`](https://rdrr.io/r/stats/lm.html) and
 
   Least-squares fit with the blocked QR (a
   [`.lm.fit()`](https://rdrr.io/r/stats/lmfit.html) equivalent)
+
+## Covariance and correlation
+
+Drop-in replacements for [`cor()`](https://rdrr.io/r/stats/cor.html),
+[`cov()`](https://rdrr.io/r/stats/cor.html) and
+[`var()`](https://rdrr.io/r/stats/cor.html).
+
+- [`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md)
+  [`bcov()`](https://ian-flores.github.io/blockqr/reference/bcor.md)
+  [`bvar()`](https://ian-flores.github.io/blockqr/reference/bcor.md) :
+  Fast covariance and correlation
+
+## Distances
+
+Drop-in replacement for [`dist()`](https://rdrr.io/r/stats/dist.html).
+
+- [`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md) :
+  Fast distance matrices
+
+## Scaling and time series
+
+Drop-in replacements for [`scale()`](https://rdrr.io/r/base/scale.html),
+[`acf()`](https://rdrr.io/r/stats/acf.html) and
+[`filter()`](https://rdrr.io/r/stats/filter.html).
+
+- [`bscale()`](https://ian-flores.github.io/blockqr/reference/bscale.md)
+  : Fast centring and scaling of matrix columns
+- [`bacf()`](https://ian-flores.github.io/blockqr/reference/bacf.md) :
+  Fast auto- and cross-correlation via the FFT
+- [`bfilter()`](https://ian-flores.github.io/blockqr/reference/bfilter.md)
+  : Fast linear filtering (moving averages and convolutions)
 
 ## QR decomposition
 

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Fast Blocked QR Decomposition with LINPACK dqrdc2 Semantics • blockqr</title>
+<title>Faster Drop-in Replacements for Base R Numerical Routines • blockqr</title>
 <script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/Hanken_Grotesk-0.5.0/font.css" rel="stylesheet">
@@ -13,9 +13,9 @@
 <link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><link href="extra.css" rel="stylesheet">
-<meta property="og:title" content="Fast Blocked QR Decomposition with LINPACK dqrdc2 Semantics">
-<meta name="description" content="A blocked Householder QR (orthogonal-triangular) decomposition built on level-3 BLAS (Basic Linear Algebra Subprograms) matrix-matrix operations. It reproduces the limited column pivoting, rank decisions and storage format of the LINPACK (Linear Algebra Package) routine dqrdc2 that base R uses in qr(), lm.fit() and glm.fit(), so results can be passed unchanged to qr.coef(), qr.qty() and related functions. Also provides blm(), a drop-in for lm() that returns genuine &quot;lm&quot; objects, and bqr_glm.fit(), a fitting method for glm(). The LINPACK routine is described in Dongarra et al. (1979, ISBN:0-89871-172-X); blocking follows Schreiber and Van Loan (1989) &lt;doi:10.1137/0910005&gt;.">
-<meta property="og:description" content="A blocked Householder QR (orthogonal-triangular) decomposition built on level-3 BLAS (Basic Linear Algebra Subprograms) matrix-matrix operations. It reproduces the limited column pivoting, rank decisions and storage format of the LINPACK (Linear Algebra Package) routine dqrdc2 that base R uses in qr(), lm.fit() and glm.fit(), so results can be passed unchanged to qr.coef(), qr.qty() and related functions. Also provides blm(), a drop-in for lm() that returns genuine &quot;lm&quot; objects, and bqr_glm.fit(), a fitting method for glm(). The LINPACK routine is described in Dongarra et al. (1979, ISBN:0-89871-172-X); blocking follows Schreiber and Van Loan (1989) &lt;doi:10.1137/0910005&gt;.">
+<meta property="og:title" content="Faster Drop-in Replacements for Base R Numerical Routines">
+<meta name="description" content="Faster versions of numerical routines in base R that return the same results. A blocked Householder QR (orthogonal-triangular) decomposition built on level-3 BLAS (Basic Linear Algebra Subprograms) matrix-matrix operations reproduces the limited column pivoting, rank decisions and storage format of the LINPACK (Linear Algebra Package) routine dqrdc2 that base R uses in qr(), lm.fit() and glm.fit(), so results can be passed unchanged to qr.coef(), qr.qty() and related functions. blm() is a drop-in for lm() that returns genuine &quot;lm&quot; objects, and bqr_glm.fit() is a fitting method for glm(). bcor(), bcov() and bvar() replace cor(), cov() and var(), forming all cross products with one level-3 BLAS call while keeping base Rs missing-value handling, and bdist() replaces dist() with cache-tiled, optionally multithreaded (OpenMP) kernels. bscale(), bacf() and bfilter() replace scale(), acf() (using fast Fourier transforms) and filter(). The LINPACK' routine is described in Dongarra et al. (1979, ISBN:0-89871-172-X); blocking follows Schreiber and Van Loan (1989) &lt;doi:10.1137/0910005&gt;.">
+<meta property="og:description" content="Faster versions of numerical routines in base R that return the same results. A blocked Householder QR (orthogonal-triangular) decomposition built on level-3 BLAS (Basic Linear Algebra Subprograms) matrix-matrix operations reproduces the limited column pivoting, rank decisions and storage format of the LINPACK (Linear Algebra Package) routine dqrdc2 that base R uses in qr(), lm.fit() and glm.fit(), so results can be passed unchanged to qr.coef(), qr.qty() and related functions. blm() is a drop-in for lm() that returns genuine &quot;lm&quot; objects, and bqr_glm.fit() is a fitting method for glm(). bcor(), bcov() and bvar() replace cor(), cov() and var(), forming all cross products with one level-3 BLAS call while keeping base Rs missing-value handling, and bdist() replaces dist() with cache-tiled, optionally multithreaded (OpenMP) kernels. bscale(), bacf() and bfilter() replace scale(), acf() (using fast Fourier transforms) and filter(). The LINPACK' routine is described in Dongarra et al. (1979, ISBN:0-89871-172-X); blocking follows Schreiber and Van Loan (1989) &lt;doi:10.1137/0910005&gt;.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -88,7 +88,14 @@
 <span><span class="va">gfit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">.</span>, <span class="va">binomial</span>, <span class="va">d</span>, method <span class="op">=</span> <span class="va">bqr_glm.fit</span><span class="op">)</span>  <span class="co"># plugs into glm()</span></span>
 <span></span>
 <span><span class="va">q</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/bqr.html">bqr</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span>                                      <span class="co"># instead of qr(X)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr.coef</a></span><span class="op">(</span><span class="va">q</span>, <span class="va">y</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr.coef</a></span><span class="op">(</span><span class="va">q</span>, <span class="va">y</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">r</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/bcor.html">bcor</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span>                                     <span class="co"># instead of cor(X)</span></span>
+<span><span class="va">r</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/bcor.html">bcor</a></span><span class="op">(</span><span class="va">X</span>, use <span class="op">=</span> <span class="st">"pairwise.complete.obs"</span><span class="op">)</span>      <span class="co"># every use = option works</span></span>
+<span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/bdist.html">bdist</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span>                                    <span class="co"># instead of dist(X)</span></span>
+<span><span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/bscale.html">bscale</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span>                                   <span class="co"># instead of scale(X)</span></span>
+<span><span class="va">a</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/bacf.html">bacf</a></span><span class="op">(</span><span class="va">series</span>, lag.max <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span>                <span class="co"># instead of acf()</span></span>
+<span><span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/bfilter.html">bfilter</a></span><span class="op">(</span><span class="va">series</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span> <span class="op">/</span> <span class="fl">101</span>, <span class="fl">101</span><span class="op">)</span><span class="op">)</span>          <span class="co"># instead of filter()</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="how-much-faster">How much faster<a class="anchor" aria-label="anchor" href="#how-much-faster"></a>
@@ -123,6 +130,108 @@
 </tbody>
 </table>
 <p>See <a href="https://ian-flores.github.io/blockqr/articles/benchmarks.html">Benchmarks</a> for the full grid, including where blocking does <em>not</em> pay off. Note that base R’s QR itself gets about 2x <em>slower</em> with a multithreaded BLAS, so against base R’s best setting (one thread) <code><a href="reference/blm.html">blm()</a></code> on all cores is 2.4x faster.</p>
+<div class="section level3">
+<h3 id="correlation-and-covariance">Correlation and covariance<a class="anchor" aria-label="anchor" href="#correlation-and-covariance"></a>
+</h3>
+<p><code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code> and <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cov()</a></code> compute one dot product per pair of columns. <code><a href="reference/bcor.html">bcor()</a></code>, <code><a href="reference/bcor.html">bcov()</a></code> and <code><a href="reference/bcor.html">bvar()</a></code> centre the data once and get every pair from a single matrix multiplication, with the same results, <code>NA</code> handling and warnings. 20,000 rows, 500 columns:</p>
+<table class="table">
+<thead><tr>
+<th></th>
+<th align="right">1 thread</th>
+<th align="right">all cores</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>
+<code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code> / <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cov()</a></code> vs <code><a href="reference/bcor.html">bcor()</a></code> / <code><a href="reference/bcor.html">bcov()</a></code>
+</td>
+<td align="right">22x</td>
+<td align="right">34x</td>
+</tr>
+<tr>
+<td><code>cor(use = "pairwise.complete.obs")</code></td>
+<td align="right">5.3x</td>
+<td align="right">14.5x</td>
+</tr>
+<tr>
+<td>
+<code>cor(method = "spearman")</code> (ranking dominates)</td>
+<td align="right">2.1x</td>
+<td align="right">2.2x</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="section level3">
+<h3 id="distances">Distances<a class="anchor" aria-label="anchor" href="#distances"></a>
+</h3>
+<p><code><a href="reference/bdist.html">bdist()</a></code> returns the same <code>"dist"</code> object as <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code>. 3,000 rows; “8 threads” needs a compiler with OpenMP (standard on Linux and Windows, not in the default macOS toolchain):</p>
+<table class="table">
+<thead><tr>
+<th></th>
+<th align="right">1 thread</th>
+<th align="right">8 threads</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>euclidean, 100 / 500 columns</td>
+<td align="right">17x / 25x</td>
+<td align="right">40x / 72x</td>
+</tr>
+<tr>
+<td>manhattan, 100 columns</td>
+<td align="right">2.9x</td>
+<td align="right">43x</td>
+</tr>
+<tr>
+<td>maximum, 100 columns</td>
+<td align="right">7.0x</td>
+<td align="right">24x</td>
+</tr>
+<tr>
+<td>canberra / minkowski, 100 columns</td>
+<td align="right">~1x</td>
+<td align="right">7-8x</td>
+</tr>
+<tr>
+<td>binary (bit-packed, identical results), 100 columns</td>
+<td align="right">140x</td>
+<td align="right">480x</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="section level3">
+<h3 id="scaling-and-time-series">Scaling and time series<a class="anchor" aria-label="anchor" href="#scaling-and-time-series"></a>
+</h3>
+<table class="table">
+<thead><tr>
+<th></th>
+<th align="right">1 thread</th>
+<th align="right">8 threads</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>
+<code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code>, 20,000 x 500 (bit-identical)</td>
+<td align="right">8.2x</td>
+<td align="right">8.2x</td>
+</tr>
+<tr>
+<td>
+<code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code>, n = 100,000, lag.max = 1,000</td>
+<td align="right">29x</td>
+<td align="right">29x</td>
+</tr>
+<tr>
+<td>
+<code><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter()</a></code>, n = 1,000,000, 101-term moving average</td>
+<td align="right">8.3x</td>
+<td align="right">11.6x</td>
+</tr>
+</tbody>
+</table>
+</div>
 </div>
 <div class="section level2">
 <h2 id="why-not-rcppeigen-fastglm-or-speedglm">Why not RcppEigen, fastglm or speedglm?<a class="anchor" aria-label="anchor" href="#why-not-rcppeigen-fastglm-or-speedglm"></a>

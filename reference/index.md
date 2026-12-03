@@ -21,6 +21,37 @@ Drop-in replacements for [`lm()`](https://rdrr.io/r/stats/lm.html) and
   Least-squares fit with the blocked QR (a
   [`.lm.fit()`](https://rdrr.io/r/stats/lmfit.html) equivalent)
 
+## Covariance and correlation
+
+Drop-in replacements for [`cor()`](https://rdrr.io/r/stats/cor.html),
+[`cov()`](https://rdrr.io/r/stats/cor.html) and
+[`var()`](https://rdrr.io/r/stats/cor.html).
+
+- [`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md)
+  [`bcov()`](https://ian-flores.github.io/blockqr/reference/bcor.md)
+  [`bvar()`](https://ian-flores.github.io/blockqr/reference/bcor.md) :
+  Fast covariance and correlation
+
+## Distances
+
+Drop-in replacement for [`dist()`](https://rdrr.io/r/stats/dist.html).
+
+- [`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md) :
+  Fast distance matrices
+
+## Scaling and time series
+
+Drop-in replacements for [`scale()`](https://rdrr.io/r/base/scale.html),
+[`acf()`](https://rdrr.io/r/stats/acf.html) and
+[`filter()`](https://rdrr.io/r/stats/filter.html).
+
+- [`bscale()`](https://ian-flores.github.io/blockqr/reference/bscale.md)
+  : Fast centring and scaling of matrix columns
+- [`bacf()`](https://ian-flores.github.io/blockqr/reference/bacf.md) :
+  Fast auto- and cross-correlation via the FFT
+- [`bfilter()`](https://ian-flores.github.io/blockqr/reference/bfilter.md)
+  : Fast linear filtering (moving averages and convolutions)
+
 ## QR decomposition
 
 - [`bqr()`](https://ian-flores.github.io/blockqr/reference/bqr.md) :
