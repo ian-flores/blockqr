@@ -42,7 +42,7 @@ numeric vector or numeric matrix, as for
 \item{...}{further arguments to be passed to \code{plot.acf}.}
 
 \item{path}{\code{"auto"} (default) uses the FFT when
-\code{lag.max >= getOption("blockqr.acf_fft_min_lag", 64)} and
+\code{lag.max >= getOption("blockqr.acf_fft_min_lag", 128)} and
 \code{\link[stats:acf]{stats::acf()}} otherwise; \code{"blocked"} and \code{"base"} force one or the
 other. Defaults to \code{getOption("blockqr.path", "auto")}.}
 }

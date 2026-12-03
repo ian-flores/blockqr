@@ -445,8 +445,13 @@ SEXP C_bqr_lmfit(SEXP sx, SEXP sy, SEXP stol, SEXP snb)
     int k = bqr_core(X, n, p, asReal(stol), nb, REAL(qraux), INTEGER(piv), 0);
     for (R_xlen_t i = 0; i < (R_xlen_t) p * ny; i++) B[i] = 0.0;
     if (k > 0) {
+	/* Every column of y is processed on its own, as dqrsl does in base
+	   R: then a column's results do not depend on the other columns
+	   (BLAS kernels round differently for one column and for several),
+	   and fitting responses together matches fitting them one by one. */
 	/* effects = Q^T y */
-	qy_core(X, n, k, REAL(qraux), E, ny, 1, nb);
+	for (int c = 0; c < ny; c++)
+	    qy_core(X, n, k, REAL(qraux), E + (size_t) c * n, 1, 1, nb);
 	/* coefficients: back-substitution with R[0:k, 0:k] */
 	for (int c = 0; c < ny; c++)
 	    memcpy(B + (size_t) c * p, E + (size_t) c * n, sizeof(double) * k);
@@ -455,8 +460,10 @@ SEXP C_bqr_lmfit(SEXP sx, SEXP sy, SEXP stol, SEXP snb)
 	    for (int j = 0; j < k; j++) if (X[j + (size_t) j * n] == 0.0) ok = 0;
 	    if (ok) {
 		double one = 1.0;
-		F77_CALL(dtrsm)("L", "U", "N", "N", &k, &ny, &one, X, &n,
-				B, &p FCONE FCONE FCONE FCONE);
+		int ione = 1;
+		for (int c = 0; c < ny; c++)
+		    F77_CALL(dtrsm)("L", "U", "N", "N", &k, &ione, &one, X, &n,
+				    B + (size_t) c * p, &p FCONE FCONE FCONE FCONE);
 	    } else {
 		/* An exact zero on the diagonal of R (only possible with
 		   tol <= 0): follow dqrsl, which back-solves from row k
@@ -480,7 +487,8 @@ SEXP C_bqr_lmfit(SEXP sx, SEXP sy, SEXP stol, SEXP snb)
 	    double *rc = Rs + (size_t) c * n, *ec = E + (size_t) c * n;
 	    for (int i = 0; i < n; i++) rc[i] = i < k ? 0.0 : ec[i];
 	}
-	qy_core(X, n, k, REAL(qraux), Rs, ny, 0, nb);
+	for (int c = 0; c < ny; c++)
+	    qy_core(X, n, k, REAL(qraux), Rs + (size_t) c * n, 1, 0, nb);
     }
     int *ip = INTEGER(piv), pivoted = 0;
     for (int i = 0; i < p; i++) if (ip[i] != i + 1) { pivoted = 1; break; }

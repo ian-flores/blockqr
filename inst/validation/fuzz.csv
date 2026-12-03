@@ -1,0 +1,8 @@
+"test","cases","checks","failed","seconds"
+"bcor(), bcov() and bvar() agree with base R on random data",10000,23271,0,29
+"bdist() agrees with base R on random data",10000,10000,0,45.1
+"bscale() agrees with base R bit for bit on random data",10000,10000,0,6.5
+"bacf() agrees with base R on random series",10000,20000,0,23.3
+"bfilter() agrees with base R bit for bit on random series",10000,10000,0,7.3
+"bqr() makes the same pivoting decisions as qr() on random designs",10000,29818,0,43.2
+"blm() matches lm() on random rank-deficient designs",10000,50000,0,155.2

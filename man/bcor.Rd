@@ -42,11 +42,14 @@ bvar(x, y = NULL, na.rm = FALSE, use, path = getOption("blockqr.path", "auto"))
     \code{"pearson"} (default), \code{"kendall"}, or \code{"spearman"}:
     can be abbreviated.}
 
-\item{path}{\code{"auto"} (default) uses the BLAS kernel when the work
-\code{nrow(x) * ncol(x) * ncol(y)} is at least
-\code{getOption("blockqr.cov_work_min", 1e5)} and the \code{stats} function
-otherwise; \code{"blocked"} always uses the BLAS kernel and \code{"base"} always
-the \code{stats} function. Defaults to \code{getOption("blockqr.path", "auto")}.}
+\item{path}{\code{"auto"} (default) uses the fast kernels when base R's work
+is at least \code{getOption("blockqr.cov_work_min", 1e5)}, and the \code{stats}
+function otherwise. The work is \code{nrow(x) * ncol(x) * ncol(y)}, with
+\code{nrow(x)} squared for Kendall (base R compares every pair of
+observations) and multiplied by 100 for pairwise Spearman (base R
+loops over pairs of columns in R). \code{"blocked"} always uses the fast
+kernels and \code{"base"} always the \code{stats} function. Defaults to
+\code{getOption("blockqr.path", "auto")}.}
 
 \item{na.rm}{logical. Should missing values be removed?}
 }
@@ -77,9 +80,24 @@ one-pass formula would lose more than about three digits is recomputed
 with base R's exact two-pass loop.
 
 Spearman correlations rank the data as base R does and then use the fast
-Pearson kernel, except with \code{use = "pairwise.complete.obs"}, where base R
-re-ranks every pair separately; that case and all Kendall correlations
-are passed to the \code{stats} functions unchanged.
+Pearson kernel. With \code{use = "pairwise.complete.obs"}, base R re-ranks the
+rows shared by every pair of columns in an R loop; \code{bcor()} sorts each
+column once and reads off each pair's ranks in a single pass, in C and
+in parallel. (Inputs with no rows or a single column take base R's own
+path, whose \code{diag(diag(r))} step can fail for one column.)
+
+Kendall correlations use Knight's \verb{O(n log n)} algorithm (sorting and
+counting inversions) instead of base R's comparison of every pair of
+observations, which is \code{O(n^2)} per pair of columns. The counts are exact
+integers and the final arithmetic follows base R, so results are
+identical to \code{\link[stats:cor]{stats::cor()}}, including every \verb{use =} option and the
+per-pair warnings of \code{use = "pairwise.complete.obs"}. Pairs of columns
+are spread over threads where the package was built with OpenMP
+(\code{getOption("blockqr.threads")}, or else the number of physical cores);
+results do not depend on the number of threads. One
+difference: with \code{use = "everything"}, no \code{y} and a column containing
+\code{NA}, base R reads an uninitialized value and may warn "the standard
+deviation is zero" at random; \code{bcor()} does not.
 }
 \examples{
 x <- matrix(rnorm(2000), 200, 10)

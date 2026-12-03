@@ -171,3 +171,18 @@ test_that("randomized fuzz: rank and pivot identical to dqrdc2", {
         }
     }
 })
+
+test_that("tall designs (long-vector panel code paths) match base", {
+    # n >= 1e5 so the panel's norms and matrix-vector products take the
+    # OpenMP code path in builds with OpenMP
+    set.seed(31)
+    n <- 120000
+    x <- matrix(rnorm(n * 70), n, 70)
+    x[, 10] <- x[, 3] + x[, 5]                  # exact collinearity
+    x[, 40] <- x[, 2] + 1e-9 * rnorm(n)         # near collinearity
+    x[, 55] <- 0                                # zero column
+    expect_bqr_matches(x, nb = 32L, info = "tall")
+    y <- drop(x[, 1:4] %*% c(1, -1, 2, 0.5)) + rnorm(n)
+    expect_equal(bqr_lm_fit(x, y, path = "blocked")$coefficients,
+                 .lm.fit(x, y)$coefficients, tolerance = 1e-8)
+})

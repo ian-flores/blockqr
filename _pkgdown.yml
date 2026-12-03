@@ -38,6 +38,8 @@ navbar:
       menu:
       - text: Compatibility with base R
         href: articles/compatibility.html
+      - text: Validation
+        href: articles/validation.html
       - text: How it works
         href: articles/internals.html
       - text: Changelog
@@ -87,4 +89,5 @@ articles:
   - articles/why
   - articles/benchmarks
   - articles/compatibility
+  - articles/validation
   - articles/internals
