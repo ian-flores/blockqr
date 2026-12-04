@@ -102,7 +102,7 @@ t_base <- ex_time(cb_base <- boot_coef(.lm.fit, X, y, idx), times = 1)
 t_fast <- ex_time(cb_fast <- boot_coef(bqr_lm_fit, X, y, idx), times = 1)
 c(base = c(t_base), blockqr = c(t_fast), speedup = round(t_base / t_fast, 1))
 #>    base blockqr speedup 
-#>   9.115   6.141   1.500
+#>   9.561   5.647   1.700
 ```
 
 `boot_coef()` puts the coefficients back in column order, using the
@@ -163,9 +163,9 @@ by_size
 #> # A tibble: 3 × 4
 #>   columns  base  fast speedup
 #>     <int> <dbl> <dbl>   <dbl>
-#> 1     113 0.398 0.423     0.9
-#> 2     213 1.09  0.833     1.3
-#> 3     313 2.11  1.34      1.6
+#> 1     113 0.362 0.372     1  
+#> 2     213 1.06  0.717     1.5
+#> 3     313 2.17  1.14      1.9
 ```
 
 ``` r
@@ -191,7 +191,7 @@ measurement):
 round(c(base_minutes = c(t_base) * 1000 / B / 60,
         blockqr_minutes = c(t_fast) * 1000 / B / 60), 1)
 #>    base_minutes blockqr_minutes 
-#>             7.6             5.1
+#>             8.0             4.7
 ```
 
 ## Larger problems (stored results)

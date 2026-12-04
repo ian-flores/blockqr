@@ -188,41 +188,473 @@ fits (100,000 x 200) are roughly even. From 500 columns, or 10,000 rows,
 threads). The default macOS toolchain builds without it, so there those
 functions run on one thread.</li>
 </ul>
-<p>The rest of this page is from the Mac, except where a chart says
-otherwise.</p>
+<p>Each section below has a tab per machine. The charts in the tabs use
+the same scales, so switching tabs compares the machines directly.</p>
 </div>
-<div class="section level2">
-<h2 id="qr-decomposition-and-model-fits">QR decomposition and model fits<a class="anchor" aria-label="anchor" href="#qr-decomposition-and-model-fits"></a>
+<div class="section level2 tabset">
+<h2 class="tabset" id="qr-decomposition">QR decomposition<a class="anchor" aria-label="anchor" href="#qr-decomposition"></a>
 </h2>
-<p><img src="benchmarks_files/figure-html/speedup-plot-1.png" class="r-plt" alt="Two line charts of blockqr's speedup over base R's qr() against the number of columns p, on log scales, one line per row count n. With one thread, speedup rises from about 0.6x at p = 10 to 3-4x at p = 1000. With all cores, n = 100,000 rises from 1.2x to 17x, while n = 1,000 dips below 1x at p = 200 before reaching 4.4x at p = 1000." width="1152"></p>
+<p>Speedup of <code><a href="../reference/bqr.html">bqr()</a></code> over base R’s <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr()</a></code>
+(LINPACK <code>dqrdc2</code>), with the blocked path forced everywhere
+(<code>path = "blocked"</code>, block size 32), to show where the
+<code>path = "auto"</code> cutoff comes from.</p>
 <ul>
 <li>
-<strong>With one thread</strong> the gain comes from blocking alone.
-<code>blockqr</code> is 2-4x faster from about 200 columns up (nb = 32
-throughout), roughly even around 50, and slower (about 0.6x) at 10
-columns.</li>
+<strong>With one thread</strong> the gain comes from blocking alone,
+and the three machines agree: <code>blockqr</code> is faster from 200
+columns (1.5x-2.8x) up to 2.3x-5.9x at 1,000 columns, roughly even
+around 50 columns, and slower at 10 columns (0.3x-0.8x).</li>
 <li>
-<strong>With all cores</strong> and many rows the gain grows to
-8-17x. Part of that is base R getting <em>slower</em>: its
+<strong>With all cores the machines differ.</strong> On the Mac,
+base <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr()</a></code> gets <em>slower</em> with threads: its
 column-at-a-time code makes many tiny BLAS calls, and multithreaded
-OpenBLAS roughly doubles base <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr()</a></code>’s time at n = 100,000.
-Compared with base R’s best setting (one thread), <code>blockqr</code>
-on all cores is 3.4-7.9x faster at n = 100,000 and p &gt;= 200.</li>
+OpenBLAS roughly doubles its time at n = 100,000. So the Mac’s all-cores
+gain at n = 100,000 grows to 8.1x-17x; against base R’s best setting
+there (one thread) it is 3.4x-7.9x. On the Linux servers base
+<code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr()</a></code> speeds up with threads (at 100,000 x 1,000 from 36 s
+to 6.75 s on ARM), so the all-cores gain at n = 100,000 is smaller
+(1.6x-4.5x on ARM, 1.2x-4.2x on x86, from 200 columns). Their largest
+gains are at 10,000 rows and 1,000 columns (21x on ARM, 10.0x on
+x86).</li>
 <li>
-<strong>Small problems lose</strong>, especially with threads (n =
-1,000, p = 200). That is why <code>path = "auto"</code> sends a problem
-to base R unless <code>p &gt;= 64</code> and
+<strong>Small problems lose</strong>, especially with threads: n =
+1,000 with 200 columns on the Mac, and 100,000 rows with 10-50 columns
+on the Linux servers. That is why <code>path = "auto"</code> sends a
+problem to base R unless <code>p &gt;= 64</code> and
 <code>n * p^2 &gt;= 2e8</code>. Every case in this grid that the rule
-sends to <code>blockqr</code> is faster with both thread settings, for
-both the QR and the least-squares kernel that <code><a href="../reference/blm.html">blm()</a></code> and
-<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> use. The chart forces the blocked path everywhere, to
-show where the cutoff comes from.</li>
+sends to <code>blockqr</code> is faster, on all three machines and with
+both thread settings, for both the QR and the least-squares kernel that
+<code><a href="../reference/blm.html">blm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> use, except least squares at
+100,000 x 200 on x86 (Xeon) with all cores (0.88x).</li>
 </ul>
-<p>Whole model fits, n = 100,000 rows and p = 200 columns:</p>
-<p><img src="benchmarks_files/figure-html/models-plot-1.png" class="r-plt" alt="Horizontal bar chart of the time for whole model fits, 100,000 rows by 200 columns, base R against blockqr. lm() takes 1.40 s and blm() 0.78 s on one thread (1.8x); with all cores lm() slows to 2.90 s while blm() takes 0.58 s (5.0x). glm() logistic takes 5.55 s and bqr_glm.fit 3.19 s on one thread (1.7x), and 10.70 s against 2.29 s with all cores (4.7x)." width="1152"></p>
-<p>The whole-model gain is smaller than the QR gain, because building
-the model frame and model matrix (and the IRLS bookkeeping in
-<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>) is not sped up.</p>
+<ul class="nav nav-tabs" id="qr-decomposition" role="tablist">
+<li role="presentation" class="nav-item"><button data-bs-toggle="tab" data-bs-target="#mac" id="mac-tab" type="button" role="tab" aria-controls="mac" aria-selected="true" class="active nav-link">Mac</button></li>
+<li role="presentation" class="nav-item"><button data-bs-toggle="tab" data-bs-target="#arm-axion" id="arm-axion-tab" type="button" role="tab" aria-controls="arm-axion" aria-selected="false" class="nav-link">ARM (Axion)</button></li>
+<li role="presentation" class="nav-item"><button data-bs-toggle="tab" data-bs-target="#x86-xeon" id="x86-xeon-tab" type="button" role="tab" aria-controls="x86-xeon" aria-selected="false" class="nav-link">x86 (Xeon)</button></li>
+</ul>
+<div class="tab-content">
+<div class="active  tab-pane" id="mac" role="tabpanel" aria-labelledby="mac-tab">
+
+<p><img src="benchmarks_files/figure-html/qr-tabs-1.png" class="r-plt" alt="Two line charts, Mac, of blockqr's speedup over base R's qr() against the number of columns p (10 to 1,000), log scales, one line per row count n. With one thread, speedup goes from 0.6x-0.7x at p = 10 to 3.2x-4.1x at p = 1,000. With all cores, n = 100,000 goes from 1.2x at p = 10 to 17x at p = 1,000; the largest all-cores speedup is 17x, at n = 100,000 and p = 1,000." width="1152"></p>
+<details><summary>
+Table
+</summary><table class="table">
+<colgroup>
+<col width="22%">
+<col width="24%">
+<col width="12%">
+<col width="25%">
+<col width="14%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">size</th>
+<th align="right">base R, 1 thread</th>
+<th align="right">1 thread</th>
+<th align="right">base R, all cores</th>
+<th align="right">all cores</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">1,000 x 10</td>
+<td align="right">0 ms</td>
+<td align="right">0.6x</td>
+<td align="right">0 ms</td>
+<td align="right">0.6x</td>
+</tr>
+<tr class="even">
+<td align="left">1,000 x 50</td>
+<td align="right">1 ms</td>
+<td align="right">0.9x</td>
+<td align="right">1 ms</td>
+<td align="right">0.8x</td>
+</tr>
+<tr class="odd">
+<td align="left">1,000 x 200</td>
+<td align="right">9 ms</td>
+<td align="right">1.8x</td>
+<td align="right">8 ms</td>
+<td align="right">0.6x</td>
+</tr>
+<tr class="even">
+<td align="left">1,000 x 500</td>
+<td align="right">48 ms</td>
+<td align="right">2.7x</td>
+<td align="right">46 ms</td>
+<td align="right">1.7x</td>
+</tr>
+<tr class="odd">
+<td align="left">1,000 x 1,000</td>
+<td align="right">0.16 s</td>
+<td align="right">3.2x</td>
+<td align="right">0.15 s</td>
+<td align="right">4.4x</td>
+</tr>
+<tr class="even">
+<td align="left">10,000 x 10</td>
+<td align="right">1 ms</td>
+<td align="right">0.7x</td>
+<td align="right">1 ms</td>
+<td align="right">0.6x</td>
+</tr>
+<tr class="odd">
+<td align="left">10,000 x 50</td>
+<td align="right">8 ms</td>
+<td align="right">1.0x</td>
+<td align="right">8 ms</td>
+<td align="right">1.0x</td>
+</tr>
+<tr class="even">
+<td align="left">10,000 x 200</td>
+<td align="right">0.11 s</td>
+<td align="right">2.2x</td>
+<td align="right">0.11 s</td>
+<td align="right">1.7x</td>
+</tr>
+<tr class="odd">
+<td align="left">10,000 x 500</td>
+<td align="right">0.73 s</td>
+<td align="right">3.5x</td>
+<td align="right">0.73 s</td>
+<td align="right">2.4x</td>
+</tr>
+<tr class="even">
+<td align="left">10,000 x 1,000</td>
+<td align="right">3.00 s</td>
+<td align="right">4.1x</td>
+<td align="right">2.85 s</td>
+<td align="right">3.3x</td>
+</tr>
+<tr class="odd">
+<td align="left">100,000 x 10</td>
+<td align="right">6 ms</td>
+<td align="right">0.6x</td>
+<td align="right">11 ms</td>
+<td align="right">1.2x</td>
+</tr>
+<tr class="even">
+<td align="left">100,000 x 50</td>
+<td align="right">89 ms</td>
+<td align="right">1.1x</td>
+<td align="right">0.18 s</td>
+<td align="right">2.7x</td>
+</tr>
+<tr class="odd">
+<td align="left">100,000 x 200</td>
+<td align="right">1.10 s</td>
+<td align="right">2.1x</td>
+<td align="right">2.64 s</td>
+<td align="right">8.1x</td>
+</tr>
+<tr class="even">
+<td align="left">100,000 x 500</td>
+<td align="right">7.05 s</td>
+<td align="right">3.5x</td>
+<td align="right">15 s</td>
+<td align="right">14x</td>
+</tr>
+<tr class="odd">
+<td align="left">100,000 x 1,000</td>
+<td align="right">30 s</td>
+<td align="right">3.2x</td>
+<td align="right">64 s</td>
+<td align="right">17x</td>
+</tr>
+</tbody>
+</table></details>
+</div>
+<div class="tab-pane" id="arm-axion" role="tabpanel" aria-labelledby="arm-axion-tab">
+
+<p><img src="benchmarks_files/figure-html/qr-tabs-2.png" class="r-plt" alt="Two line charts, ARM (Axion), of blockqr's speedup over base R's qr() against the number of columns p (10 to 1,000), log scales, one line per row count n. With one thread, speedup goes from 0.4x-0.7x at p = 10 to 2.3x-4.3x at p = 1,000. With all cores, n = 100,000 goes from 0.6x at p = 10 to 4.5x at p = 1,000; the largest all-cores speedup is 21x, at n = 10,000 and p = 1,000." width="1152"></p>
+<details><summary>
+Table
+</summary><table class="table">
+<colgroup>
+<col width="22%">
+<col width="24%">
+<col width="12%">
+<col width="25%">
+<col width="14%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">size</th>
+<th align="right">base R, 1 thread</th>
+<th align="right">1 thread</th>
+<th align="right">base R, all cores</th>
+<th align="right">all cores</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">1,000 x 10</td>
+<td align="right">0 ms</td>
+<td align="right">0.4x</td>
+<td align="right">0 ms</td>
+<td align="right">0.4x</td>
+</tr>
+<tr class="even">
+<td align="left">1,000 x 50</td>
+<td align="right">1 ms</td>
+<td align="right">0.7x</td>
+<td align="right">1 ms</td>
+<td align="right">0.8x</td>
+</tr>
+<tr class="odd">
+<td align="left">1,000 x 200</td>
+<td align="right">8 ms</td>
+<td align="right">1.5x</td>
+<td align="right">8 ms</td>
+<td align="right">2.2x</td>
+</tr>
+<tr class="even">
+<td align="left">1,000 x 500</td>
+<td align="right">43 ms</td>
+<td align="right">2.1x</td>
+<td align="right">42 ms</td>
+<td align="right">4.6x</td>
+</tr>
+<tr class="odd">
+<td align="left">1,000 x 1,000</td>
+<td align="right">0.14 s</td>
+<td align="right">2.3x</td>
+<td align="right">0.15 s</td>
+<td align="right">7.0x</td>
+</tr>
+<tr class="even">
+<td align="left">10,000 x 10</td>
+<td align="right">0 ms</td>
+<td align="right">0.6x</td>
+<td align="right">0 ms</td>
+<td align="right">0.6x</td>
+</tr>
+<tr class="odd">
+<td align="left">10,000 x 50</td>
+<td align="right">7 ms</td>
+<td align="right">0.8x</td>
+<td align="right">8 ms</td>
+<td align="right">1.5x</td>
+</tr>
+<tr class="even">
+<td align="left">10,000 x 200</td>
+<td align="right">0.11 s</td>
+<td align="right">1.9x</td>
+<td align="right">0.10 s</td>
+<td align="right">3.9x</td>
+</tr>
+<tr class="odd">
+<td align="left">10,000 x 500</td>
+<td align="right">0.63 s</td>
+<td align="right">2.7x</td>
+<td align="right">0.66 s</td>
+<td align="right">9.2x</td>
+</tr>
+<tr class="even">
+<td align="left">10,000 x 1,000</td>
+<td align="right">3.00 s</td>
+<td align="right">3.8x</td>
+<td align="right">3.39 s</td>
+<td align="right">21x</td>
+</tr>
+<tr class="odd">
+<td align="left">100,000 x 10</td>
+<td align="right">6 ms</td>
+<td align="right">0.7x</td>
+<td align="right">4 ms</td>
+<td align="right">0.6x</td>
+</tr>
+<tr class="even">
+<td align="left">100,000 x 50</td>
+<td align="right">90 ms</td>
+<td align="right">1.0x</td>
+<td align="right">37 ms</td>
+<td align="right">0.7x</td>
+</tr>
+<tr class="odd">
+<td align="left">100,000 x 200</td>
+<td align="right">1.40 s</td>
+<td align="right">2.4x</td>
+<td align="right">0.35 s</td>
+<td align="right">1.6x</td>
+</tr>
+<tr class="even">
+<td align="left">100,000 x 500</td>
+<td align="right">9.03 s</td>
+<td align="right">3.7x</td>
+<td align="right">1.94 s</td>
+<td align="right">3.1x</td>
+</tr>
+<tr class="odd">
+<td align="left">100,000 x 1,000</td>
+<td align="right">36 s</td>
+<td align="right">4.3x</td>
+<td align="right">6.75 s</td>
+<td align="right">4.5x</td>
+</tr>
+</tbody>
+</table></details>
+</div>
+<div class="tab-pane" id="x86-xeon" role="tabpanel" aria-labelledby="x86-xeon-tab">
+
+<p><img src="benchmarks_files/figure-html/qr-tabs-3.png" class="r-plt" alt="Two line charts, x86 (Xeon), of blockqr's speedup over base R's qr() against the number of columns p (10 to 1,000), log scales, one line per row count n. With one thread, speedup goes from 0.3x-0.8x at p = 10 to 3.2x-5.9x at p = 1,000. With all cores, n = 100,000 goes from 0.8x at p = 10 to 4.2x at p = 1,000; the largest all-cores speedup is 10.0x, at n = 10,000 and p = 1,000." width="1152"></p>
+<details><summary>
+Table
+</summary><table class="table">
+<colgroup>
+<col width="22%">
+<col width="24%">
+<col width="12%">
+<col width="25%">
+<col width="14%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">size</th>
+<th align="right">base R, 1 thread</th>
+<th align="right">1 thread</th>
+<th align="right">base R, all cores</th>
+<th align="right">all cores</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">1,000 x 10</td>
+<td align="right">0 ms</td>
+<td align="right">0.3x</td>
+<td align="right">0 ms</td>
+<td align="right">0.4x</td>
+</tr>
+<tr class="even">
+<td align="left">1,000 x 50</td>
+<td align="right">0 ms</td>
+<td align="right">0.7x</td>
+<td align="right">1 ms</td>
+<td align="right">0.6x</td>
+</tr>
+<tr class="odd">
+<td align="left">1,000 x 200</td>
+<td align="right">6 ms</td>
+<td align="right">1.5x</td>
+<td align="right">6 ms</td>
+<td align="right">1.1x</td>
+</tr>
+<tr class="even">
+<td align="left">1,000 x 500</td>
+<td align="right">39 ms</td>
+<td align="right">2.7x</td>
+<td align="right">35 ms</td>
+<td align="right">2.9x</td>
+</tr>
+<tr class="odd">
+<td align="left">1,000 x 1,000</td>
+<td align="right">0.13 s</td>
+<td align="right">3.2x</td>
+<td align="right">0.12 s</td>
+<td align="right">3.9x</td>
+</tr>
+<tr class="even">
+<td align="left">10,000 x 10</td>
+<td align="right">0 ms</td>
+<td align="right">0.5x</td>
+<td align="right">0 ms</td>
+<td align="right">0.5x</td>
+</tr>
+<tr class="odd">
+<td align="left">10,000 x 50</td>
+<td align="right">8 ms</td>
+<td align="right">1.1x</td>
+<td align="right">7 ms</td>
+<td align="right">1.1x</td>
+</tr>
+<tr class="even">
+<td align="left">10,000 x 200</td>
+<td align="right">0.11 s</td>
+<td align="right">2.8x</td>
+<td align="right">0.11 s</td>
+<td align="right">3.2x</td>
+</tr>
+<tr class="odd">
+<td align="left">10,000 x 500</td>
+<td align="right">0.67 s</td>
+<td align="right">3.7x</td>
+<td align="right">0.67 s</td>
+<td align="right">5.5x</td>
+</tr>
+<tr class="even">
+<td align="left">10,000 x 1,000</td>
+<td align="right">2.55 s</td>
+<td align="right">4.9x</td>
+<td align="right">2.53 s</td>
+<td align="right">10.0x</td>
+</tr>
+<tr class="odd">
+<td align="left">100,000 x 10</td>
+<td align="right">8 ms</td>
+<td align="right">0.8x</td>
+<td align="right">8 ms</td>
+<td align="right">0.8x</td>
+</tr>
+<tr class="even">
+<td align="left">100,000 x 50</td>
+<td align="right">0.13 s</td>
+<td align="right">1.0x</td>
+<td align="right">81 ms</td>
+<td align="right">0.8x</td>
+</tr>
+<tr class="odd">
+<td align="left">100,000 x 200</td>
+<td align="right">1.35 s</td>
+<td align="right">2.0x</td>
+<td align="right">0.48 s</td>
+<td align="right">1.2x</td>
+</tr>
+<tr class="even">
+<td align="left">100,000 x 500</td>
+<td align="right">9.44 s</td>
+<td align="right">4.0x</td>
+<td align="right">2.53 s</td>
+<td align="right">2.4x</td>
+</tr>
+<tr class="odd">
+<td align="left">100,000 x 1,000</td>
+<td align="right">42 s</td>
+<td align="right">5.9x</td>
+<td align="right">10 s</td>
+<td align="right">4.2x</td>
+</tr>
+</tbody>
+</table></details>
+</div>
+</div>
+</div>
+<div class="section level2 tabset">
+<h2 class="tabset" id="model-fits">Model fits<a class="anchor" aria-label="anchor" href="#model-fits"></a>
+</h2>
+<p>Whole model fits, n = 100,000 rows and p = 200 columns:
+<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> against <code><a href="../reference/blm.html">blm()</a></code>, and logistic
+<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> against <code>bqr_glm.fit</code>. The gain is smaller
+than the QR gain, because building the model frame and model matrix (and
+the IRLS bookkeeping in <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>) is not sped up.</p>
+<ul>
+<li>
+<strong>With one thread</strong>, <code><a href="../reference/blm.html">blm()</a></code> is 1.7x-1.8x
+faster than <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code>bqr_glm.fit</code> 1.5x-1.9x
+faster than <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> on all three machines.</li>
+<li>
+<strong>With all cores on the Mac</strong>, base R gets slower
+(<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> goes from 1.4 s to 2.9 s), so <code>blockqr</code> is
+5.0x (<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>) and 4.7x (<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>) faster.</li>
+<li>
+<strong>With all cores on the Linux servers</strong>, base R speeds
+up, and these tall, moderately wide fits are roughly even:
+<code><a href="../reference/blm.html">blm()</a></code> is 1.15x-1.25x and <code>bqr_glm.fit</code>
+0.95x-0.97x. With more columns, or fewer rows, <code>blockqr</code>
+pulls ahead again (see the QR section above).</li>
+</ul>
+<ul class="nav nav-tabs" id="model-fits" role="tablist">
+<li role="presentation" class="nav-item"><button data-bs-toggle="tab" data-bs-target="#mac-1" id="mac-1-tab" type="button" role="tab" aria-controls="mac-1" aria-selected="true" class="active nav-link">Mac</button></li>
+<li role="presentation" class="nav-item"><button data-bs-toggle="tab" data-bs-target="#arm-axion-1" id="arm-axion-1-tab" type="button" role="tab" aria-controls="arm-axion-1" aria-selected="false" class="nav-link">ARM (Axion)</button></li>
+<li role="presentation" class="nav-item"><button data-bs-toggle="tab" data-bs-target="#x86-xeon-1" id="x86-xeon-1-tab" type="button" role="tab" aria-controls="x86-xeon-1" aria-selected="false" class="nav-link">x86 (Xeon)</button></li>
+</ul>
+<div class="tab-content">
+<div class="active  tab-pane" id="mac-1" role="tabpanel" aria-labelledby="mac-1-tab">
+
+<p><img src="benchmarks_files/figure-html/models-tabs-1.png" class="r-plt" alt="Horizontal bar chart, Mac, of the time for whole model fits, 100,000 rows by 200 columns, base R against blockqr. lm() takes 1.40 s and blm() 0.78 s on one thread (1.81x); with all cores 2.90 s against 0.58 s (5.01x). glm() logistic takes 5.55 s and bqr_glm.fit 3.19 s on one thread (1.74x), and 10.70 s against 2.29 s with all cores (4.67x)." width="1152"></p>
 <details><summary>
 Table
 </summary><table class="table">
@@ -249,40 +681,246 @@ Table
 <td align="left">1 thread</td>
 <td align="right">1.40 s</td>
 <td align="right">0.78 s</td>
-<td align="right">1.8x</td>
+<td align="right">1.81x</td>
 <td align="right">5.55 s</td>
 <td align="right">3.19 s</td>
-<td align="right">1.7x</td>
+<td align="right">1.74x</td>
 </tr>
 <tr class="even">
 <td align="left">all cores</td>
 <td align="right">2.90 s</td>
 <td align="right">0.58 s</td>
-<td align="right">5.0x</td>
+<td align="right">5.01x</td>
 <td align="right">10.70 s</td>
 <td align="right">2.29 s</td>
-<td align="right">4.7x</td>
+<td align="right">4.67x</td>
 </tr>
 </tbody>
 </table></details>
 </div>
-<div class="section level2">
-<h2 id="correlation-and-covariance">Correlation and covariance<a class="anchor" aria-label="anchor" href="#correlation-and-covariance"></a>
+<div class="tab-pane" id="arm-axion-1" role="tabpanel" aria-labelledby="arm-axion-1-tab">
+
+<p><img src="benchmarks_files/figure-html/models-tabs-2.png" class="r-plt" alt="Horizontal bar chart, ARM (Axion), of the time for whole model fits, 100,000 rows by 200 columns, base R against blockqr. lm() takes 1.60 s and blm() 0.96 s on one thread (1.66x); with all cores 0.54 s against 0.43 s (1.25x). glm() logistic takes 7.01 s and bqr_glm.fit 3.62 s on one thread (1.94x), and 1.99 s against 2.05 s with all cores (0.97x)." width="1152"></p>
+<details><summary>
+Table
+</summary><table class="table">
+<colgroup>
+<col width="14%">
+<col width="10%">
+<col width="10%">
+<col width="11%">
+<col width="22%">
+<col width="17%">
+<col width="13%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">threads</th>
+<th align="right">lm()</th>
+<th align="right">blm()</th>
+<th align="right">speedup</th>
+<th align="right">glm() logistic</th>
+<th align="right">bqr_glm.fit</th>
+<th align="right">speedup</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">1 thread</td>
+<td align="right">1.60 s</td>
+<td align="right">0.96 s</td>
+<td align="right">1.66x</td>
+<td align="right">7.01 s</td>
+<td align="right">3.62 s</td>
+<td align="right">1.94x</td>
+</tr>
+<tr class="even">
+<td align="left">all cores</td>
+<td align="right">0.54 s</td>
+<td align="right">0.43 s</td>
+<td align="right">1.25x</td>
+<td align="right">1.99 s</td>
+<td align="right">2.05 s</td>
+<td align="right">0.97x</td>
+</tr>
+</tbody>
+</table></details>
+</div>
+<div class="tab-pane" id="x86-xeon-1" role="tabpanel" aria-labelledby="x86-xeon-1-tab">
+
+<p><img src="benchmarks_files/figure-html/models-tabs-3.png" class="r-plt" alt="Horizontal bar chart, x86 (Xeon), of the time for whole model fits, 100,000 rows by 200 columns, base R against blockqr. lm() takes 1.62 s and blm() 0.94 s on one thread (1.73x); with all cores 0.75 s against 0.65 s (1.15x). glm() logistic takes 6.32 s and bqr_glm.fit 4.08 s on one thread (1.55x), and 2.88 s against 3.02 s with all cores (0.95x)." width="1152"></p>
+<details><summary>
+Table
+</summary><table class="table">
+<colgroup>
+<col width="14%">
+<col width="10%">
+<col width="10%">
+<col width="11%">
+<col width="22%">
+<col width="17%">
+<col width="13%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">threads</th>
+<th align="right">lm()</th>
+<th align="right">blm()</th>
+<th align="right">speedup</th>
+<th align="right">glm() logistic</th>
+<th align="right">bqr_glm.fit</th>
+<th align="right">speedup</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">1 thread</td>
+<td align="right">1.62 s</td>
+<td align="right">0.94 s</td>
+<td align="right">1.73x</td>
+<td align="right">6.32 s</td>
+<td align="right">4.08 s</td>
+<td align="right">1.55x</td>
+</tr>
+<tr class="even">
+<td align="left">all cores</td>
+<td align="right">0.75 s</td>
+<td align="right">0.65 s</td>
+<td align="right">1.15x</td>
+<td align="right">2.88 s</td>
+<td align="right">3.02 s</td>
+<td align="right">0.95x</td>
+</tr>
+</tbody>
+</table></details>
+</div>
+</div>
+</div>
+<div class="section level2 tabset">
+<h2 class="tabset" id="correlation-and-covariance">Correlation and covariance<a class="anchor" aria-label="anchor" href="#correlation-and-covariance"></a>
 </h2>
 <p><code><a href="../reference/bcor.html">bcor()</a></code> / <code><a href="../reference/bcor.html">bcov()</a></code> against <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code>
 / <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cov()</a></code>, with the fast kernel forced
 (<code>path = "blocked"</code>). Largest absolute difference from base R
-in any cell: 1e-14.</p>
-<p><img src="benchmarks_files/figure-html/cor-plot-1.png" class="r-plt" alt="Two line charts of bcor()'s speedup over cor() against the number of columns p, on log scales, one line per row count n. Speedup rises from about 1.1-1.3x at 5 columns to about 4x at 25, 10x at 100 and 18-21x at 500 columns with one thread, reaching 25-30x at 500 columns with all cores." width="1152"></p>
-<p>Speedup grows with the number of columns, because base R’s cost per
-pair of columns is a full pass over the data while the BLAS product
-reuses each column from cache. (The n = 100,000 line stops at 100
-columns; larger sizes were not run.) Other cases:</p>
-<p><img src="benchmarks_files/figure-html/cor-other-plot-1.png" class="r-plt" alt="Dot plot of the speedup of bcor() and bcov() over base R for other cases, one thread (hollow) and all cores (filled), log scale. cov(), cor(x, y) and complete.obs are 16x-19x on one thread; pairwise-complete Pearson is about 5.0x; Spearman without missing values 2.9x (ranking is not sped up), pairwise Spearman 14x; Kendall is 30x to 183x because it uses an n log n algorithm." width="1152"></p>
-<p><code>cor(x, y)</code> has 200 columns in <code>y</code>. Kendall and
-pairwise Spearman were run on one thread only. Pairwise-complete data
-have 2% of values missing at random. Spearman is limited by ranking the
-data, which is not sped up.</p>
+in any cell, on any machine: 1e-14.</p>
+<ul>
+<li>
+<strong>Speedup grows with the number of columns</strong>, because
+base R’s cost per pair of columns is a full pass over the data while the
+BLAS product reuses each column from cache. With 500 columns and one
+thread it is 16x-19x on the Mac and 12x-17x on x86; with all cores
+25x-30x and 14x-23x. With 5 columns those two are slightly slower than
+base R.</li>
+<li>
+<strong>On ARM base R is much slower</strong> (see “At a glance”:
+its <code>long double</code> sums run in software). <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code>
+of 10,000 x 500 takes base R 70 s there, against 1.64 s on the Mac and
+1.22 s on x86, so <code><a href="../reference/bcor.html">bcor()</a></code> is 2.7x-2.8x faster even at 5
+columns and 148x-186x at 500.</li>
+<li>The n = 100,000 line stops at 100 columns on every machine; larger
+sizes were not run here (see “Larger problems” below).</li>
+<li>In the second chart, <code>cor(x, y)</code> has 200 columns in
+<code>y</code>, and pairwise-complete data have 2% of values missing at
+random. Spearman is limited by ranking the data, which is not sped up.
+Kendall and pairwise Spearman were run on one thread, and on the Mac
+only.</li>
+</ul>
+<ul class="nav nav-tabs" id="correlation-and-covariance" role="tablist">
+<li role="presentation" class="nav-item"><button data-bs-toggle="tab" data-bs-target="#mac-2" id="mac-2-tab" type="button" role="tab" aria-controls="mac-2" aria-selected="true" class="active nav-link">Mac</button></li>
+<li role="presentation" class="nav-item"><button data-bs-toggle="tab" data-bs-target="#arm-axion-2" id="arm-axion-2-tab" type="button" role="tab" aria-controls="arm-axion-2" aria-selected="false" class="nav-link">ARM (Axion)</button></li>
+<li role="presentation" class="nav-item"><button data-bs-toggle="tab" data-bs-target="#x86-xeon-2" id="x86-xeon-2-tab" type="button" role="tab" aria-controls="x86-xeon-2" aria-selected="false" class="nav-link">x86 (Xeon)</button></li>
+</ul>
+<div class="tab-content">
+<div class="active  tab-pane" id="mac-2" role="tabpanel" aria-labelledby="mac-2-tab">
+
+<p><img src="benchmarks_files/figure-html/cor-tabs-1.png" class="r-plt" alt="Two line charts, Mac, of bcor()'s speedup over cor() against the number of columns p (5 to 500), log scales, one line per row count n. With one thread, speedup goes from 0.8x-0.9x at 5 columns to 5.5x-7.8x at 100 and 16x-19x at 500 columns; with all cores it reaches 25x-30x at 500 columns." width="1152"></p>
+<p>Other cases:</p>
+<p><img src="benchmarks_files/figure-html/cor-tabs-2.png" class="r-plt" alt="Dot plot, Mac, of the speedup of bcor() and bcov() over base R for other cases, one thread (hollow) and all cores (filled), log scale. cov(), cor(x, y) and complete.obs are 16x-19x on one thread; pairwise-complete Pearson 5.0x-5.3x on one thread and 12x-15x with all cores; Spearman without missing values 2.9x. Kendall is 30x-183x because it uses an n log n algorithm." width="1152"></p>
+<details><summary>
+Table
+</summary><table class="table">
+<colgroup>
+<col width="45%">
+<col width="18%">
+<col width="9%">
+<col width="12%">
+<col width="14%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">case</th>
+<th align="left">size</th>
+<th align="right">base R</th>
+<th align="right">1 thread</th>
+<th align="right">all cores</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">cov, everything</td>
+<td align="left">20,000 x 500</td>
+<td align="right">3.37 s</td>
+<td align="right">19x</td>
+<td align="right">35x</td>
+</tr>
+<tr class="even">
+<td align="left">cor(x, y), everything</td>
+<td align="left">20,000 x 500</td>
+<td align="right">2.67 s</td>
+<td align="right">16x</td>
+<td align="right">31x</td>
+</tr>
+<tr class="odd">
+<td align="left">cor, complete.obs</td>
+<td align="left">20,000 x 500</td>
+<td align="right">3.14 s</td>
+<td align="right">19x</td>
+<td align="right">33x</td>
+</tr>
+<tr class="even">
+<td align="left">cor, pairwise.complete.obs</td>
+<td align="left">5,000 x 300</td>
+<td align="right">0.53 s</td>
+<td align="right">5.0x</td>
+<td align="right">12x</td>
+</tr>
+<tr class="odd">
+<td align="left">cor, pairwise.complete.obs</td>
+<td align="left">20,000 x 500</td>
+<td align="right">6.28 s</td>
+<td align="right">5.3x</td>
+<td align="right">15x</td>
+</tr>
+<tr class="even">
+<td align="left">spearman, everything</td>
+<td align="left">20,000 x 200</td>
+<td align="right">0.97 s</td>
+<td align="right">2.9x</td>
+<td align="right">2.2x</td>
+</tr>
+<tr class="odd">
+<td align="left">spearman, pairwise.complete.obs</td>
+<td align="left">5,000 x 100</td>
+<td align="right">4.66 s</td>
+<td align="right">14x</td>
+<td align="right"></td>
+</tr>
+<tr class="even">
+<td align="left">kendall, everything</td>
+<td align="left">1,000 x 20</td>
+<td align="right">0.63 s</td>
+<td align="right">30x</td>
+<td align="right"></td>
+</tr>
+<tr class="odd">
+<td align="left">kendall, everything</td>
+<td align="left">10,000 x 10</td>
+<td align="right">17 s</td>
+<td align="right">183x</td>
+<td align="right"></td>
+</tr>
+</tbody>
+</table></details>
+</div>
+<div class="tab-pane" id="arm-axion-2" role="tabpanel" aria-labelledby="arm-axion-2-tab">
+
+<p><img src="benchmarks_files/figure-html/cor-tabs-3.png" class="r-plt" alt="Two line charts, ARM (Axion), of bcor()'s speedup over cor() against the number of columns p (5 to 500), log scales, one line per row count n. With one thread, speedup goes from 2.7x-2.8x at 5 columns to 36x-38x at 100 and 148x-157x at 500 columns; with all cores it reaches 171x-186x at 500 columns." width="1152"></p>
+<p>Other cases:</p>
+<p><img src="benchmarks_files/figure-html/cor-tabs-4.png" class="r-plt" alt="Dot plot, ARM (Axion), of the speedup of bcor() and bcov() over base R for other cases, one thread (hollow) and all cores (filled), log scale. cov(), cor(x, y) and complete.obs are 98x-156x on one thread; pairwise-complete Pearson 180x-193x on one thread and 672x-997x with all cores; Spearman without missing values 33x. 3 cases (Kendall and pairwise Spearman) were not run on this machine." width="1152"></p>
 <details><summary>
 Table
 </summary><table class="table">
@@ -304,85 +942,199 @@ Table
 <tr class="odd">
 <td align="left">cov, everything</td>
 <td align="left">20,000 x 500</td>
-<td align="right">3.37 s</td>
-<td align="right">19.3x</td>
-<td align="right">34.5x</td>
+<td align="right">138 s</td>
+<td align="right">156x</td>
+<td align="right">188x</td>
 </tr>
 <tr class="even">
 <td align="left">cor(x, y), everything</td>
 <td align="left">20,000 x 500</td>
-<td align="right">2.67 s</td>
-<td align="right">15.5x</td>
-<td align="right">31.2x</td>
+<td align="right">111 s</td>
+<td align="right">98x</td>
+<td align="right">109x</td>
 </tr>
 <tr class="odd">
 <td align="left">cor, complete.obs</td>
 <td align="left">20,000 x 500</td>
-<td align="right">3.14 s</td>
-<td align="right">18.9x</td>
-<td align="right">32.6x</td>
+<td align="right">132 s</td>
+<td align="right">156x</td>
+<td align="right">186x</td>
 </tr>
 <tr class="even">
 <td align="left">cor, pairwise.complete.obs</td>
 <td align="left">5,000 x 300</td>
-<td align="right">0.53 s</td>
-<td align="right">5.0x</td>
-<td align="right">12.5x</td>
+<td align="right">30 s</td>
+<td align="right">180x</td>
+<td align="right">672x</td>
 </tr>
 <tr class="odd">
 <td align="left">cor, pairwise.complete.obs</td>
 <td align="left">20,000 x 500</td>
-<td align="right">6.28 s</td>
-<td align="right">5.3x</td>
-<td align="right">14.5x</td>
+<td align="right">330 s</td>
+<td align="right">193x</td>
+<td align="right">997x</td>
 </tr>
 <tr class="even">
 <td align="left">spearman, everything</td>
 <td align="left">20,000 x 200</td>
-<td align="right">0.97 s</td>
-<td align="right">2.9x</td>
-<td align="right">2.2x</td>
+<td align="right">22 s</td>
+<td align="right">33x</td>
+<td align="right">34x</td>
 </tr>
 <tr class="odd">
 <td align="left">spearman, pairwise.complete.obs</td>
 <td align="left">5,000 x 100</td>
-<td align="right">4.66 s</td>
-<td align="right">14.3x</td>
-<td align="right">NAx</td>
+<td align="right">not run</td>
+<td align="right"></td>
+<td align="right"></td>
 </tr>
 <tr class="even">
 <td align="left">kendall, everything</td>
 <td align="left">1,000 x 20</td>
-<td align="right">0.63 s</td>
-<td align="right">30.2x</td>
-<td align="right">NAx</td>
+<td align="right">not run</td>
+<td align="right"></td>
+<td align="right"></td>
 </tr>
 <tr class="odd">
 <td align="left">kendall, everything</td>
 <td align="left">10,000 x 10</td>
-<td align="right">16.82 s</td>
-<td align="right">182.9x</td>
-<td align="right">NAx</td>
+<td align="right">not run</td>
+<td align="right"></td>
+<td align="right"></td>
 </tr>
 </tbody>
 </table></details>
 </div>
-<div class="section level2">
-<h2 id="distances">Distances<a class="anchor" aria-label="anchor" href="#distances"></a>
+<div class="tab-pane" id="x86-xeon-2" role="tabpanel" aria-labelledby="x86-xeon-2-tab">
+
+<p><img src="benchmarks_files/figure-html/cor-tabs-5.png" class="r-plt" alt="Two line charts, x86 (Xeon), of bcor()'s speedup over cor() against the number of columns p (5 to 500), log scales, one line per row count n. With one thread, speedup goes from 0.8x-0.9x at 5 columns to 5.3x-7.4x at 100 and 12x-17x at 500 columns; with all cores it reaches 14x-23x at 500 columns." width="1152"></p>
+<p>Other cases:</p>
+<p><img src="benchmarks_files/figure-html/cor-tabs-6.png" class="r-plt" alt="Dot plot, x86 (Xeon), of the speedup of bcor() and bcov() over base R for other cases, one thread (hollow) and all cores (filled), log scale. cov(), cor(x, y) and complete.obs are 13x-17x on one thread; pairwise-complete Pearson 11x-12x on one thread and 23x-33x with all cores; Spearman without missing values 1.5x. 3 cases (Kendall and pairwise Spearman) were not run on this machine." width="1152"></p>
+<details><summary>
+Table
+</summary><table class="table">
+<colgroup>
+<col width="44%">
+<col width="18%">
+<col width="11%">
+<col width="12%">
+<col width="13%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">case</th>
+<th align="left">size</th>
+<th align="right">base R</th>
+<th align="right">1 thread</th>
+<th align="right">all cores</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">cov, everything</td>
+<td align="left">20,000 x 500</td>
+<td align="right">2.39 s</td>
+<td align="right">17x</td>
+<td align="right">21x</td>
+</tr>
+<tr class="even">
+<td align="left">cor(x, y), everything</td>
+<td align="left">20,000 x 500</td>
+<td align="right">1.98 s</td>
+<td align="right">13x</td>
+<td align="right">16x</td>
+</tr>
+<tr class="odd">
+<td align="left">cor, complete.obs</td>
+<td align="left">20,000 x 500</td>
+<td align="right">2.40 s</td>
+<td align="right">17x</td>
+<td align="right">20x</td>
+</tr>
+<tr class="even">
+<td align="left">cor, pairwise.complete.obs</td>
+<td align="left">5,000 x 300</td>
+<td align="right">0.89 s</td>
+<td align="right">11x</td>
+<td align="right">23x</td>
+</tr>
+<tr class="odd">
+<td align="left">cor, pairwise.complete.obs</td>
+<td align="left">20,000 x 500</td>
+<td align="right">9.91 s</td>
+<td align="right">12x</td>
+<td align="right">33x</td>
+</tr>
+<tr class="even">
+<td align="left">spearman, everything</td>
+<td align="left">20,000 x 200</td>
+<td align="right">1.05 s</td>
+<td align="right">1.5x</td>
+<td align="right">1.5x</td>
+</tr>
+<tr class="odd">
+<td align="left">spearman, pairwise.complete.obs</td>
+<td align="left">5,000 x 100</td>
+<td align="right">not run</td>
+<td align="right"></td>
+<td align="right"></td>
+</tr>
+<tr class="even">
+<td align="left">kendall, everything</td>
+<td align="left">1,000 x 20</td>
+<td align="right">not run</td>
+<td align="right"></td>
+<td align="right"></td>
+</tr>
+<tr class="odd">
+<td align="left">kendall, everything</td>
+<td align="left">10,000 x 10</td>
+<td align="right">not run</td>
+<td align="right"></td>
+<td align="right"></td>
+</tr>
+</tbody>
+</table></details>
+</div>
+</div>
+</div>
+<div class="section level2 tabset">
+<h2 class="tabset" id="distances">Distances<a class="anchor" aria-label="anchor" href="#distances"></a>
 </h2>
 <p><code><a href="../reference/bdist.html">bdist()</a></code> against <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code>. “direct” is the
 cache-tiled kernel used for every method; “Gram” is the BLAS path used
 for euclidean distances on finite data. <code><a href="../reference/bdist.html">bdist()</a></code> picks
-between them by the number of columns and threads. The 8-thread runs are
-from a build with OpenMP (gcc).</p>
-<p><img src="benchmarks_files/figure-html/dist-plot-1.png" class="r-plt" alt="Two charts of bdist()'s speedup over dist(), log scales. Left: euclidean distances on 3,000 rows against the number of columns (2 to 500). On one thread the Gram (BLAS) path rises from 1.9x to 25x and the direct kernel from 1.0x to 5.2x; with 8 threads the direct kernel reaches 37x and the Gram path 72x at 500 columns. Right: other methods on 3,000 rows with 4 and 100 columns, direct kernel; one thread gives 0.9x to 7.0x, 8 threads 5.8x to 43x." width="1152"></p>
-<p>On the left, the timings at 2-8 columns are a few milliseconds and
-noisy. With one thread the Gram path wins from 2 columns; with 8 threads
-the threaded direct kernel is as fast or faster up to about 100 columns,
-which is why <code><a href="../reference/bdist.html">bdist()</a></code> switches path by thread count. Binary
-distances are left out here and shown separately below, because they use
-a different algorithm. Largest relative difference from
-<code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code>: 2e-15.</p>
+between them by the number of columns and threads. Binary distances use
+a different algorithm and are in the next section. Largest relative
+difference from <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> on any machine: 2e-15.</p>
+<ul>
+<li>
+<strong>With one thread</strong> the Gram path is as fast as the
+direct kernel or faster at almost every size on all three machines,
+reaching 14x-33x at 3,000 x 500. Timings at 2-8 columns are a few
+milliseconds and noisy.</li>
+<li>
+<strong>With threads the best path depends on the machine.</strong>
+On the Mac (8 threads, a build with OpenMP via gcc; the default macOS
+toolchain has no OpenMP) the threaded direct kernel is as fast or faster
+up to about 100 columns. On ARM (16 threads) the Gram path is faster at
+3,000 rows up to 100 columns and the direct kernel at 500. On x86 (16
+threads) the Gram path is <em>slower than base R</em> at 3,000 rows with
+4 to 16 columns, because the BLAS’s threads and <code><a href="../reference/bdist.html">bdist()</a></code>’s
+compete, while the direct kernel is faster from 4 columns up; so there
+<code><a href="../reference/bdist.html">bdist()</a></code> uses the direct kernel below 1,000 columns.</li>
+<li>
+<strong>Other methods</strong> (direct kernel) gain little on one
+thread, and canberra and minkowski are about even with base R. With
+threads they are 6.7x-43x faster at 100 columns.</li>
+</ul>
+<ul class="nav nav-tabs" id="distances" role="tablist">
+<li role="presentation" class="nav-item"><button data-bs-toggle="tab" data-bs-target="#mac-3" id="mac-3-tab" type="button" role="tab" aria-controls="mac-3" aria-selected="true" class="active nav-link">Mac</button></li>
+<li role="presentation" class="nav-item"><button data-bs-toggle="tab" data-bs-target="#arm-axion-3" id="arm-axion-3-tab" type="button" role="tab" aria-controls="arm-axion-3" aria-selected="false" class="nav-link">ARM (Axion)</button></li>
+<li role="presentation" class="nav-item"><button data-bs-toggle="tab" data-bs-target="#x86-xeon-3" id="x86-xeon-3-tab" type="button" role="tab" aria-controls="x86-xeon-3" aria-selected="false" class="nav-link">x86 (Xeon)</button></li>
+</ul>
+<div class="tab-content">
+<div class="active  tab-pane" id="mac-3" role="tabpanel" aria-labelledby="mac-3-tab">
+
+<p><img src="benchmarks_files/figure-html/dist-tabs-1.png" class="r-plt" alt="Two charts, Mac, of bdist()'s speedup over dist(), log scales. Left: euclidean distances on 3,000 rows against the number of columns (2 to 500). On one thread the Gram (BLAS) path goes from 1.9x to 25x and the direct kernel from 1.0x to 5.2x; with 8 threads the direct kernel goes from 4.7x to 33x and the Gram path from 2.3x to 72x (lowest 2.3x). Right: other methods on 3,000 rows with 4 and 100 columns, direct kernel; one thread gives 0.9x-7.0x, 8 threads gives 5.8x-43x." width="1152"></p>
 <details><summary>
 Table
 </summary><table class="table">
@@ -420,7 +1172,7 @@ Table
 <td align="right">0.002 s</td>
 <td align="right">2.0x</td>
 <td align="right">2.0x</td>
-<td align="right">Infx</td>
+<td align="right">-</td>
 <td align="right">2.0x</td>
 </tr>
 <tr class="odd">
@@ -446,27 +1198,27 @@ Table
 <td align="left">1,000 x 32</td>
 <td align="right">0.016 s</td>
 <td align="right">3.2x</td>
-<td align="right">16.0x</td>
-<td align="right">16.0x</td>
-<td align="right">16.0x</td>
+<td align="right">16x</td>
+<td align="right">16x</td>
+<td align="right">16x</td>
 </tr>
 <tr class="even">
 <td align="left">euclidean</td>
 <td align="left">1,000 x 100</td>
 <td align="right">0.053 s</td>
 <td align="right">3.8x</td>
-<td align="right">13.2x</td>
-<td align="right">26.5x</td>
-<td align="right">26.5x</td>
+<td align="right">13x</td>
+<td align="right">27x</td>
+<td align="right">26x</td>
 </tr>
 <tr class="odd">
 <td align="left">euclidean</td>
 <td align="left">1,000 x 500</td>
 <td align="right">0.308 s</td>
 <td align="right">4.7x</td>
-<td align="right">17.1x</td>
-<td align="right">23.6x</td>
-<td align="right">43.9x</td>
+<td align="right">17x</td>
+<td align="right">24x</td>
+<td align="right">44x</td>
 </tr>
 <tr class="even">
 <td align="left">euclidean</td>
@@ -492,7 +1244,7 @@ Table
 <td align="right">0.039 s</td>
 <td align="right">3.0x</td>
 <td align="right">4.9x</td>
-<td align="right">12.7x</td>
+<td align="right">13x</td>
 <td align="right">5.4x</td>
 </tr>
 <tr class="odd">
@@ -501,7 +1253,7 @@ Table
 <td align="right">0.071 s</td>
 <td align="right">2.6x</td>
 <td align="right">7.9x</td>
-<td align="right">15.2x</td>
+<td align="right">15x</td>
 <td align="right">6.3x</td>
 </tr>
 <tr class="even">
@@ -509,27 +1261,27 @@ Table
 <td align="left">3,000 x 32</td>
 <td align="right">0.142 s</td>
 <td align="right">3.0x</td>
-<td align="right">10.9x</td>
-<td align="right">29.2x</td>
-<td align="right">16.2x</td>
+<td align="right">11x</td>
+<td align="right">29x</td>
+<td align="right">16x</td>
 </tr>
 <tr class="odd">
 <td align="left">euclidean</td>
 <td align="left">3,000 x 100</td>
 <td align="right">0.479 s</td>
 <td align="right">4.0x</td>
-<td align="right">17.1x</td>
-<td align="right">36.8x</td>
-<td align="right">39.9x</td>
+<td align="right">17x</td>
+<td align="right">37x</td>
+<td align="right">40x</td>
 </tr>
 <tr class="even">
 <td align="left">euclidean</td>
 <td align="left">3,000 x 500</td>
 <td align="right">2.987 s</td>
 <td align="right">5.2x</td>
-<td align="right">24.9x</td>
-<td align="right">32.7x</td>
-<td align="right">71.7x</td>
+<td align="right">25x</td>
+<td align="right">33x</td>
+<td align="right">72x</td>
 </tr>
 <tr class="odd">
 <td align="left">euclidean</td>
@@ -545,9 +1297,9 @@ Table
 <td align="left">10,000 x 50</td>
 <td align="right">2.482 s</td>
 <td align="right">3.3x</td>
-<td align="right">13.7x</td>
-<td align="right">40.0x</td>
-<td align="right">20.7x</td>
+<td align="right">14x</td>
+<td align="right">40x</td>
+<td align="right">21x</td>
 </tr>
 <tr class="odd">
 <td align="left">binary</td>
@@ -555,7 +1307,7 @@ Table
 <td align="right">0.083 s</td>
 <td align="right">2.6x</td>
 <td align="right">-</td>
-<td align="right">13.8x</td>
+<td align="right">14x</td>
 <td align="right">-</td>
 </tr>
 <tr class="even">
@@ -600,7 +1352,7 @@ Table
 <td align="right">0.435 s</td>
 <td align="right">2.9x</td>
 <td align="right">-</td>
-<td align="right">42.8x</td>
+<td align="right">43x</td>
 <td align="right">-</td>
 </tr>
 <tr class="odd">
@@ -618,7 +1370,7 @@ Table
 <td align="right">0.592 s</td>
 <td align="right">7.0x</td>
 <td align="right">-</td>
-<td align="right">24.3x</td>
+<td align="right">24x</td>
 <td align="right">-</td>
 </tr>
 <tr class="odd">
@@ -640,33 +1392,574 @@ Table
 <td align="right">-</td>
 </tr>
 </tbody>
-</table>
-<p>The <code>binary</code> rows in this table are the direct kernel, not
+</table></details><p>The <code>binary</code> rows in this table are the direct kernel, not
 the bit-based algorithm <code><a href="../reference/bdist.html">bdist()</a></code> uses for binary distances;
-see the next section.</p>
-</details>
+see the next section. A “-” is a time too short to measure.</p>
 </div>
-<div class="section level2">
-<h2 id="scaling-time-series-and-binary-distances">Scaling, time series and binary distances<a class="anchor" aria-label="anchor" href="#scaling-time-series-and-binary-distances"></a>
+<div class="tab-pane" id="arm-axion-3" role="tabpanel" aria-labelledby="arm-axion-3-tab">
+
+<p><img src="benchmarks_files/figure-html/dist-tabs-2.png" class="r-plt" alt="Two charts, ARM (Axion), of bdist()'s speedup over dist(), log scales. Left: euclidean distances on 3,000 rows against the number of columns (2 to 500). On one thread the Gram (BLAS) path goes from 1.2x to 14x and the direct kernel from 1.1x to 6.7x; with 16 threads the direct kernel goes from 0.9x to 66x and the Gram path from 2.7x to 49x (lowest 2.7x). Right: other methods on 3,000 rows with 4 and 100 columns, direct kernel; one thread gives 1.0x-5.6x, 16 threads gives 1.3x-19x." width="1152"></p>
+<details><summary>
+Table
+</summary><table class="table">
+<colgroup>
+<col width="12%">
+<col width="15%">
+<col width="10%">
+<col width="16%">
+<col width="13%">
+<col width="17%">
+<col width="15%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">method</th>
+<th align="left">size</th>
+<th align="right">base R</th>
+<th align="right">1 thr direct</th>
+<th align="right">1 thr Gram</th>
+<th align="right">16 thr direct</th>
+<th align="right">16 thr Gram</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">euclidean</td>
+<td align="left">1,000 x 2</td>
+<td align="right">0.002 s</td>
+<td align="right">1.0x</td>
+<td align="right">2.0x</td>
+<td align="right">2.0x</td>
+<td align="right">-</td>
+</tr>
+<tr class="even">
+<td align="left">euclidean</td>
+<td align="left">1,000 x 4</td>
+<td align="right">0.003 s</td>
+<td align="right">3.0x</td>
+<td align="right">3.0x</td>
+<td align="right">2.0x</td>
+<td align="right">2.0x</td>
+</tr>
+<tr class="odd">
+<td align="left">euclidean</td>
+<td align="left">1,000 x 8</td>
+<td align="right">0.004 s</td>
+<td align="right">2.0x</td>
+<td align="right">4.0x</td>
+<td align="right">-</td>
+<td align="right">5.0x</td>
+</tr>
+<tr class="even">
+<td align="left">euclidean</td>
+<td align="left">1,000 x 16</td>
+<td align="right">0.009 s</td>
+<td align="right">4.5x</td>
+<td align="right">4.5x</td>
+<td align="right">-</td>
+<td align="right">8.0x</td>
+</tr>
+<tr class="odd">
+<td align="left">euclidean</td>
+<td align="left">1,000 x 32</td>
+<td align="right">0.017 s</td>
+<td align="right">4.2x</td>
+<td align="right">5.7x</td>
+<td align="right">-</td>
+<td align="right">17x</td>
+</tr>
+<tr class="even">
+<td align="left">euclidean</td>
+<td align="left">1,000 x 100</td>
+<td align="right">0.050 s</td>
+<td align="right">4.5x</td>
+<td align="right">7.1x</td>
+<td align="right">25x</td>
+<td align="right">17x</td>
+</tr>
+<tr class="odd">
+<td align="left">euclidean</td>
+<td align="left">1,000 x 500</td>
+<td align="right">0.285 s</td>
+<td align="right">5.7x</td>
+<td align="right">8.1x</td>
+<td align="right">37x</td>
+<td align="right">23x</td>
+</tr>
+<tr class="even">
+<td align="left">euclidean</td>
+<td align="left">3,000 x 2</td>
+<td align="right">0.020 s</td>
+<td align="right">1.1x</td>
+<td align="right">1.2x</td>
+<td align="right">0.9x</td>
+<td align="right">2.7x</td>
+</tr>
+<tr class="odd">
+<td align="left">euclidean</td>
+<td align="left">3,000 x 4</td>
+<td align="right">0.027 s</td>
+<td align="right">1.5x</td>
+<td align="right">1.6x</td>
+<td align="right">1.3x</td>
+<td align="right">4.5x</td>
+</tr>
+<tr class="even">
+<td align="left">euclidean</td>
+<td align="left">3,000 x 8</td>
+<td align="right">0.045 s</td>
+<td align="right">2.2x</td>
+<td align="right">2.5x</td>
+<td align="right">2.1x</td>
+<td align="right">6.4x</td>
+</tr>
+<tr class="odd">
+<td align="left">euclidean</td>
+<td align="left">3,000 x 16</td>
+<td align="right">0.081 s</td>
+<td align="right">3.0x</td>
+<td align="right">3.9x</td>
+<td align="right">3.9x</td>
+<td align="right">8.2x</td>
+</tr>
+<tr class="even">
+<td align="left">euclidean</td>
+<td align="left">3,000 x 32</td>
+<td align="right">0.155 s</td>
+<td align="right">3.8x</td>
+<td align="right">5.7x</td>
+<td align="right">7.0x</td>
+<td align="right">17x</td>
+</tr>
+<tr class="odd">
+<td align="left">euclidean</td>
+<td align="left">3,000 x 100</td>
+<td align="right">0.468 s</td>
+<td align="right">4.5x</td>
+<td align="right">9.0x</td>
+<td align="right">20x</td>
+<td align="right">33x</td>
+</tr>
+<tr class="even">
+<td align="left">euclidean</td>
+<td align="left">3,000 x 500</td>
+<td align="right">2.832 s</td>
+<td align="right">6.7x</td>
+<td align="right">14x</td>
+<td align="right">66x</td>
+<td align="right">49x</td>
+</tr>
+<tr class="odd">
+<td align="left">euclidean</td>
+<td align="left">10,000 x 3</td>
+<td align="right">0.275 s</td>
+<td align="right">1.1x</td>
+<td align="right">1.3x</td>
+<td align="right">2.6x</td>
+<td align="right">2.0x</td>
+</tr>
+<tr class="even">
+<td align="left">euclidean</td>
+<td align="left">10,000 x 50</td>
+<td align="right">2.694 s</td>
+<td align="right">4.0x</td>
+<td align="right">7.4x</td>
+<td align="right">24x</td>
+<td align="right">24x</td>
+</tr>
+<tr class="odd">
+<td align="left">binary</td>
+<td align="left">3,000 x 4</td>
+<td align="right">0.084 s</td>
+<td align="right">5.3x</td>
+<td align="right">-</td>
+<td align="right">3.9x</td>
+<td align="right">-</td>
+</tr>
+<tr class="even">
+<td align="left">binary</td>
+<td align="left">3,000 x 100</td>
+<td align="right">2.569 s</td>
+<td align="right">103x</td>
+<td align="right">-</td>
+<td align="right">112x</td>
+<td align="right">-</td>
+</tr>
+<tr class="odd">
+<td align="left">canberra</td>
+<td align="left">3,000 x 4</td>
+<td align="right">0.038 s</td>
+<td align="right">1.0x</td>
+<td align="right">-</td>
+<td align="right">1.9x</td>
+<td align="right">-</td>
+</tr>
+<tr class="even">
+<td align="left">canberra</td>
+<td align="left">3,000 x 100</td>
+<td align="right">0.781 s</td>
+<td align="right">1.0x</td>
+<td align="right">-</td>
+<td align="right">12x</td>
+<td align="right">-</td>
+</tr>
+<tr class="odd">
+<td align="left">manhattan</td>
+<td align="left">3,000 x 4</td>
+<td align="right">0.026 s</td>
+<td align="right">1.5x</td>
+<td align="right">-</td>
+<td align="right">1.3x</td>
+<td align="right">-</td>
+</tr>
+<tr class="even">
+<td align="left">manhattan</td>
+<td align="left">3,000 x 100</td>
+<td align="right">0.468 s</td>
+<td align="right">5.6x</td>
+<td align="right">-</td>
+<td align="right">19x</td>
+<td align="right">-</td>
+</tr>
+<tr class="odd">
+<td align="left">maximum</td>
+<td align="left">3,000 x 4</td>
+<td align="right">0.067 s</td>
+<td align="right">1.1x</td>
+<td align="right">-</td>
+<td align="right">3.2x</td>
+<td align="right">-</td>
+</tr>
+<tr class="even">
+<td align="left">maximum</td>
+<td align="left">3,000 x 100</td>
+<td align="right">0.750 s</td>
+<td align="right">1.3x</td>
+<td align="right">-</td>
+<td align="right">15x</td>
+<td align="right">-</td>
+</tr>
+<tr class="odd">
+<td align="left">minkowski</td>
+<td align="left">3,000 x 4</td>
+<td align="right">0.117 s</td>
+<td align="right">1.0x</td>
+<td align="right">-</td>
+<td align="right">5.3x</td>
+<td align="right">-</td>
+</tr>
+<tr class="even">
+<td align="left">minkowski</td>
+<td align="left">3,000 x 100</td>
+<td align="right">1.272 s</td>
+<td align="right">1.0x</td>
+<td align="right">-</td>
+<td align="right">12x</td>
+<td align="right">-</td>
+</tr>
+</tbody>
+</table></details><p>The <code>binary</code> rows in this table are the direct kernel, not
+the bit-based algorithm <code><a href="../reference/bdist.html">bdist()</a></code> uses for binary distances;
+see the next section. A “-” is a time too short to measure.</p>
+</div>
+<div class="tab-pane" id="x86-xeon-3" role="tabpanel" aria-labelledby="x86-xeon-3-tab">
+
+<p><img src="benchmarks_files/figure-html/dist-tabs-3.png" class="r-plt" alt="Two charts, x86 (Xeon), of bdist()'s speedup over dist(), log scales. Left: euclidean distances on 3,000 rows against the number of columns (2 to 500). On one thread the Gram (BLAS) path goes from 1.4x to 33x and the direct kernel from 1.1x to 7.4x; with 16 threads the direct kernel goes from 1.6x to 44x and the Gram path from 3.5x to 20x (lowest 0.2x). Right: other methods on 3,000 rows with 4 and 100 columns, direct kernel; one thread gives 1.0x-5.3x, 16 threads gives 2.2x-26x." width="1152"></p>
+<details><summary>
+Table
+</summary><table class="table">
+<colgroup>
+<col width="12%">
+<col width="15%">
+<col width="10%">
+<col width="16%">
+<col width="13%">
+<col width="17%">
+<col width="15%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">method</th>
+<th align="left">size</th>
+<th align="right">base R</th>
+<th align="right">1 thr direct</th>
+<th align="right">1 thr Gram</th>
+<th align="right">16 thr direct</th>
+<th align="right">16 thr Gram</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">euclidean</td>
+<td align="left">1,000 x 2</td>
+<td align="right">0.003 s</td>
+<td align="right">3.0x</td>
+<td align="right">3.0x</td>
+<td align="right">3.0x</td>
+<td align="right">3.0x</td>
+</tr>
+<tr class="even">
+<td align="left">euclidean</td>
+<td align="left">1,000 x 4</td>
+<td align="right">0.003 s</td>
+<td align="right">3.0x</td>
+<td align="right">1.5x</td>
+<td align="right">3.0x</td>
+<td align="right">3.0x</td>
+</tr>
+<tr class="odd">
+<td align="left">euclidean</td>
+<td align="left">1,000 x 8</td>
+<td align="right">0.006 s</td>
+<td align="right">3.0x</td>
+<td align="right">6.0x</td>
+<td align="right">5.0x</td>
+<td align="right">0.5x</td>
+</tr>
+<tr class="even">
+<td align="left">euclidean</td>
+<td align="left">1,000 x 16</td>
+<td align="right">0.010 s</td>
+<td align="right">3.3x</td>
+<td align="right">5.0x</td>
+<td align="right">9.0x</td>
+<td align="right">0.8x</td>
+</tr>
+<tr class="odd">
+<td align="left">euclidean</td>
+<td align="left">1,000 x 32</td>
+<td align="right">0.018 s</td>
+<td align="right">4.5x</td>
+<td align="right">9.0x</td>
+<td align="right">19x</td>
+<td align="right">1.6x</td>
+</tr>
+<tr class="even">
+<td align="left">euclidean</td>
+<td align="left">1,000 x 100</td>
+<td align="right">0.059 s</td>
+<td align="right">5.4x</td>
+<td align="right">15x</td>
+<td align="right">20x</td>
+<td align="right">4.5x</td>
+</tr>
+<tr class="odd">
+<td align="left">euclidean</td>
+<td align="left">1,000 x 500</td>
+<td align="right">0.365 s</td>
+<td align="right">6.9x</td>
+<td align="right">24x</td>
+<td align="right">23x</td>
+<td align="right">19x</td>
+</tr>
+<tr class="even">
+<td align="left">euclidean</td>
+<td align="left">3,000 x 2</td>
+<td align="right">0.029 s</td>
+<td align="right">1.1x</td>
+<td align="right">1.4x</td>
+<td align="right">1.6x</td>
+<td align="right">3.5x</td>
+</tr>
+<tr class="odd">
+<td align="left">euclidean</td>
+<td align="left">3,000 x 4</td>
+<td align="right">0.037 s</td>
+<td align="right">1.6x</td>
+<td align="right">1.7x</td>
+<td align="right">2.2x</td>
+<td align="right">0.2x</td>
+</tr>
+<tr class="even">
+<td align="left">euclidean</td>
+<td align="left">3,000 x 8</td>
+<td align="right">0.056 s</td>
+<td align="right">2.0x</td>
+<td align="right">2.7x</td>
+<td align="right">3.4x</td>
+<td align="right">0.5x</td>
+</tr>
+<tr class="odd">
+<td align="left">euclidean</td>
+<td align="left">3,000 x 16</td>
+<td align="right">0.097 s</td>
+<td align="right">2.9x</td>
+<td align="right">4.4x</td>
+<td align="right">5.7x</td>
+<td align="right">0.9x</td>
+</tr>
+<tr class="even">
+<td align="left">euclidean</td>
+<td align="left">3,000 x 32</td>
+<td align="right">0.177 s</td>
+<td align="right">3.9x</td>
+<td align="right">7.1x</td>
+<td align="right">9.4x</td>
+<td align="right">1.6x</td>
+</tr>
+<tr class="odd">
+<td align="left">euclidean</td>
+<td align="left">3,000 x 100</td>
+<td align="right">0.561 s</td>
+<td align="right">5.1x</td>
+<td align="right">16x</td>
+<td align="right">26x</td>
+<td align="right">3.5x</td>
+</tr>
+<tr class="even">
+<td align="left">euclidean</td>
+<td align="left">3,000 x 500</td>
+<td align="right">3.568 s</td>
+<td align="right">7.4x</td>
+<td align="right">33x</td>
+<td align="right">44x</td>
+<td align="right">20x</td>
+</tr>
+<tr class="odd">
+<td align="left">euclidean</td>
+<td align="left">10,000 x 3</td>
+<td align="right">0.392 s</td>
+<td align="right">1.0x</td>
+<td align="right">1.4x</td>
+<td align="right">3.8x</td>
+<td align="right">4.5x</td>
+</tr>
+<tr class="even">
+<td align="left">euclidean</td>
+<td align="left">10,000 x 50</td>
+<td align="right">3.332 s</td>
+<td align="right">4.7x</td>
+<td align="right">9.5x</td>
+<td align="right">25x</td>
+<td align="right">2.1x</td>
+</tr>
+<tr class="odd">
+<td align="left">binary</td>
+<td align="left">3,000 x 4</td>
+<td align="right">0.124 s</td>
+<td align="right">3.4x</td>
+<td align="right">-</td>
+<td align="right">6.5x</td>
+<td align="right">-</td>
+</tr>
+<tr class="even">
+<td align="left">binary</td>
+<td align="left">3,000 x 100</td>
+<td align="right">3.535 s</td>
+<td align="right">57x</td>
+<td align="right">-</td>
+<td align="right">168x</td>
+<td align="right">-</td>
+</tr>
+<tr class="odd">
+<td align="left">canberra</td>
+<td align="left">3,000 x 4</td>
+<td align="right">0.050 s</td>
+<td align="right">1.2x</td>
+<td align="right">-</td>
+<td align="right">2.8x</td>
+<td align="right">-</td>
+</tr>
+<tr class="even">
+<td align="left">canberra</td>
+<td align="left">3,000 x 100</td>
+<td align="right">0.857 s</td>
+<td align="right">1.2x</td>
+<td align="right">-</td>
+<td align="right">6.7x</td>
+<td align="right">-</td>
+</tr>
+<tr class="odd">
+<td align="left">manhattan</td>
+<td align="left">3,000 x 4</td>
+<td align="right">0.036 s</td>
+<td align="right">1.6x</td>
+<td align="right">-</td>
+<td align="right">2.2x</td>
+<td align="right">-</td>
+</tr>
+<tr class="even">
+<td align="left">manhattan</td>
+<td align="left">3,000 x 100</td>
+<td align="right">0.574 s</td>
+<td align="right">5.3x</td>
+<td align="right">-</td>
+<td align="right">26x</td>
+<td align="right">-</td>
+</tr>
+<tr class="odd">
+<td align="left">maximum</td>
+<td align="left">3,000 x 4</td>
+<td align="right">0.037 s</td>
+<td align="right">1.4x</td>
+<td align="right">-</td>
+<td align="right">2.2x</td>
+<td align="right">-</td>
+</tr>
+<tr class="even">
+<td align="left">maximum</td>
+<td align="left">3,000 x 100</td>
+<td align="right">0.626 s</td>
+<td align="right">3.6x</td>
+<td align="right">-</td>
+<td align="right">20x</td>
+<td align="right">-</td>
+</tr>
+<tr class="odd">
+<td align="left">minkowski</td>
+<td align="left">3,000 x 4</td>
+<td align="right">0.136 s</td>
+<td align="right">1.0x</td>
+<td align="right">-</td>
+<td align="right">6.2x</td>
+<td align="right">-</td>
+</tr>
+<tr class="even">
+<td align="left">minkowski</td>
+<td align="left">3,000 x 100</td>
+<td align="right">1.329 s</td>
+<td align="right">1.1x</td>
+<td align="right">-</td>
+<td align="right">7.1x</td>
+<td align="right">-</td>
+</tr>
+</tbody>
+</table></details><p>The <code>binary</code> rows in this table are the direct kernel, not
+the bit-based algorithm <code><a href="../reference/bdist.html">bdist()</a></code> uses for binary distances;
+see the next section. A “-” is a time too short to measure.</p>
+</div>
+</div>
+</div>
+<div class="section level2 tabset">
+<h2 class="tabset" id="scaling-time-series-and-binary-distances">Scaling, time series and binary distances<a class="anchor" aria-label="anchor" href="#scaling-time-series-and-binary-distances"></a>
 </h2>
-<p><img src="benchmarks_files/figure-html/misc-plot-1.png" class="r-plt" alt="Four small charts of speedup over base R, log scales. Top left, acf() on 100,000 points against the number of lags, one thread: bacf() is slower than acf() at 8 lags (0.5x on the Mac) and crosses 1x between 16 and 32 lags on the Mac and between 64 and 128 lags on the Linux servers, reaching 110x (Mac) at 5,000 lags. Top right, filter() on a million points against filter length: 0.9x at 3 terms, 9.9x on one thread and 21x on 8 threads at 501 terms. Bottom left, scale(), one thread: 6.0x to 8.2x on the Mac. Bottom right, binary dist() on 3,000 rows against columns: 41x to 329x on one thread and 130x to 960x on 8 threads." width="1152"></p>
 <ul>
 <li>
 <code><a href="../reference/bscale.html">bscale()</a></code> and binary <code><a href="../reference/bdist.html">bdist()</a></code> are
-bit-for-bit identical to base R.</li>
+bit-for-bit identical to base R on all three machines.</li>
 <li>
 <code><a href="../reference/bacf.html">bacf()</a></code> is slower than <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code> below about 32
-lags on this machine (about 128 lags on the Linux servers), because the
-FFT has a fixed cost. With <code>path = "auto"</code> it hands anything
+lags on the Mac and about 128 lags on the Linux servers, because the FFT
+has a fixed cost. With <code>path = "auto"</code> it hands anything
 under 128 lags to <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code>.</li>
 <li>
-<code><a href="../reference/bfilter.html">bfilter()</a></code> with a 3-term filter is break-even, so
-<code>path = "auto"</code> keeps filters shorter than 8 terms in
-<code><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter()</a></code>.</li>
+<code><a href="../reference/bfilter.html">bfilter()</a></code> with a 3-term filter is about break-even
+(0.7x-1.1x on one thread), so <code>path = "auto"</code> keeps filters
+shorter than 8 terms in <code><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter()</a></code>. Long filters gain most
+from threads: 21x-47x at 501 terms.</li>
+<li>
+<code><a href="../reference/bscale.html">bscale()</a></code> gains most on the Mac (6.0x-8.2x), less on x86
+(2.5x-4.3x) and ARM (1.6x-1.9x).</li>
 <li>
 <code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code> and <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code> are not threaded, so
-only one-thread results are shown for them.</li>
+only one-thread results are shown for them. On the Mac the threaded
+results are from the OpenMP build (8 threads).</li>
 </ul>
+<ul class="nav nav-tabs" id="scaling-time-series-and-binary-distances" role="tablist">
+<li role="presentation" class="nav-item"><button data-bs-toggle="tab" data-bs-target="#mac-4" id="mac-4-tab" type="button" role="tab" aria-controls="mac-4" aria-selected="true" class="active nav-link">Mac</button></li>
+<li role="presentation" class="nav-item"><button data-bs-toggle="tab" data-bs-target="#arm-axion-4" id="arm-axion-4-tab" type="button" role="tab" aria-controls="arm-axion-4" aria-selected="false" class="nav-link">ARM (Axion)</button></li>
+<li role="presentation" class="nav-item"><button data-bs-toggle="tab" data-bs-target="#x86-xeon-4" id="x86-xeon-4-tab" type="button" role="tab" aria-controls="x86-xeon-4" aria-selected="false" class="nav-link">x86 (Xeon)</button></li>
+</ul>
+<div class="tab-content">
+<div class="active  tab-pane" id="mac-4" role="tabpanel" aria-labelledby="mac-4-tab">
+
+<p><img src="benchmarks_files/figure-html/misc-tabs-1.png" class="r-plt" alt="Four small charts, Mac, of speedup over base R, log scales. Top left, acf() on 100,000 points against the number of lags, one thread: 0.5x at 8 lags, 2.4x at 128 lags and 110x at 5,000 lags. Top right, filter() on a million points against filter length: 0.9x at 3 terms; 9.9x on one thread and 21x on 8 threads at 501 terms. Bottom left, scale(), one thread: 6.0x-8.2x. Bottom right, binary dist() on 3,000 rows against columns: 41x-329x on one thread and 130x-960x on 8 threads." width="1152"></p>
 <details><summary>
 Table
 </summary><table class="table">
@@ -833,6 +2126,348 @@ Table
 </tr>
 </tbody>
 </table></details>
+</div>
+<div class="tab-pane" id="arm-axion-4" role="tabpanel" aria-labelledby="arm-axion-4-tab">
+
+<p><img src="benchmarks_files/figure-html/misc-tabs-2.png" class="r-plt" alt="Four small charts, ARM (Axion), of speedup over base R, log scales. Top left, acf() on 100,000 points against the number of lags, one thread: 0.4x at 8 lags, 1.4x at 128 lags and 35x at 5,000 lags. Top right, filter() on a million points against filter length: 0.7x at 3 terms; 4.6x on one thread and 47x on 16 threads at 501 terms. Bottom left, scale(), one thread: 1.6x-1.9x. Bottom right, binary dist() on 3,000 rows against columns: 37x-247x on one thread and 51x-799x on 16 threads." width="1152"></p>
+<details><summary>
+Table
+</summary><table style="width:100%;" class="table">
+<colgroup>
+<col width="24%">
+<col width="23%">
+<col width="10%">
+<col width="9%">
+<col width="11%">
+<col width="23%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">function</th>
+<th align="left">size</th>
+<th align="right">base R</th>
+<th align="right">1 thread</th>
+<th align="right">16 threads</th>
+<th align="left">difference from base R</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">scale()</td>
+<td align="left">10000x50</td>
+<td align="right">0.0245 s</td>
+<td align="right">1.6x</td>
+<td align="right">same</td>
+<td align="left">identical</td>
+</tr>
+<tr class="even">
+<td align="left">scale()</td>
+<td align="left">20000x500</td>
+<td align="right">0.5660 s</td>
+<td align="right">1.8x</td>
+<td align="right">same</td>
+<td align="left">identical</td>
+</tr>
+<tr class="odd">
+<td align="left">scale()</td>
+<td align="left">1e+06x5</td>
+<td align="right">0.2800 s</td>
+<td align="right">1.9x</td>
+<td align="right">same</td>
+<td align="left">identical</td>
+</tr>
+<tr class="even">
+<td align="left">acf()</td>
+<td align="left">n=1e5 lag=8</td>
+<td align="right">0.0041 s</td>
+<td align="right">0.4x</td>
+<td align="right">same</td>
+<td align="left">5e-15</td>
+</tr>
+<tr class="odd">
+<td align="left">acf()</td>
+<td align="left">n=1e5 lag=16</td>
+<td align="right">0.0046 s</td>
+<td align="right">0.5x</td>
+<td align="right">same</td>
+<td align="left">5e-15</td>
+</tr>
+<tr class="even">
+<td align="left">acf()</td>
+<td align="left">n=1e5 lag=32</td>
+<td align="right">0.0057 s</td>
+<td align="right">0.6x</td>
+<td align="right">same</td>
+<td align="left">5e-15</td>
+</tr>
+<tr class="odd">
+<td align="left">acf()</td>
+<td align="left">n=1e5 lag=64</td>
+<td align="right">0.0078 s</td>
+<td align="right">0.8x</td>
+<td align="right">same</td>
+<td align="left">5e-15</td>
+</tr>
+<tr class="even">
+<td align="left">acf()</td>
+<td align="left">n=1e5 lag=128</td>
+<td align="right">0.0121 s</td>
+<td align="right">1.4x</td>
+<td align="right">same</td>
+<td align="left">5e-15</td>
+</tr>
+<tr class="odd">
+<td align="left">acf()</td>
+<td align="left">n=1e5 lag=1000</td>
+<td align="right">0.0700 s</td>
+<td align="right">7.9x</td>
+<td align="right">same</td>
+<td align="left">5e-15</td>
+</tr>
+<tr class="even">
+<td align="left">acf()</td>
+<td align="left">n=1e5 lag=5000</td>
+<td align="right">0.3300 s</td>
+<td align="right">35.4x</td>
+<td align="right">same</td>
+<td align="left">5e-15</td>
+</tr>
+<tr class="odd">
+<td align="left">acf()</td>
+<td align="left">4 series n=2e4 lag=500</td>
+<td align="right">0.1090 s</td>
+<td align="right">10.0x</td>
+<td align="right">same</td>
+<td align="left">2e-16</td>
+</tr>
+<tr class="even">
+<td align="left">filter()</td>
+<td align="left">n=1e6 k=3</td>
+<td align="right">0.0066 s</td>
+<td align="right">0.7x</td>
+<td align="right">1.0x</td>
+<td align="left">0e+00</td>
+</tr>
+<tr class="odd">
+<td align="left">filter()</td>
+<td align="left">n=1e6 k=13</td>
+<td align="right">0.0228 s</td>
+<td align="right">1.8x</td>
+<td align="right">3.4x</td>
+<td align="left">0e+00</td>
+</tr>
+<tr class="even">
+<td align="left">filter()</td>
+<td align="left">n=1e6 k=101</td>
+<td align="right">0.1730 s</td>
+<td align="right">4.0x</td>
+<td align="right">19.2x</td>
+<td align="left">0e+00</td>
+</tr>
+<tr class="odd">
+<td align="left">filter()</td>
+<td align="left">n=1e6 k=501</td>
+<td align="right">0.8530 s</td>
+<td align="right">4.6x</td>
+<td align="right">46.7x</td>
+<td align="left">0e+00</td>
+</tr>
+<tr class="even">
+<td align="left">dist(method = “binary”)</td>
+<td align="left">3000x20</td>
+<td align="right">0.4520 s</td>
+<td align="right">36.5x</td>
+<td align="right">51.3x</td>
+<td align="left">identical</td>
+</tr>
+<tr class="odd">
+<td align="left">dist(method = “binary”)</td>
+<td align="left">3000x100</td>
+<td align="right">2.5150 s</td>
+<td align="right">135.9x</td>
+<td align="right">228.7x</td>
+<td align="left">identical</td>
+</tr>
+<tr class="even">
+<td align="left">dist(method = “binary”)</td>
+<td align="left">3000x1000</td>
+<td align="right">28.3760 s</td>
+<td align="right">246.7x</td>
+<td align="right">799.1x</td>
+<td align="left">identical</td>
+</tr>
+</tbody>
+</table></details>
+</div>
+<div class="tab-pane" id="x86-xeon-4" role="tabpanel" aria-labelledby="x86-xeon-4-tab">
+
+<p><img src="benchmarks_files/figure-html/misc-tabs-3.png" class="r-plt" alt="Four small charts, x86 (Xeon), of speedup over base R, log scales. Top left, acf() on 100,000 points against the number of lags, one thread: 0.3x at 8 lags, 1.1x at 128 lags and 38x at 5,000 lags. Top right, filter() on a million points against filter length: 1.1x at 3 terms; 3.7x on one thread and 24x on 16 threads at 501 terms. Bottom left, scale(), one thread: 2.5x-4.3x. Bottom right, binary dist() on 3,000 rows against columns: 14x-127x on one thread and 58x-572x on 16 threads." width="1152"></p>
+<details><summary>
+Table
+</summary><table style="width:100%;" class="table">
+<colgroup>
+<col width="24%">
+<col width="23%">
+<col width="10%">
+<col width="9%">
+<col width="11%">
+<col width="23%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">function</th>
+<th align="left">size</th>
+<th align="right">base R</th>
+<th align="right">1 thread</th>
+<th align="right">16 threads</th>
+<th align="left">difference from base R</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">scale()</td>
+<td align="left">10000x50</td>
+<td align="right">0.0114 s</td>
+<td align="right">2.5x</td>
+<td align="right">same</td>
+<td align="left">identical</td>
+</tr>
+<tr class="even">
+<td align="left">scale()</td>
+<td align="left">20000x500</td>
+<td align="right">0.4690 s</td>
+<td align="right">4.3x</td>
+<td align="right">same</td>
+<td align="left">identical</td>
+</tr>
+<tr class="odd">
+<td align="left">scale()</td>
+<td align="left">1e+06x5</td>
+<td align="right">0.2040 s</td>
+<td align="right">3.8x</td>
+<td align="right">same</td>
+<td align="left">identical</td>
+</tr>
+<tr class="even">
+<td align="left">acf()</td>
+<td align="left">n=1e5 lag=8</td>
+<td align="right">0.0038 s</td>
+<td align="right">0.3x</td>
+<td align="right">same</td>
+<td align="left">4e-15</td>
+</tr>
+<tr class="odd">
+<td align="left">acf()</td>
+<td align="left">n=1e5 lag=16</td>
+<td align="right">0.0044 s</td>
+<td align="right">0.4x</td>
+<td align="right">same</td>
+<td align="left">4e-15</td>
+</tr>
+<tr class="even">
+<td align="left">acf()</td>
+<td align="left">n=1e5 lag=32</td>
+<td align="right">0.0056 s</td>
+<td align="right">0.5x</td>
+<td align="right">same</td>
+<td align="left">4e-15</td>
+</tr>
+<tr class="odd">
+<td align="left">acf()</td>
+<td align="left">n=1e5 lag=64</td>
+<td align="right">0.0082 s</td>
+<td align="right">0.7x</td>
+<td align="right">same</td>
+<td align="left">4e-15</td>
+</tr>
+<tr class="even">
+<td align="left">acf()</td>
+<td align="left">n=1e5 lag=128</td>
+<td align="right">0.0122 s</td>
+<td align="right">1.1x</td>
+<td align="right">same</td>
+<td align="left">4e-15</td>
+</tr>
+<tr class="odd">
+<td align="left">acf()</td>
+<td align="left">n=1e5 lag=1000</td>
+<td align="right">0.0810 s</td>
+<td align="right">8.1x</td>
+<td align="right">same</td>
+<td align="left">4e-15</td>
+</tr>
+<tr class="even">
+<td align="left">acf()</td>
+<td align="left">n=1e5 lag=5000</td>
+<td align="right">0.3880 s</td>
+<td align="right">37.6x</td>
+<td align="right">same</td>
+<td align="left">4e-15</td>
+</tr>
+<tr class="odd">
+<td align="left">acf()</td>
+<td align="left">4 series n=2e4 lag=500</td>
+<td align="right">0.1270 s</td>
+<td align="right">11.8x</td>
+<td align="right">same</td>
+<td align="left">3e-16</td>
+</tr>
+<tr class="even">
+<td align="left">filter()</td>
+<td align="left">n=1e6 k=3</td>
+<td align="right">0.0094 s</td>
+<td align="right">1.1x</td>
+<td align="right">1.2x</td>
+<td align="left">0e+00</td>
+</tr>
+<tr class="odd">
+<td align="left">filter()</td>
+<td align="left">n=1e6 k=13</td>
+<td align="right">0.0252 s</td>
+<td align="right">1.5x</td>
+<td align="right">2.9x</td>
+<td align="left">0e+00</td>
+</tr>
+<tr class="even">
+<td align="left">filter()</td>
+<td align="left">n=1e6 k=101</td>
+<td align="right">0.2210 s</td>
+<td align="right">3.2x</td>
+<td align="right">12.1x</td>
+<td align="left">0e+00</td>
+</tr>
+<tr class="odd">
+<td align="left">filter()</td>
+<td align="left">n=1e6 k=501</td>
+<td align="right">1.2050 s</td>
+<td align="right">3.7x</td>
+<td align="right">23.6x</td>
+<td align="left">0e+00</td>
+</tr>
+<tr class="even">
+<td align="left">dist(method = “binary”)</td>
+<td align="left">3000x20</td>
+<td align="right">0.6220 s</td>
+<td align="right">13.8x</td>
+<td align="right">57.9x</td>
+<td align="left">identical</td>
+</tr>
+<tr class="odd">
+<td align="left">dist(method = “binary”)</td>
+<td align="left">3000x100</td>
+<td align="right">3.4390 s</td>
+<td align="right">41.9x</td>
+<td align="right">325.4x</td>
+<td align="left">identical</td>
+</tr>
+<tr class="even">
+<td align="left">dist(method = “binary”)</td>
+<td align="left">3000x1000</td>
+<td align="right">43.6360 s</td>
+<td align="right">126.8x</td>
+<td align="right">572.0x</td>
+<td align="left">identical</td>
+</tr>
+</tbody>
+</table></details>
+</div>
+</div>
 </div>
 <div class="section level2">
 <h2 id="larger-problems">Larger problems<a class="anchor" aria-label="anchor" href="#larger-problems"></a>
