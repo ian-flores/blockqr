@@ -115,14 +115,20 @@ test_that("fast_blas = FALSE sends everything to base R", {
 })
 
 test_that("reference BLAS detection from the library path", {
+    # threads = -1: as a BLAS that reports no thread count (a threaded BLAS
+    # is never reference), so the path rules are tested with every BLAS
     is_ref <- function(path, windows = FALSE)
-        blockqr:::.blas_is_reference(path, windows)
-    skip_if(blockqr:::.blas_threads() > 0L)   # a threaded BLAS is never reference
+        blockqr:::.blas_is_reference(path, windows, threads = -1L)
+    expect_false(blockqr:::.blas_is_reference("/usr/lib64/libblas.so.3",
+                                              FALSE, threads = 4L))
     expect_true(is_ref("/usr/lib/aarch64-linux-gnu/blas/libblas.so.3.12.1"))
     expect_true(is_ref("/usr/lib64/libblas.so.3"))
     expect_true(is_ref("/Library/Frameworks/R.framework/Versions/4.6/Resources/lib/libRblas.0.dylib"))
     expect_true(is_ref("/opt/R/4.6.2/lib/R/lib/libRblas.so"))
     expect_true(is_ref("", windows = TRUE))
+    # R built with --disable-BLAS-shlib: the internal BLAS is in libR
+    expect_true(is_ref("/usr/local/lib/R/lib/libR.so"))
+    expect_true(is_ref("/Library/Frameworks/R.framework/Versions/4.6/Resources/lib/libR.dylib"))
     expect_false(is_ref("/Library/Frameworks/R.framework/Versions/4.6/Resources/lib/libRblas.vecLib.dylib"))
     expect_false(is_ref("/System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/Versions/A/libBLAS.dylib"))
     expect_false(is_ref("/usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3"))

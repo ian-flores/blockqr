@@ -197,7 +197,7 @@ bqr_lm.wfit <- function(x, y, w, offset = NULL, method = "qr", tol = 1e-07, sing
 #' @return See [stats::glm.fit()].
 #' @examples
 #' fit <- glm(cbind(ncases, ncontrols) ~ agegp + tobgp + alcgp,
-#'            data = esoph, family = binomial(), method = bqr_glm.fit)
+#'            data = esoph, family = binomial(), method = "bqr_glm.fit")
 #' ref <- glm(cbind(ncases, ncontrols) ~ agegp + tobgp + alcgp,
 #'            data = esoph, family = binomial())
 #' all.equal(coef(fit), coef(ref))

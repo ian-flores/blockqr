@@ -73,7 +73,7 @@ label_mar <- function(labels, cex = 0.85, font = 1)
     max(strwidth(labels, "inches", cex = cex, font = font)) / par("csi") + 1.2
 
 # One row per label, one series per column of 'a' / 'b'. Each series is a
-# segment from 'a' (open point) to 'b' (filled point) in its colour, rows
+# segment from 'a' (open point) to 'b' (filled point) in its color, rows
 # offset slightly when there are several series. Log x axis.
 dumbbell <- function(labels, a, b, col, xlab, xlim, xat = x_ticks,
                      xlabels = fmt_tick, ref = 1, mar_left = NULL,
@@ -478,6 +478,63 @@ for (k in mkeys) {
         `speedup ` = sprintf("%.2fx", m$glm / m$glm_bqr),
         check.names = FALSE), "lrrrrrr")
 }
+```
+
+## Reference BLAS
+
+The QR and model fits do most of their work in level-3 BLAS calls, so
+they need an optimized BLAS. R's reference BLAS (the default on Windows
+and in CRAN's macOS build, and Debian/Ubuntu's `libblas3`) runs those
+calls as plain loops. This comparison ran on one core of a Debian
+container (ARM64, Apple M-series host), with the blocked path forced
+(`path = "blocked"`) and only the BLAS switched: OpenBLAS with one thread,
+or the netlib reference BLAS.
+
+```{r refblas-data}
+rb_o <- bench("refblas/qr-openblas.csv")
+rb_r <- bench("refblas/qr-reference.csv")
+stopifnot(identical(rb_o[c("n", "p")], rb_r[c("n", "p")]))
+rb_lab <- sprintf("%s x %d", format(rb_o$n, big.mark = ",", scientific = FALSE,
+                                    trim = TRUE), rb_o$p)
+```
+
+* **With OpenBLAS** the blocked code is
+  `r rng(rb_o$sp_qr)` the speed of base R for the QR and
+  `r rng(rb_o$sp_lm)` for least squares, the low ends at 64 columns.
+* **With the reference BLAS** it is slower at every size:
+  `r rng(rb_r$sp_qr, function(v) sprintf("%.2fx", v))` for the QR and
+  `r rng(rb_r$sp_lm, function(v) sprintf("%.2fx", v))` for least squares.
+  Blocking buys nothing when the matrix products are plain loops, and
+  forming the block reflectors is extra work.
+
+So when the loaded BLAS looks like the reference one, `path = "auto"`
+leaves `bqr()`, `blm()`, `bqr_glm.fit()` and the other QR functions to
+base R, and they run at base R's speed (see `bqr_use_blocked()` and its
+`fast_blas` argument). The other functions do not need an optimized
+BLAS and keep their speedups with the reference one (in the same
+container, `bcor()` was 38-47x and `bdist()` 3-19x faster than base R).
+
+```{r refblas-plot, fig.height = 5.4, fig.alt = sprintf("Dot plot of the speedup of blockqr's blocked QR and least squares over base R for 16 matrix sizes from 5,000 x 64 to 100,000 x 200, on one core, log scale. With OpenBLAS (filled points) the speedup is %s for the QR and %s for least squares; with the reference BLAS (hollow points) it is %s and %s, below 1 at every size.", rng(rb_o$sp_qr), rng(rb_o$sp_lm), rng(rb_r$sp_qr, function(v) sprintf('%.2fx', v)), rng(rb_r$sp_lm, function(v) sprintf('%.2fx', v)))}
+op <- desert_par()
+layout(matrix(1:2, 2), heights = c(0.1, 1))
+strip_legend(legend = c("qr()", "least squares (.lm.fit())",
+                        "hollow: reference BLAS", "filled: OpenBLAS"),
+             col = c(gold, red, ink, ink), pch = c(21, 21, 1, 19),
+             pt.bg = c(gold, red, NA, NA), pt.cex = 1.2)
+dumbbell(rb_lab, a = cbind(rb_r$sp_qr, rb_r$sp_lm),
+         b = cbind(rb_o$sp_qr, rb_o$sp_lm), col = c(gold, red),
+         xlab = "speedup vs base R (log scale)", xlim = c(0.3, 5))
+par(op)
+```
+
+```{r refblas-table, results = "asis"}
+details("Table", data.frame(
+    size = rb_lab,
+    `QR, OpenBLAS` = sprintf("%.2fx", rb_o$sp_qr),
+    `QR, reference` = sprintf("%.2fx", rb_r$sp_qr),
+    `least squares, OpenBLAS` = sprintf("%.2fx", rb_o$sp_lm),
+    `least squares, reference` = sprintf("%.2fx", rb_r$sp_lm),
+    check.names = FALSE), "lrrrr")
 ```
 
 ## Correlation and covariance {.tabset}

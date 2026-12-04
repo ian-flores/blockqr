@@ -168,7 +168,7 @@ test_that("direct kernels give base R's bits, so ties stay ties", {
     set.seed(41)
     x <- matrix(round(runif(203 * 37) * 10) / 10, 203)
     for (m in c("euclidean", "manhattan", "maximum", "canberra", "minkowski"))
-        for (t in c(1L, 3L)) {
+        for (t in unique(c(1L, max(test_thread_counts[test_thread_counts <= 3L])))) {
             a <- dist(x, m, p = 3)
             b <- with_opt(list(blockqr.dist_gram_min = Inf),
                           bdist(x, m, p = 3, threads = t, path = "blocked"))

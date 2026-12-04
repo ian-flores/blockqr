@@ -9,12 +9,17 @@
  * unit stride (plus unrolled versions for data without NA / Inf).
  *
  * Euclidean distances on finite data with enough columns use the identity
- * |a - b|^2 = |a|^2 + |b|^2 - 2 a.b on column-centred data, with the inner
+ * |a - b|^2 = |a|^2 + |b|^2 - 2 a.b on column-centered data, with the inner
  * products from tiled dgemm calls. Any pair whose squared distance is small
  * relative to |a|^2 + |b|^2 (where that identity cancels digits) is
  * recomputed directly.
  */
 #define USE_FC_LEN_T
+/* omp.h before the R headers: Rinternals.h defines 'match' as a macro,
+   which breaks LLVM libomp's omp.h (declare variant match(...)). */
+#ifdef _OPENMP
+# include <omp.h>
+#endif
 #include <R.h>
 #include <Rinternals.h>
 #include <Rmath.h>
@@ -24,9 +29,6 @@
 #include <string.h>
 #include <stdint.h>
 #include "ksum.h"
-#ifdef _OPENMP
-# include <omp.h>
-#endif
 
 #ifndef FCONE
 # define FCONE
@@ -347,6 +349,7 @@ static inline double pair(const kern *k, const double *a, const double *b)
 static void dist_direct(int n, const double *xt, const kern *k, double *d,
 			int nthreads)
 {
+    (void) nthreads;  /* unused without OpenMP */
     int nc = k->nc;
     int bj = (int) (32768 / (nc > 0 ? nc : 1));
     if (bj < 8) bj = 8;
@@ -385,6 +388,7 @@ static void dist_direct(int n, const double *xt, const kern *k, double *d,
 static void dist_gram(int n, const double *x, const double *xt,
 		      const kern *k, double *d, int nthreads)
 {
+    (void) nthreads;  /* unused without OpenMP */
     int nc = k->nc;
     const double one = 1.0, zero = 0.0;
     double *xc = (double *) R_alloc((size_t) n * nc, sizeof(double));
@@ -434,7 +438,7 @@ static void dist_gram(int n, const double *x, const double *xt,
 }
 
 /* Euclidean on data with NA/NaN (no Inf): per pair, only coordinates present
- * in both rows count. With z = centred data zero-filled at missing values,
+ * in both rows count. With z = centered data zero-filled at missing values,
  * q = z^2 and m = the 0/1 presence mask, every per-pair sum is a matrix
  * product: cross products z z', sums of squares q m' and m q', and the
  * number of shared coordinates m m'. Base R's rescaling to all nc columns
@@ -443,6 +447,7 @@ static void dist_gram(int n, const double *x, const double *xt,
 static void dist_gram_na(int n, const double *x, const double *xt,
 			 const kern *k, double *d, int nthreads)
 {
+    (void) nthreads;  /* unused without OpenMP */
     int nc = k->nc;
     const double one = 1.0, zero = 0.0;
     size_t nn = (size_t) n * nc;
@@ -526,6 +531,7 @@ static void dist_binary_bits(int n, int nw, const uint64_t *nz,
 			     const uint64_t *ok, int anyna, double *d,
 			     int nthreads)
 {
+    (void) nthreads;  /* unused without OpenMP */
     int nchunks = (n + ICHUNK - 1) / ICHUNK;
     for (int J0 = 0; J0 < n; J0 += 256) {
 	R_CheckUserInterrupt();

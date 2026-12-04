@@ -145,7 +145,7 @@ c(base = c(base_pw), blockqr = c(fast_pw),
 `bcor()` sorts each column once and reads off each pair's ranks in a
 single pass in C.
 
-```{r spearman, fig.height = 3.2, fig.alt = "Paired horizontal bar chart of seconds for Spearman's rho: complete data with 200,000 rows and 8 items, where the gain is modest, and pairwise-complete data with 20,000 rows, 40 items and skipped answers, where bcor() is much faster. Each pair is labelled with its speedup."}
+```{r spearman, fig.height = 3.2, fig.alt = "Paired horizontal bar chart of seconds for Spearman's rho: complete data with 200,000 rows and 8 items, where the gain is modest, and pairwise-complete data with 20,000 rows, 40 items and skipped answers, where bcor() is much faster. Each pair is labeled with its speedup."}
 ex_time_chart(tribble(
     ~case,                    ~base,       ~fast,
     "complete, 200,000 x 8",  c(base_sp),  c(fast_sp),

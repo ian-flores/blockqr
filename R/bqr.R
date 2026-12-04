@@ -13,12 +13,19 @@
 #'
 #' For small problems blocking does not pay off, and with `path = "auto"`
 #' the call is forwarded to `base::qr(x, tol, LAPACK = FALSE)`; see
-#' [bqr_use_blocked()] for the rule.
+#' [bqr_use_blocked()] for the rule. With `LAPACK = TRUE` the call always
+#' goes to `base::qr(x, tol = tol, LAPACK = TRUE, ...)` (LAPACK's
+#' `dgeqp3`, which pivots differently and has no blocked counterpart here).
 #'
 #' @param x a numeric matrix (or an object coercible by [as.matrix()]).
 #'   Non-finite values are an error, as in `qr()`.
 #' @param tol tolerance for detecting linear dependencies, as in [qr()].
-#' @param nb block (panel) size of the blocked algorithm.
+#' @param LAPACK logical, as in [qr()]: if `TRUE`, use LAPACK via
+#'   `base::qr()` (see Details).
+#' @param ... further arguments passed to `base::qr()` when the call is
+#'   forwarded to it, and otherwise ignored, as in [qr()].
+#' @param nb block (panel) size of the blocked algorithm. Defaults to
+#'   `getOption("blockqr.nb", 32)`.
 #' @param path `"auto"` (blocked only for large enough problems),
 #'   `"blocked"` (always use the blocked code) or `"base"` (always use
 #'   `base::qr()`). The default can be set with
@@ -39,19 +46,27 @@
 #' y <- rnorm(200)
 #' all.equal(qr.coef(q, y), qr.coef(qr(x), y))
 #' @export
-bqr <- function(x, tol = 1e-07, nb = 32L,
+bqr <- function(x, tol = 1e-07, LAPACK = FALSE, ...,
+                nb = getOption("blockqr.nb", 32L),
                 path = getOption("blockqr.path", "auto"),
                 panel = c("level2", "level1"))
 {
-    path <- match.arg(path, c("auto", "blocked", "base"))
+    path <- .check_path(path)
     panel <- match.arg(panel)
+    if (!isFALSE(LAPACK)) {
+        .route(path, "bqr", "base R (qr, LAPACK)")
+        return(base::qr(x, tol = tol, LAPACK = LAPACK, ...))
+    }
     tol <- .check_tol(tol)
     nb <- .check_nb(nb)
     x <- as.matrix(x)
     # complex input always goes to base R, whatever its size
     if (is.complex(x) || path == "base" ||
-        (path == "auto" && !bqr_use_blocked(nrow(x), ncol(x))))
-        return(base::qr(x, tol = tol, LAPACK = FALSE))
+        (path == "auto" && !bqr_use_blocked(nrow(x), ncol(x)))) {
+        .route(path, "bqr", "base R (qr)")
+        return(base::qr(x, tol = tol, LAPACK = FALSE, ...))
+    }
+    .route(path, "bqr", "blocked QR")
     p <- as.integer(ncol(x))
     if (is.na(p)) stop("invalid ncol(x)")
     n <- as.integer(nrow(x))
@@ -69,7 +84,8 @@ bqr <- function(x, tol = 1e-07, nb = 32L,
 #'
 #' With `path = "auto"`, [bqr()], [bqr_lm.fit()], [blm()] and
 #' [bqr_glm.fit()] use the blocked algorithm only when
-#' `p >= p_min` (default 64), `n * p^2 >= work_min` (default 2e8), and
+#' `p >= p_min` and `n >= p_min` (default 64), `n * p^2 >= work_min`
+#' (default 2e8), and
 #' either `n / p <= tall_max` or `p >= tall_p_min` (default 300);
 #' otherwise they forward to the unblocked base R code (`qr()`,
 #' `.lm.fit()`), which is as fast or faster there. They also forward
@@ -79,13 +95,18 @@ bqr <- function(x, tol = 1e-07, nb = 32L,
 #' needs an optimized BLAS. With R's reference BLAS (the default on Windows
 #' and in CRAN's macOS build, and Debian/Ubuntu's `libblas3`) those calls
 #' are plain loops, and in the package benchmarks the blocked QR was
-#' 0.6-0.9x the speed of base R and the least-squares fit 0.45-0.8x, at
+#' 0.6-0.9x the speed of base R and the least-squares fit 0.4-0.8x, at
 #' every size tried. `fast_blas` defaults to `FALSE` when the loaded BLAS
 #' looks like the reference one: R's `Rblas` or a netlib `libblas` that
 #' reports no threads, and on Windows any BLAS, since there it cannot be
 #' identified. If you replaced `Rblas.dll` with an optimized build, set
 #' `options(blockqr.fast_blas = TRUE)`. [bcor()], [bdist()] and the other
 #' functions do not depend on this and stay fast with the reference BLAS.
+#' An R built with its internal BLAS linked into `libR` (configure option
+#' `--disable-BLAS-shlib`), which reports `libR` as the BLAS, is treated
+#' as reference too. A known limitation: FlexiBLAS is always treated as
+#' optimized, even when its `NETLIB` backend is selected; in that case set
+#' `options(blockqr.fast_blas = FALSE)`.
 #'
 #' The `tall_max` condition matters only on Linux with a multithreaded
 #' BLAS. There the BLAS speeds up base R's column-at-a-time code, while the
@@ -113,10 +134,11 @@ bqr <- function(x, tol = 1e-07, nb = 32L,
 #' @param fast_blas `TRUE` if the BLAS is an optimized one; see Details.
 #' @return `TRUE` or `FALSE`.
 #' @examples
-#' bqr_use_blocked(100, 5)
-#' bqr_use_blocked(1e4, 200)
-#' bqr_use_blocked(1e6, 200, tall_max = 300)   # very tall: base R
-#' bqr_use_blocked(1e6, 500, tall_max = 300)   # wide enough: blocked
+#' bqr_use_blocked(100, 5, fast_blas = TRUE)                    # small: base R
+#' bqr_use_blocked(1e4, 200, fast_blas = TRUE)                  # blocked
+#' bqr_use_blocked(1e6, 200, tall_max = 300, fast_blas = TRUE)  # very tall: base R
+#' bqr_use_blocked(1e6, 500, tall_max = 300, fast_blas = TRUE)  # wide enough: blocked
+#' bqr_use_blocked(1e4, 200, fast_blas = FALSE)                 # reference BLAS: base R
 #' @export
 bqr_use_blocked <- function(n, p,
                             p_min = getOption("blockqr.p_min", 64),
@@ -148,22 +170,28 @@ bqr_use_blocked <- function(n, p,
 
 # Is the BLAS R's reference (netlib) BLAS? Its level-3 routines are plain
 # loops, and the blocked QR then loses to base R's level-1 code (0.6-0.9x
-# for QR, down to 0.45x for least squares, inst/bench/RESULTS.md). Judged
+# for QR, down to 0.4x for least squares, inst/bench/RESULTS.md). Judged
 # from the library R loaded: R's own Rblas (the default on Windows and in
 # CRAN's macOS build) or the Debian/Ubuntu netlib libblas. A BLAS that
 # reports threads (OpenBLAS, FlexiBLAS, MKL, BLIS) or is named as an
 # optimized one (Accelerate/vecLib, ATLAS, ...) is not. On Windows the
 # BLAS cannot be identified, so Rblas.dll is assumed; anyone who replaced
 # it sets options(blockqr.fast_blas = TRUE).
+#
+# An R configured with --disable-BLAS-shlib links its internal (reference)
+# BLAS into libR itself, and then reports libR.so / libR.dylib as the BLAS.
+# An empty path (BLAS unknown) off Windows is not taken as reference.
 .blas_is_reference <- function(path = .blas_path(),
-                               windows = .Platform$OS.type == "windows")
+                               windows = .Platform$OS.type == "windows",
+                               threads = .blas_threads())
 {
-    if (.blas_threads() > 0L) return(FALSE)
+    if (threads > 0L) return(FALSE)
     p <- tolower(path)
     if (grepl("veclib|accelerate|openblas|mkl|blis|atlas|flexiblas|armpl|goto",
               p)) return(FALSE)
     if (windows) return(TRUE)
     grepl("rblas", basename(p), fixed = TRUE) ||
+        startsWith(basename(p), "libr.") ||
         grepl("/blas/libblas", p, fixed = TRUE) ||
         grepl("/libblas\\.(so|dylib)", p)
 }
@@ -196,7 +224,7 @@ bqr_use_blocked <- function(n, p,
     as.double(tol)
 }
 
-.check_qr_y <- function(qr, y)
+.check_qr_y <- function(qr, y, finite = TRUE, call = sys.call(-1L))
 {
     if (!inherits(qr, "qr")) stop("argument is not a QR decomposition")
     if (isTRUE(attr(qr, "useLAPACK")) || is.complex(qr$qr))
@@ -211,8 +239,21 @@ bqr_use_blocked <- function(n, p,
         stop("'rank' must be between 0 and min(dim(qr$qr))")
     n <- as.integer(nrow(qr$qr))
     if (NROW(y) != n) stop("'qr' and 'y' must have the same number of rows")
+    # qr.qty() and qr.qy() refuse these ("NA/NaN/Inf in foreign function
+    # call"); qr.coef() returns NA, so bqr_coef() passes finite = FALSE
+    if (finite && !(is.numeric(y) || is.logical(y)) || finite && any(!is.finite(y)))
+        stop(errorCondition("NA/NaN/Inf in 'y'", call = call))
     storage.mode(y) <- "double"
     y
+}
+
+# The 'qr' matrix as doubles (a hand-made object may hold integers); the C
+# code reads it with REAL().
+.qr_double <- function(qr)
+{
+    q <- qr$qr
+    if (!is.double(q)) storage.mode(q) <- "double"
+    q
 }
 
 #' Blocked application of Q and Q^T, and least-squares coefficients
@@ -225,7 +266,7 @@ bqr_use_blocked <- function(n, p,
 #'
 #' @param qr a LINPACK-style `"qr"` object.
 #' @param y a numeric vector or matrix with `nrow(qr$qr)` rows.
-#' @param nb block size.
+#' @param nb block size. Defaults to `getOption("blockqr.nb", 32)`.
 #' @return As the corresponding base function.
 #' @examples
 #' x <- matrix(rnorm(500 * 40), 500, 40)
@@ -238,35 +279,35 @@ NULL
 
 #' @rdname bqr_qty
 #' @export
-bqr_qty <- function(qr, y, nb = 32L)
+bqr_qty <- function(qr, y, nb = getOption("blockqr.nb", 32L))
 {
     nb <- .check_nb(nb)
     y <- .check_qr_y(qr, y)
-    .Call(C_bqr_qy, qr$qr, as.double(qr$qraux), as.integer(qr$rank), y,
+    .Call(C_bqr_qy, .qr_double(qr), as.double(qr$qraux), as.integer(qr$rank), y,
           TRUE, as.integer(nb))
 }
 
 #' @rdname bqr_qty
 #' @export
-bqr_qy <- function(qr, y, nb = 32L)
+bqr_qy <- function(qr, y, nb = getOption("blockqr.nb", 32L))
 {
     nb <- .check_nb(nb)
     y <- .check_qr_y(qr, y)
-    .Call(C_bqr_qy, qr$qr, as.double(qr$qraux), as.integer(qr$rank), y,
+    .Call(C_bqr_qy, .qr_double(qr), as.double(qr$qraux), as.integer(qr$rank), y,
           FALSE, as.integer(nb))
 }
 
 #' @rdname bqr_qty
 #' @export
-bqr_coef <- function(qr, y, nb = 32L)
+bqr_coef <- function(qr, y, nb = getOption("blockqr.nb", 32L))
 {
     nb <- .check_nb(nb)
     im <- is.matrix(y)
-    y <- .check_qr_y(qr, if (im) y else as.matrix(y))
+    y <- .check_qr_y(qr, if (im) y else as.matrix(y), finite = FALSE)
     p <- ncol(qr$qr); k <- as.integer(qr$rank); ny <- ncol(y)
     coef <- matrix(NA_real_, p, ny)
     if (p > 0L && k > 0L) {
-        qty <- .Call(C_bqr_qy, qr$qr, as.double(qr$qraux), k, y, TRUE,
+        qty <- .Call(C_bqr_qy, .qr_double(qr), as.double(qr$qraux), k, y, TRUE,
                      as.integer(nb))
         R <- qr$qr[seq_len(k), seq_len(k), drop = FALSE]
         if (any(diag(R) == 0)) stop("exact singularity in 'qr.coef'")
@@ -289,7 +330,7 @@ bqr_coef <- function(qr, y, nb = 32L)
 #' @param x design matrix (finite values only).
 #' @param y response vector or matrix (finite values only).
 #' @param tol tolerance for the rank decision.
-#' @param nb block size.
+#' @param nb block size. Defaults to `getOption("blockqr.nb", 32)`.
 #' @param path see [bqr()].
 #' @return A list, see Description.
 #' @examples
@@ -298,19 +339,37 @@ bqr_coef <- function(qr, y, nb = 32L)
 #' z <- bqr_lm_fit(x, y, path = "blocked")
 #' all.equal(z$coefficients, .lm.fit(x, y)$coefficients)
 #' @export
-bqr_lm_fit <- function(x, y, tol = 1e-07, nb = 32L,
+bqr_lm_fit <- function(x, y, tol = 1e-07, nb = getOption("blockqr.nb", 32L),
                        path = getOption("blockqr.path", "auto"))
 {
-    path <- match.arg(path, c("auto", "blocked", "base"))
+    path <- .check_path(path)
+    .lm_fit_route(x, y, tol, nb, path, "bqr_lm_fit")
+}
+
+.lm_fit_route <- function(x, y, tol, nb, path, who)
+{
     tol <- .check_tol(tol)
     nb <- .check_nb(nb)
     d <- dim(x)
     if (path == "base" ||
-        (path == "auto" && length(d) == 2L && !bqr_use_blocked(d[1L], d[2L])))
+        (path == "auto" && length(d) == 2L && !bqr_use_blocked(d[1L], d[2L]))) {
+        .route(path, who, "base R (.lm.fit)")
         return(.lm.fit(x, y, tol = tol))
+    }
+    .route(path, who, "blocked QR")
     .Call(C_bqr_lmfit, x, y, tol, as.integer(nb))
 }
 
-# internal: the Cdqrls replacement used by bqr_lm.fit / bqr_glm.fit
+# internal: the Cdqrls replacement used by bqr_lm.fit / bqr_glm.fit. The
+# verbose message names the model-fitting function the user called; it is
+# looked up only when options(blockqr.verbose = TRUE).
 .bqr_cdqrls <- function(x, y, tol)
-    bqr_lm_fit(x, y, tol = tol, nb = getOption("blockqr.nb", 32L))
+{
+    path <- getOption("blockqr.path", "auto")
+    if (!is.character(path) || length(path) != 1L ||
+        !(path %in% c("auto", "blocked", "base")))
+        path <- .check_path(path, call = .route_caller()$call)
+    who <- if (identical(path, "auto") && isTRUE(getOption("blockqr.verbose")))
+        .route_caller()$name %||% "bqr_lm.fit" else ""
+    .lm_fit_route(x, y, tol, getOption("blockqr.nb", 32L), path, who)
+}

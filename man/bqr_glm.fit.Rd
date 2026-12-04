@@ -79,7 +79,7 @@ GPL (>= 2)) with only that call replaced.
 }
 \examples{
 fit <- glm(cbind(ncases, ncontrols) ~ agegp + tobgp + alcgp,
-           data = esoph, family = binomial(), method = bqr_glm.fit)
+           data = esoph, family = binomial(), method = "bqr_glm.fit")
 ref <- glm(cbind(ncases, ncontrols) ~ agegp + tobgp + alcgp,
            data = esoph, family = binomial())
 all.equal(coef(fit), coef(ref))

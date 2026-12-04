@@ -9,7 +9,7 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", dev = "png",
 
 An analyst has 100 measurements on a few hundred thousand households and
 wants their principal components. The variables are on different scales,
-so each column is first centred and divided by its standard deviation,
+so each column is first centered and divided by its standard deviation,
 with `scale()` or with `prcomp(scale. = TRUE)`, which calls `scale()`. On
 tens of millions of cells `scale()` is slow, because it builds several
 temporary copies of the matrix. `bscale()` does each column in one pass
@@ -66,9 +66,9 @@ timing <- do.call(rbind, runs)
 timing
 ```
 
-```{r timing-chart, fig.alt = "Paired horizontal bars of seconds taken by scale() and bscale() on matrices of 100,000, 200,000 and 400,000 rows by 100 columns. The scale() bars are several times longer than the bscale() bars at every size, and each pair is labelled with the speedup."}
+```{r timing-chart, fig.alt = "Paired horizontal bars of seconds taken by scale() and bscale() on matrices of 100,000, 200,000 and 400,000 rows by 100 columns. The scale() bars are several times longer than the bscale() bars at every size, and each pair is labeled with the speedup."}
 ex_time_chart(timing[, c("case", "base", "fast")],
-              title = "Centring and scaling 100 columns",
+              title = "Centering and scaling 100 columns",
               base_label = "scale()", fast_label = "bscale()")
 ```
 
@@ -80,8 +80,8 @@ stay missing.
 
 `prcomp(x, scale. = TRUE)` standardizes with `scale()` internally. Doing
 the standardization with `bscale()` first and then calling
-`prcomp(center = FALSE)` (the data are already centred) gives the
-identical result, including the stored centres and scales. Missing values must be removed before PCA;
+`prcomp(center = FALSE)` (the data are already centered) gives the
+identical result, including the stored centers and scales. Missing values must be removed before PCA;
 here incomplete rows are dropped.
 
 ```{r pca}

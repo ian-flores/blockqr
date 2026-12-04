@@ -13,14 +13,16 @@
 #'
 #' Values agree with [stats::acf()] to rounding error (absolute differences
 #' of order `1e-15` relative to the lag-0 value), not bit for bit.
-#' `type = "partial"` is passed to [stats::pacf()].
+#' `type = "partial"` is passed to [stats::pacf()], and series containing
+#' `Inf` or values whose squares overflow to [stats::acf()], because the
+#' FFT would spread such values over every lag.
 #'
 #' @inheritParams stats::acf
 #' @param x A univariate or multivariate numeric time series object,
 #'   numeric vector or numeric matrix, as for
 #'   [stats::acf()].
 #' @param path `"auto"` (default) uses the FFT when
-#'   `lag.max >= getOption("blockqr.acf_fft_min_lag", 128)` and
+#'   `lag.max >= .opt_num("blockqr.acf_fft_min_lag", 128)` and
 #'   [stats::acf()] otherwise; `"blocked"` and `"base"` force one or the
 #'   other. Defaults to `getOption("blockqr.path", "auto")`.
 #' @return As for [stats::acf()].
@@ -36,15 +38,17 @@ bacf <- function(x, lag.max = NULL,
                  path = getOption("blockqr.path", "auto"))
 {
     type <- match.arg(type)
-    path <- match.arg(path, c("auto", "blocked", "base"))
+    path <- .check_path(path)
     m <- match.call()
     m$path <- NULL
     if (type == "partial") {
+        .route(path, "bacf", "base R (stats::pacf)")
         m[[1L]] <- quote(stats::pacf)
         m$type <- NULL
         return(eval(m, parent.frame()))
     }
     to_base <- function() {
+        .route(path, "bacf", "base R (stats::acf)")
         m[[1L]] <- quote(stats::acf)
         eval(m, parent.frame(2L))
     }
@@ -52,7 +56,7 @@ bacf <- function(x, lag.max = NULL,
     # Decide the auto hand-off before copying the input: the default
     # lag.max (10 * log10(n)) and any explicit lag.max below the cutoff
     # always go to acf().
-    min_lag <- getOption("blockqr.acf_fft_min_lag", 128)
+    min_lag <- .opt_num("blockqr.acf_fft_min_lag", 128)
     if (path == "auto" &&
         ((is.null(lag.max) && 10 * log10(NROW(x)) < min_lag) ||
          (is.numeric(lag.max) && length(lag.max) == 1L &&
@@ -75,6 +79,12 @@ bacf <- function(x, lag.max = NULL,
         stop("'lag.max' must be at least 0")
     if (path == "auto" && lag.max < min_lag)
         return(to_base())
+    # An FFT spreads a non-finite value (or one whose square overflows)
+    # over every lag, where base R's direct sums keep it local: hand off.
+    # Checked before demeaning, which turns Inf into NaN.
+    if (any(is.infinite(x)) || !is.finite(sum(x^2, na.rm = TRUE)))
+        return(to_base())
+    .route(path, "bacf", "blocked kernel (FFT)")
     if (demean)
         x <- sweep(x, 2, colMeans(x, na.rm = TRUE), check.margin = FALSE)
     lag <- matrix(1, nser, nser)

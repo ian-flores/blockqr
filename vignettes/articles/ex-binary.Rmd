@@ -74,7 +74,7 @@ timing <- do.call(rbind, runs)
 timing
 ```
 
-```{r timing-chart, fig.alt = "Paired horizontal bars of seconds taken by dist(method = 'binary') and bdist(method = 'binary') for 1,000, 2,000 and 4,000 sites with 300 species. The base R bars take seconds and grow with size; the blockqr bars are barely visible. Each pair is labelled with the speedup."}
+```{r timing-chart, fig.alt = "Paired horizontal bars of seconds taken by dist(method = 'binary') and bdist(method = 'binary') for 1,000, 2,000 and 4,000 sites with 300 species. The base R bars take seconds and grow with size; the blockqr bars are barely visible. Each pair is labeled with the speedup."}
 ex_time_chart(timing[, c("case", "base", "fast")],
               title = "Binary (Jaccard) distances, 300 species",
               base_label = "dist()", fast_label = "bdist()")

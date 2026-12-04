@@ -108,7 +108,7 @@ by_stores$speedup <- round(by_stores$base / by_stores$fast, 1)
 by_stores
 ```
 
-```{r by-stores, fig.alt = "Paired horizontal bar chart of seconds for the least-squares QR step with 100,000 rows and about 120, 220 and 320 columns, .lm.fit() against bqr_lm_fit(). Base R time grows quickly with the number of columns and the gap widens; each pair is labelled with its speedup."}
+```{r by-stores, fig.alt = "Paired horizontal bar chart of seconds for the least-squares QR step with 100,000 rows and about 120, 220 and 320 columns, .lm.fit() against bqr_lm_fit(). Base R time grows quickly with the number of columns and the gap widens; each pair is labeled with its speedup."}
 ex_time_chart(tibble(case = paste(by_stores$columns, "columns"),
                      base = by_stores$base, fast = by_stores$fast),
               title = "QR step, 100,000 rows, live run",
@@ -161,7 +161,7 @@ c(base = g1$iter, blockqr = g2$iter)
 
 ## Summary
 
-```{r summary, fig.height = 3.6, fig.alt = "Paired horizontal bar chart of seconds for three fits of the 300-store model: lm() against blm() and the QR step alone on 100,000 rows, and logistic glm() against glm with method bqr_glm.fit on 50,000 rows. blockqr is faster in each case, by the most in the QR step; each pair is labelled with its speedup."}
+```{r summary, fig.height = 3.6, fig.alt = "Paired horizontal bar chart of seconds for three fits of the 300-store model: lm() against blm() and the QR step alone on 100,000 rows, and logistic glm() against glm with method bqr_glm.fit on 50,000 rows. blockqr is faster in each case, by the most in the QR step; each pair is labeled with its speedup."}
 ex_time_chart(tribble(
     ~case,                          ~base,      ~fast,
     "QR step only",                 c(t_base),  c(t_bqr),
@@ -211,6 +211,8 @@ predictors) gain nothing: the blocked QR is slower there, so `blm()`
 hands them to `lm()`'s own code (see `?bqr_use_blocked`: the blocked path
 is used when there are at least 64 columns and rows times columns squared
 is at least `2e8`, and, on Linux with a multithreaded BLAS, at least 300
-columns or at most 300 rows per column). When most of the time goes into `model.frame()` and
+columns or at most 300 rows per column). With R's reference BLAS (the
+default on Windows) it is never used, because there it is slower
+everywhere. When most of the time goes into `model.frame()` and
 `model.matrix()`, for example with many character columns converted to
 factors on every call, `blm()` cannot help with that part.

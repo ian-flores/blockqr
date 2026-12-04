@@ -9,7 +9,7 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", dev = "png",
 
 A vibration sensor records 100 readings a second, so one day of data is
 8.64 million values. To see the slow trend under the noise, an engineer
-smooths it with a centred moving average a few seconds wide, that is,
+smooths it with a centered moving average a few seconds wide, that is,
 hundreds of terms. `filter()` computes each output with its own loop over
 the filter terms, so its cost grows with the width of the filter.
 `bfilter()` computes blocks of outputs together so the inner loop runs
@@ -74,7 +74,7 @@ timing <- do.call(rbind, runs)
 timing
 ```
 
-```{r timing-chart, fig.alt = "Paired horizontal bars of seconds taken by filter() and bfilter() for centred moving averages of 11, 101 and 501 terms on 8.64 million readings. The filter() bar grows roughly in proportion to the width; the bfilter() bar grows much more slowly. Each pair is labelled with the speedup."}
+```{r timing-chart, fig.alt = "Paired horizontal bars of seconds taken by filter() and bfilter() for centered moving averages of 11, 101 and 501 terms on 8.64 million readings. The filter() bar grows roughly in proportion to the width; the bfilter() bar grows much more slowly. Each pair is labeled with the speedup."}
 show <- timing[timing$width %in% c(11, 101, 501), ]
 ex_time_chart(tibble(case = sprintf("%d terms", show$width),
                      base = show$base, fast = show$fast),

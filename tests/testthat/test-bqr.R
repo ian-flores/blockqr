@@ -186,3 +186,32 @@ test_that("tall designs (long-vector panel code paths) match base", {
     expect_equal(bqr_lm_fit(x, y, path = "blocked")$coefficients,
                  .lm.fit(x, y)$coefficients, tolerance = 1e-8)
 })
+
+test_that("bqr_qty() and bqr_qy() reject non-finite y like qr.qty()", {
+    set.seed(31)
+    x <- matrix(rnorm(60 * 5), 60); q <- bqr(x, path = "blocked")
+    for (bad in list(NA_real_, NaN, Inf, -Inf)) {
+        y <- rnorm(60); y[7] <- bad
+        expect_error(qr.qty(q, y))
+        expect_error(bqr_qty(q, y), "NA/NaN/Inf in 'y'", fixed = TRUE)
+        expect_error(bqr_qy(q, y), "NA/NaN/Inf in 'y'", fixed = TRUE)
+        e <- tryCatch(bqr_qty(q, y), error = identity)
+        expect_identical(deparse(conditionCall(e)[[1L]]), "bqr_qty")
+        # qr.coef() returns NA there, and so does bqr_coef()
+        expect_identical(bqr_coef(q, y), qr.coef(q, y))
+    }
+    expect_error(bqr_qty(q, as.character(rnorm(60))), "NA/NaN/Inf in 'y'", fixed = TRUE)
+    expect_equal(bqr_qty(q, rep(TRUE, 60)), qr.qty(q, rep(1, 60)))
+})
+
+test_that("a 'qr' object with integer storage works", {
+    x <- matrix(c(2L, 0L, 0L, 0L, 3L, 0L, 1L, 1L, 4L, 1L, 2L, 5L), 4)
+    q <- qr(x)
+    qi <- q
+    qi$qr <- matrix(as.integer(round(q$qr)), nrow(q$qr), dimnames = dimnames(q$qr))
+    qd <- qi; storage.mode(qd$qr) <- "double"
+    y <- matrix(c(1, 2, 3, 4, 5, 6, 7, 8), 4)
+    expect_identical(bqr_qty(qi, y), bqr_qty(qd, y))
+    expect_identical(bqr_qy(qi, y), bqr_qy(qd, y))
+    expect_identical(bqr_coef(qi, y), bqr_coef(qd, y))
+})
