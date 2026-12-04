@@ -146,9 +146,10 @@ Real profiles have gaps. Here 1% of the values are missing. `bdist()`
 handles them exactly as `dist()` does: each pair uses the features
 present in both customers, and the sum is scaled up to all features. It
 still uses matrix products, now also of the pattern of missing values,
-which takes about four times the arithmetic. So the gain is much smaller.
-With 100 features, as here, `bdist()` may be no faster than `dist()`, or
-even slower; it pulls ahead only from a few hundred features:
+which takes about four times the arithmetic. So the gain is smaller than
+on complete data, and it depends more on the machine: with 100 features,
+as here, it ranges from slower than `dist()` to several times faster, and
+it grows with the number of features:
 
 ```{r na}
 x_na <- customers(4000)
@@ -157,9 +158,10 @@ t_base <- ex_time(dist(x_na), times = 1)
 t_fast <- ex_time(bdist(x_na), times = 3)
 c(base = t_base, blockqr = t_fast, speedup = round(t_base / t_fast, 1))
 all.equal(as.numeric(attr(t_base, "value")), as.numeric(attr(t_fast, "value")))
+na_speedup <- t_base / t_fast
 ```
 
-If you would fill in missing values before clustering anyway (with the
+On this build, that was `r ex_fmt_x(na_speedup)`. If you would fill in missing values before clustering anyway (with the
 column mean, say), do that first and you get the full speed of the
 complete-data path:
 
