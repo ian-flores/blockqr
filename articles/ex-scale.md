@@ -20,6 +20,7 @@ does not use threads, so OpenMP makes no difference here.
 ``` r
 
 library(blockqr)
+library(tibble)
 source("_example-helpers.R")
 ```
 
@@ -59,16 +60,20 @@ runs <- lapply(sizes, function(n) {
     t_base <- ex_time(scale(x), times = 1)
     t_fast <- ex_time(bscale(x), times = 3)
     same <- identical(attr(t_base, "value"), attr(t_fast, "value"))
-    data.frame(case = sprintf("%s x 100", format(n, big.mark = ",", scientific = FALSE)),
-               base = as.numeric(t_base), fast = as.numeric(t_fast),
-               identical = same)
+    tibble(case      = sprintf("%s x 100", format(n, big.mark = ",", scientific = FALSE)),
+           base      = as.numeric(t_base),
+           fast      = as.numeric(t_fast),
+           speedup   = round(base / fast, 1),
+           identical = same)
 })
 timing <- do.call(rbind, runs)
-transform(timing, speedup = round(base / fast, 1))
-#>            case  base  fast identical speedup
-#> 1 100,000 x 100 0.563 0.084      TRUE     6.7
-#> 2 200,000 x 100 1.137 0.167      TRUE     6.8
-#> 3 400,000 x 100 2.318 0.327      TRUE     7.1
+timing
+#> # A tibble: 3 × 5
+#>   case           base   fast speedup identical
+#>   <chr>         <dbl>  <dbl>   <dbl> <lgl>    
+#> 1 100,000 x 100 0.532 0.0790     6.7 TRUE     
+#> 2 200,000 x 100 1.11  0.159      7   TRUE     
+#> 3 400,000 x 100 2.10  0.317      6.6 TRUE
 ```
 
 ``` r
@@ -112,7 +117,7 @@ pca_base <- attr(t_base, "value")
 pca_fast <- attr(t_fast, "value")
 c(base = t_base, blockqr = t_fast, speedup = round(t_base / t_fast, 2))
 #>    base blockqr speedup 
-#>   3.309   2.422   1.370
+#>   2.979   2.408   1.240
 parts <- c("sdev", "rotation", "center", "scale", "x")
 identical(pca_base[parts], pca_fast[parts])
 #> [1] TRUE
@@ -142,7 +147,7 @@ bench_dir <- system.file("bench", package = "blockqr")
 read_scale <- function(file, label) {
     d <- read.csv(file.path(bench_dir, file))
     d <- d[d$kernel == "scale" & d$size == "20000x500", ]
-    data.frame(case = label, base = d$base_sec, fast = d$new_sec)
+    tibble(case = label, base = d$base_sec, fast = d$new_sec)
 }
 stored <- rbind(read_scale("gcp/arm/misc-1.csv", "ARM server"),
                 read_scale("gcp/x86/misc-1.csv", "x86 server"),

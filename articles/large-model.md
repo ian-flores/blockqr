@@ -18,6 +18,7 @@ the gap is usually larger.
 
 library(blockqr)
 library(splines)
+library(tibble)
 sessionInfo()$BLAS
 #> [1] "/usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3"
 ```
@@ -31,22 +32,35 @@ weekday, and noise.
 ``` r
 
 make_sales <- function(n, n_stores) {
-    d <- data.frame(
+    store_effect <- rnorm(n_stores, sd = 2)
+    tibble(
         store   = factor(sample(sprintf("s%03d", 1:n_stores), n, replace = TRUE)),
         day     = sample(1:365, n, replace = TRUE),
         weekday = factor(sample(c("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),
                                 n, replace = TRUE)),
-        price   = runif(n, 1, 10)
+        price   = runif(n, 1, 10),
+        sales   = 50 + store_effect[as.integer(store)] +
+                  5 * sin(2 * pi * day / 365) - 1.5 * price + rnorm(n, sd = 3)
     )
-    store_eff <- rnorm(n_stores, sd = 2)
-    d$sales <- 50 + store_eff[as.integer(d$store)] +
-        5 * sin(2 * pi * d$day / 365) - 1.5 * d$price +
-        rnorm(n, sd = 3)
-    d
 }
 set.seed(42)
 n <- 100000
 d <- make_sales(n, 300)
+d
+#> # A tibble: 100,000 × 5
+#>    store   day weekday price sales
+#>    <fct> <int> <fct>   <dbl> <dbl>
+#>  1 s100    158 Sat      1.83  52.0
+#>  2 s198      2 Mon      4.13  43.3
+#>  3 s091     64 Fri      1.49  57.8
+#>  4 s212     85 Mon      3.54  54.9
+#>  5 s281    323 Wed      2.31  40.2
+#>  6 s024    346 Sun      7.35  41.0
+#>  7 s080    168 Wed      4.27  46.7
+#>  8 s016     18 Sat      2.47  53.6
+#>  9 s243     12 Wed      5.45  44.7
+#> 10 s003    221 Tue      6.61  37.0
+#> # ℹ 99,990 more rows
 
 form <- sales ~ store + ns(day, df = 12) + weekday * price
 p <- ncol(model.matrix(form, d))
@@ -68,7 +82,7 @@ t_lm  <- ex_time(fit_lm  <- lm(form, data = d), times = 1)
 t_blm <- ex_time(fit_blm <- blm(form, data = d), times = 1)
 c(lm = c(t_lm), blm = c(t_blm), speedup = round(t_lm / t_blm, 2))
 #>      lm     blm speedup 
-#>   3.063   1.159   2.640
+#>   3.104   1.175   2.640
 ```
 
 Part of the time in both fits is spent building the model matrix, which
@@ -83,7 +97,7 @@ t_base <- ex_time(f1 <- .lm.fit(X, y), times = 1)
 t_bqr  <- ex_time(f2 <- bqr_lm_fit(X, y))
 c(base = c(t_base), blockqr = c(t_bqr), speedup = round(t_base / t_bqr, 2))
 #>    base blockqr speedup 
-#>   2.801   0.935   3.000
+#>   2.847   0.893   3.190
 all.equal(f1$coefficients, f2$coefficients)
 #> [1] TRUE
 ```
@@ -108,27 +122,29 @@ still with 100,000 rows:
 
 ``` r
 
-by_stores <- do.call(rbind, lapply(c(100, 200), function(s) {
-    ds <- make_sales(n, s)
+time_qr <- function(n_stores) {
+    ds <- make_sales(n, n_stores)
     Xs <- model.matrix(form, ds)
-    tb <- ex_time(.lm.fit(Xs, ds$sales), times = 1)
-    tf <- ex_time(bqr_lm_fit(Xs, ds$sales))
-    data.frame(columns = ncol(Xs), base = c(tb), fast = c(tf))
-}))
-by_stores <- rbind(by_stores, data.frame(columns = p, base = c(t_base),
-                                         fast = c(t_bqr)))
+    tibble(columns = ncol(Xs),
+           base    = c(ex_time(.lm.fit(Xs, ds$sales), times = 1)),
+           fast    = c(ex_time(bqr_lm_fit(Xs, ds$sales))))
+}
+by_stores <- rbind(time_qr(100), time_qr(200),
+                   tibble(columns = p, base = c(t_base), fast = c(t_bqr)))
 by_stores$speedup <- round(by_stores$base / by_stores$fast, 1)
 by_stores
+#> # A tibble: 3 × 4
 #>   columns  base  fast speedup
-#> 1     125 0.504 0.305     1.7
-#> 2     225 2.854 0.566     5.0
-#> 3     325 2.801 0.935     3.0
+#>     <int> <dbl> <dbl>   <dbl>
+#> 1     125 0.466 0.338     1.4
+#> 2     225 1.49  0.553     2.7
+#> 3     325 2.85  0.893     3.2
 ```
 
 ``` r
 
-ex_time_chart(data.frame(case = paste(by_stores$columns, "columns"),
-                         base = by_stores$base, fast = by_stores$fast),
+ex_time_chart(tibble(case = paste(by_stores$columns, "columns"),
+                     base = by_stores$base, fast = by_stores$fast),
               title = "QR step, 100,000 rows, live run",
               fast_label = "bqr_lm_fit()", base_label = ".lm.fit()")
 ```
@@ -189,7 +205,7 @@ t_bglm <- ex_time(
     times = 1)
 c(glm = c(t_glm), blockqr = c(t_bglm), speedup = round(t_glm / t_bglm, 2))
 #>     glm blockqr speedup 
-#>   7.440   3.664   2.030
+#>   7.398   3.545   2.090
 all.equal(coef(g1), coef(g2))
 #> [1] TRUE
 c(base = g1$iter, blockqr = g2$iter)
@@ -201,10 +217,11 @@ c(base = g1$iter, blockqr = g2$iter)
 
 ``` r
 
-ex_time_chart(data.frame(
-    case = c("QR step only", "lm() vs blm()", "logistic glm(), 50,000 rows"),
-    base = c(c(t_base), c(t_lm), c(t_glm)),
-    fast = c(c(t_bqr), c(t_blm), c(t_bglm))),
+ex_time_chart(tribble(
+    ~case,                          ~base,      ~fast,
+    "QR step only",                 c(t_base),  c(t_bqr),
+    "lm() vs blm()",                c(t_lm),    c(t_blm),
+    "logistic glm(), 50,000 rows",  c(t_glm),   c(t_bglm)),
     title = "300 stores, live run")
 ```
 
@@ -237,8 +254,8 @@ st <- do.call(rbind, lapply(c(x86 = "x86", arm = "arm"), function(m) {
 st$label <- paste0(ifelse(st$case == "qr_1e5_2000",
                           "qr(), 100,000 x 2,000", "lm(), 1,000,000 x 500"),
                    " (", st$machine, ")")
-ex_time_chart(data.frame(case = st$label, base = st$base_sec,
-                         fast = st$blockqr_sec),
+ex_time_chart(tibble(case = st$label, base = st$base_sec,
+                     fast = st$blockqr_sec),
               title = "Stored: 16-core machines")
 ```
 

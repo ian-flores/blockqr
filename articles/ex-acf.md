@@ -20,6 +20,7 @@ not use threads, so OpenMP makes no difference here.
 ``` r
 
 library(blockqr)
+library(tibble)
 source("_example-helpers.R")
 ```
 
@@ -34,8 +35,26 @@ divided by `(1 + 0.995) / (1 - 0.995) = 399`.
 ``` r
 
 set.seed(9)
-chains <- function(n, m = 4, phi = 0.995)
-    replicate(m, as.numeric(filter(rnorm(n), phi, method = "recursive")))
+ar_chain <- function(n, phi = 0.995)
+    as.numeric(filter(rnorm(n), phi, method = "recursive"))
+chains <- function(n)
+    tibble(chain_1 = ar_chain(n), chain_2 = ar_chain(n),
+           chain_3 = ar_chain(n), chain_4 = ar_chain(n))
+chains(100000)
+#> # A tibble: 100,000 × 4
+#>    chain_1 chain_2 chain_3 chain_4
+#>      <dbl>   <dbl>   <dbl>   <dbl>
+#>  1  -0.767   1.10  -0.287  -1.08  
+#>  2  -1.58   -0.593 -0.705  -1.69  
+#>  3  -1.71   -2.48  -1.35   -0.948 
+#>  4  -1.98   -3.45  -0.636  -2.29  
+#>  5  -1.54   -3.54   0.158  -2.25  
+#>  6  -2.72   -4.06  -0.0999  0.0946
+#>  7  -1.51   -3.66   0.997  -0.952 
+#>  8  -1.52   -4.29   0.778   0.222 
+#>  9  -1.76   -3.76   0.141   0.853 
+#> 10  -2.11   -3.19   0.554  -0.119 
+#> # ℹ 99,990 more rows
 ```
 
 The effective sample size uses Geyer’s initial positive sequence: add
@@ -53,7 +72,7 @@ ess_one <- function(rho, n) {
     n / tau
 }
 ess <- function(draws, lag.max, acf_fun) {
-    sum(apply(draws, 2, function(chain) {
+    sum(sapply(draws, function(chain) {
         rho <- acf_fun(chain, lag.max = lag.max, plot = FALSE)$acf[, 1, 1]
         ess_one(rho, length(chain))
     }))
@@ -74,18 +93,22 @@ runs <- lapply(lengths, function(n) {
     draws <- chains(n)
     t_base <- ex_time(ess(draws, 2000, acf), times = 1)
     t_fast <- ex_time(ess(draws, 2000, bacf), times = 3)
-    data.frame(case = sprintf("4 x %s draws", format(n, big.mark = ",", scientific = FALSE)),
-               base = as.numeric(t_base), fast = as.numeric(t_fast),
-               ess_acf = round(attr(t_base, "value")),
-               ess_bacf = round(attr(t_fast, "value")),
-               ess_true = round(4 * n / 399))
+    tibble(case     = sprintf("4 x %s draws", format(n, big.mark = ",", scientific = FALSE)),
+           base     = as.numeric(t_base),
+           fast     = as.numeric(t_fast),
+           speedup  = round(base / fast),
+           ess_acf  = round(attr(t_base, "value")),
+           ess_bacf = round(attr(t_fast, "value")),
+           ess_true = round(4 * n / 399))
 })
 timing <- do.call(rbind, runs)
-transform(timing, speedup = round(base / fast))
-#>                case  base  fast ess_acf ess_bacf ess_true speedup
-#> 1 4 x 100,000 draws 0.776 0.052    1099     1099     1003      15
-#> 2 4 x 200,000 draws 1.522 0.089    2055     2055     2005      17
-#> 3 4 x 400,000 draws 3.066 0.203    3912     3912     4010      15
+timing
+#> # A tibble: 3 × 7
+#>   case               base   fast speedup ess_acf ess_bacf ess_true
+#>   <chr>             <dbl>  <dbl>   <dbl>   <dbl>    <dbl>    <dbl>
+#> 1 4 x 100,000 draws 0.764 0.0480      16    1008     1008     1003
+#> 2 4 x 200,000 draws 1.52  0.0710      21    2111     2111     2005
+#> 3 4 x 400,000 draws 3.04  0.167       18    3985     3985     4010
 ```
 
 Both functions give the same effective sample size, close to the true
@@ -94,8 +117,8 @@ value. The autocorrelations themselves agree to rounding error:
 ``` r
 
 draws <- chains(100000)
-all.equal(acf(draws[, 1], lag.max = 2000, plot = FALSE)$acf,
-          bacf(draws[, 1], lag.max = 2000, plot = FALSE)$acf)
+all.equal(acf(draws$chain_1, lag.max = 2000, plot = FALSE)$acf,
+          bacf(draws$chain_1, lag.max = 2000, plot = FALSE)$acf)
 #> [1] TRUE
 ```
 
@@ -126,33 +149,35 @@ with the FFT forced (`path = "blocked"`):
 
 ``` r
 
-x <- chains(1e6, m = 1)[, 1]
+x <- ar_chain(1e6)
 lag_counts <- c(16, 64, 256, 1000, 4000)
 lag_runs <- lapply(lag_counts, function(L) {
     times <- if (L >= 1000) 1 else 3
     t_base <- ex_time(acf(x, lag.max = L, plot = FALSE), times = times)
     t_auto <- ex_time(bacf(x, lag.max = L, plot = FALSE), times = 3)
     t_fft  <- ex_time(bacf(x, lag.max = L, plot = FALSE, path = "blocked"), times = 3)
-    data.frame(lags = L, base = as.numeric(t_base), auto = as.numeric(t_auto),
-               fft = as.numeric(t_fft))
+    tibble(lags = L, base = as.numeric(t_base), auto = as.numeric(t_auto),
+           fft = as.numeric(t_fft))
 })
 lag_timing <- do.call(rbind, lag_runs)
 lag_timing
-#>   lags  base  auto   fft
-#> 1   16 0.037 0.036 0.121
-#> 2   64 0.083 0.082 0.130
-#> 3  256 0.265 0.130 0.133
-#> 4 1000 0.971 0.131 0.124
-#> 5 4000 3.810 0.183 0.136
+#> # A tibble: 5 × 4
+#>    lags   base   auto   fft
+#>   <dbl>  <dbl>  <dbl> <dbl>
+#> 1    16 0.0360 0.0360 0.122
+#> 2    64 0.0810 0.0800 0.122
+#> 3   256 0.261  0.118  0.118
+#> 4  1000 0.962  0.118  0.118
+#> 5  4000 3.77   0.118  0.118
 ```
 
 ``` r
 
 ex_speedup_chart(rbind(
-    data.frame(x = lag_timing$lags, speedup = lag_timing$base / lag_timing$auto,
-               group = "default (auto)"),
-    data.frame(x = lag_timing$lags, speedup = lag_timing$base / lag_timing$fft,
-               group = "FFT forced")),
+    tibble(x = lag_timing$lags, speedup = lag_timing$base / lag_timing$auto,
+           group = "default (auto)"),
+    tibble(x = lag_timing$lags, speedup = lag_timing$base / lag_timing$fft,
+           group = "FFT forced")),
     xlab = "lags (lag.max)", title = "One chain of 1,000,000 draws")
 ```
 
