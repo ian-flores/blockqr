@@ -49,6 +49,15 @@ bacf <- function(x, lag.max = NULL,
         eval(m, parent.frame(2L))
     }
     if (path == "base") return(to_base())
+    # Decide the auto hand-off before copying the input: the default
+    # lag.max (10 * log10(n)) and any explicit lag.max below the cutoff
+    # always go to acf().
+    min_lag <- getOption("blockqr.acf_fft_min_lag", 128)
+    if (path == "auto" &&
+        ((is.null(lag.max) && 10 * log10(NROW(x)) < min_lag) ||
+         (is.numeric(lag.max) && length(lag.max) == 1L &&
+          !is.na(lag.max) && lag.max < min_lag)))
+        return(to_base())
     series <- deparse1(substitute(x))
     x <- na.action(as.ts(x))
     x.freq <- frequency(x)
@@ -64,8 +73,7 @@ bacf <- function(x, lag.max = NULL,
     lag.max <- as.integer(min(lag.max, sampleT - 1L))
     if (is.na(lag.max) || lag.max < 0)
         stop("'lag.max' must be at least 0")
-    if (path == "auto" &&
-        lag.max < getOption("blockqr.acf_fft_min_lag", 128))
+    if (path == "auto" && lag.max < min_lag)
         return(to_base())
     if (demean)
         x <- sweep(x, 2, colMeans(x, na.rm = TRUE), check.margin = FALSE)
