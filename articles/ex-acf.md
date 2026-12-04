@@ -106,9 +106,9 @@ timing
 #> # A tibble: 3 × 7
 #>   case               base   fast speedup ess_acf ess_bacf ess_true
 #>   <chr>             <dbl>  <dbl>   <dbl>   <dbl>    <dbl>    <dbl>
-#> 1 4 x 100,000 draws 0.858 0.0490      18    1008     1008     1003
-#> 2 4 x 200,000 draws 1.71  0.0750      23    2111     2111     2005
-#> 3 4 x 400,000 draws 3.43  0.168       20    3985     3985     4010
+#> 1 4 x 100,000 draws 0.664 0.0390      17    1008     1008     1003
+#> 2 4 x 200,000 draws 1.34  0.0590      23    2111     2111     2005
+#> 3 4 x 400,000 draws 2.68  0.134       20    3985     3985     4010
 ```
 
 Both functions give the same effective sample size, close to the true
@@ -162,13 +162,13 @@ lag_runs <- lapply(lag_counts, function(L) {
 lag_timing <- do.call(rbind, lag_runs)
 lag_timing
 #> # A tibble: 5 × 4
-#>    lags   base   auto   fft
-#>   <dbl>  <dbl>  <dbl> <dbl>
-#> 1    16 0.0380 0.0380 0.136
-#> 2    64 0.0890 0.0880 0.134
-#> 3   256 0.293  0.130  0.136
-#> 4  1000 1.08   0.131  0.127
-#> 5  4000 4.28   0.138  0.133
+#>    lags   base   auto    fft
+#>   <dbl>  <dbl>  <dbl>  <dbl>
+#> 1    16 0.0290 0.0290 0.120 
+#> 2    64 0.0690 0.0700 0.136 
+#> 3   256 0.227  0.111  0.1000
+#> 4  1000 0.839  0.0990 0.0970
+#> 5  4000 3.31   0.1000 0.101
 ```
 
 ``` r

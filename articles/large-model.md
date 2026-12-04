@@ -82,7 +82,7 @@ t_lm  <- ex_time(fit_lm  <- lm(form, data = d), times = 1)
 t_blm <- ex_time(fit_blm <- blm(form, data = d), times = 1)
 c(lm = c(t_lm), blm = c(t_blm), speedup = round(t_lm / t_blm, 2))
 #>      lm     blm speedup 
-#>   2.688   1.269   2.120
+#>   2.387   1.041   2.290
 ```
 
 Part of the time in both fits is spent building the model matrix, which
@@ -97,7 +97,7 @@ t_base <- ex_time(f1 <- .lm.fit(X, y), times = 1)
 t_bqr  <- ex_time(f2 <- bqr_lm_fit(X, y))
 c(base = c(t_base), blockqr = c(t_bqr), speedup = round(t_base / t_bqr, 2))
 #>    base blockqr speedup 
-#>   2.398   0.980   2.450
+#>    2.08    0.80    2.60
 all.equal(f1$coefficients, f2$coefficients)
 #> [1] TRUE
 ```
@@ -136,9 +136,9 @@ by_stores
 #> # A tibble: 3 × 4
 #>   columns  base  fast speedup
 #>     <int> <dbl> <dbl>   <dbl>
-#> 1     125 0.441 0.308     1.4
-#> 2     225 1.23  0.636     1.9
-#> 3     325 2.40  0.98      2.4
+#> 1     125 0.370 0.329     1.1
+#> 2     225 1.06  1.05      1  
+#> 3     325 2.08  0.800     2.6
 ```
 
 ``` r
@@ -205,7 +205,7 @@ t_bglm <- ex_time(
     times = 1)
 c(glm = c(t_glm), blockqr = c(t_bglm), speedup = round(t_glm / t_bglm, 2))
 #>     glm blockqr speedup 
-#>   7.766   3.760   2.070
+#>   6.722   3.122   2.150
 all.equal(coef(g1), coef(g2))
 #> [1] TRUE
 c(base = g1$iter, blockqr = g2$iter)
@@ -231,8 +231,8 @@ logistic glm() against glm with method bqr_glm.fit on 50,000 rows.
 blockqr is faster in each case, by the most in the QR step; each pair is
 labelled with its speedup.](large-model_files/figure-html/summary-1.png)
 
-Here the QR step alone was 2.4x faster and the whole
-[`lm()`](https://rdrr.io/r/stats/lm.html) fit 2.1x. `blockqr` speeds up
+Here the QR step alone was 2.6x faster and the whole
+[`lm()`](https://rdrr.io/r/stats/lm.html) fit 2.3x. `blockqr` speeds up
 only the QR step: building the model frame and model matrix (and, for
 [`glm()`](https://rdrr.io/r/stats/glm.html), the bookkeeping between
 iterations) costs the same either way, so on most machines the
@@ -282,8 +282,10 @@ predictors) gain nothing: the blocked QR is slower there, so
 them to [`lm()`](https://rdrr.io/r/stats/lm.html)’s own code (see
 [`?bqr_use_blocked`](https://ian-flores.github.io/blockqr/reference/bqr_use_blocked.md):
 the blocked path is used when there are at least 64 columns and rows
-times columns squared is at least `2e8`). When most of the time goes
-into [`model.frame()`](https://rdrr.io/r/stats/model.frame.html) and
+times columns squared is at least `2e8`, and, on Linux with a
+multithreaded BLAS, at least 300 columns or at most 300 rows per
+column). When most of the time goes into
+[`model.frame()`](https://rdrr.io/r/stats/model.frame.html) and
 [`model.matrix()`](https://rdrr.io/r/stats/model.matrix.html), for
 example with many character columns converted to factors on every call,
 [`blm()`](https://ian-flores.github.io/blockqr/reference/blm.md) cannot

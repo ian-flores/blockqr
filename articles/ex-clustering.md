@@ -79,9 +79,9 @@ timing
 #> # A tibble: 3 × 4
 #>   case             base   fast speedup
 #>   <chr>           <dbl>  <dbl>   <dbl>
-#> 1 2,000 customers 0.342 0.0300    11.4
-#> 2 4,000 customers 1.38  0.114     12.1
-#> 3 6,000 customers 3.14  0.247     12.7
+#> 1 2,000 customers 0.265 0.0250    10.6
+#> 2 4,000 customers 1.09  0.0960    11.3
+#> 3 6,000 customers 2.43  0.213     11.4
 ```
 
 Every size matches [`dist()`](https://rdrr.io/r/stats/dist.html) to
@@ -181,7 +181,7 @@ t_base <- ex_time(dist(x, "manhattan"), times = 1)
 t_fast <- ex_time(bdist(x, "manhattan"), times = 3)
 c(base = t_base, blockqr = t_fast, speedup = round(t_base / t_fast, 1))
 #>    base blockqr speedup 
-#>   1.071   0.116   9.200
+#>   0.835   0.097   8.600
 all.equal(as.numeric(attr(t_base, "value")), as.numeric(attr(t_fast, "value")))
 #> [1] TRUE
 ```
@@ -207,7 +207,7 @@ t_base <- ex_time(dist(x_na), times = 1)
 t_fast <- ex_time(bdist(x_na), times = 3)
 c(base = t_base, blockqr = t_fast, speedup = round(t_base / t_fast, 1))
 #>    base blockqr speedup 
-#>   1.641   0.483   3.400
+#>   1.263   0.376   3.400
 all.equal(as.numeric(attr(t_base, "value")), as.numeric(attr(t_fast, "value")))
 #> [1] TRUE
 na_speedup <- t_base / t_fast
@@ -226,7 +226,7 @@ t_base <- ex_time(dist(x_filled), times = 1)
 t_fast <- ex_time(bdist(x_filled), times = 3)
 c(base = t_base, blockqr = t_fast, speedup = round(t_base / t_fast, 1))
 #>    base blockqr speedup 
-#>   1.418   0.111  12.800
+#>   1.107   0.095  11.700
 ```
 
 ## Larger problems, stored results

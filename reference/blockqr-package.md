@@ -44,7 +44,7 @@ Options:
   (OpenMP builds only; default: number of physical cores).
 
 - QR: `blockqr.nb` (block size, default 32), `blockqr.p_min`,
-  `blockqr.work_min` (see
+  `blockqr.work_min`, `blockqr.tall_max`, `blockqr.tall_p_min` (see
   [`bqr_use_blocked()`](https://ian-flores.github.io/blockqr/reference/bqr_use_blocked.md)).
 
 - Cutoffs for `"auto"`: `blockqr.cov_work_min`, `blockqr.dist_work_min`,

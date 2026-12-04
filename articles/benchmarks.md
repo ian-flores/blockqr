@@ -47,8 +47,16 @@ Table: speedup over base R, one thread / all cores
 - **With many threads, base R’s [`qr()`](https://rdrr.io/r/base/qr.html)
   speeds up on the Linux servers** (it gets slower on the Mac), so the
   “all cores” gain for models is smaller there, and very tall,
-  moderately wide fits (100,000 x 200) are roughly even. From 500
-  columns, or 10,000 rows, `blockqr` stays well ahead.
+  moderately wide fits (100,000 x 200) are roughly even with the blocked
+  code (the all-cores points for
+  [`lm()`](https://rdrr.io/r/stats/lm.html) and
+  [`glm()`](https://rdrr.io/r/stats/glm.html) in the chart were measured
+  with it). So on Linux with a multithreaded BLAS, `path = "auto"` now
+  leaves such fits (under 300 columns and more than 300 rows per column)
+  to base R, and they run at base R’s speed:
+  [`blm()`](https://ian-flores.github.io/blockqr/reference/blm.md) is
+  1.00x and `bqr_glm.fit` 1.01x there. From 300 columns, or 300 or fewer
+  rows per column, `blockqr` stays ahead.
 - **The Mac’s “all cores” figures for
   [`dist()`](https://rdrr.io/r/stats/dist.html) and
   [`filter()`](https://rdrr.io/r/stats/filter.html)** come from a build
@@ -84,12 +92,25 @@ with the blocked path forced everywhere (`path = "blocked"`, block size
 - **Small problems lose**, especially with threads: n = 1,000 with 200
   columns on the Mac, and 100,000 rows with 10-50 columns on the Linux
   servers. That is why `path = "auto"` sends a problem to base R unless
-  `p >= 64` and `n * p^2 >= 2e8`. Every case in this grid that the rule
-  sends to `blockqr` is faster, on all three machines and with both
-  thread settings, for both the QR and the least-squares kernel that
+  `p >= 64` and `n * p^2 >= 2e8`. On all three machines, every case in
+  this grid that the rule sends to `blockqr` is faster with both thread
+  settings, for both the QR and the least-squares kernel that
   [`blm()`](https://ian-flores.github.io/blockqr/reference/blm.md) and
-  [`glm()`](https://rdrr.io/r/stats/glm.html) use, except least squares
-  at 100,000 x 200 on x86 (Xeon) with all cores (0.88x).
+  [`glm()`](https://rdrr.io/r/stats/glm.html) use.
+- **Very tall matrices with BLAS threads on Linux.** On the Linux
+  servers with all cores, base R’s least squares catches up with the
+  blocked code when there are many rows per column and few columns: at
+  100,000 x 100 the blocked fit is 0.62x and at 100,000 x 200
+  0.90x-1.03x of base R’s speed. From 300 columns it wins at every
+  height measured (1.18x-3.81x, up to 3,333 rows per column), and below
+  300 columns it wins up to 300 rows per column (1.02x-1.29x on x86). So
+  where the BLAS runs more than one thread on Linux, `path = "auto"`
+  also requires `p >= 300` or `n / p <= 300`
+  ([`bqr_use_blocked()`](https://ian-flores.github.io/blockqr/reference/bqr_use_blocked.md)’s
+  `tall_p_min` and `tall_max`); every case in these grids that the full
+  rule sends to `blockqr` is faster, by at least 1.02x for least
+  squares. With one thread, and on the Mac, the condition does not
+  apply.
 
 &nbsp;
 
@@ -198,9 +219,15 @@ the model frame and model matrix (and the IRLS bookkeeping in
   so `blockqr` is 5.0x ([`lm()`](https://rdrr.io/r/stats/lm.html)) and
   4.7x ([`glm()`](https://rdrr.io/r/stats/glm.html)) faster.
 - **With all cores on the Linux servers**, base R speeds up, and these
-  tall, moderately wide fits are roughly even:
-  [`blm()`](https://ian-flores.github.io/blockqr/reference/blm.md) is
-  1.15x-1.25x and `bqr_glm.fit` 0.95x-0.97x. With more columns, or fewer
+  tall, moderately wide fits were roughly even with the blocked code
+  (shown in the chart):
+  [`blm()`](https://ian-flores.github.io/blockqr/reference/blm.md) was
+  1.15x-1.25x and `bqr_glm.fit` 0.95x-0.97x. With a multithreaded BLAS
+  on Linux, `path = "auto"` now gives such fits (100,000 rows per 200
+  columns is 500 rows per column) to base R’s code, so they take base
+  R’s time (1.00x for
+  [`blm()`](https://ian-flores.github.io/blockqr/reference/blm.md),
+  1.01x for `bqr_glm.fit` in a later run). With more columns, or fewer
   rows, `blockqr` pulls ahead again (see the QR section above).
 
 &nbsp;
@@ -393,11 +420,15 @@ on any machine: 2e-15.
   threads, a build with OpenMP via gcc; the default macOS toolchain has
   no OpenMP) the threaded direct kernel is as fast or faster up to about
   100 columns. On ARM (16 threads) the Gram path is faster at 3,000 rows
-  up to 100 columns and the direct kernel at 500. On x86 (16 threads)
-  the Gram path is *slower than base R* at 3,000 rows with 4 to 16
-  columns, because the BLAS’s threads and
+  up to 100 columns and the direct kernel at 500; but a larger grid
+  (5,000 to 20,000 rows by 4 to 500 columns) shows that from 10,000 rows
+  the direct kernel wins below 200-300 columns and the Gram path from
+  300, so ARM Linux uses the Gram path from 300 columns. On x86 (16
+  threads) the Gram path is *slower than base R* at 3,000 rows with 4 to
+  16 columns, because the BLAS’s threads and
   [`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md)’s
-  compete, while the direct kernel is faster from 4 columns up; so there
+  compete, and slower than the direct kernel at every size of the larger
+  grid (1.4x-28x the direct kernel’s time, up to 500 columns), so there
   [`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md)
   uses the direct kernel below 1,000 columns.
 - **Other methods** (direct kernel) gain little on one thread, and

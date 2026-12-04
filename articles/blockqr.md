@@ -149,7 +149,7 @@ scores <- matrix(rnorm(2000 * 4), 2000, 4)
 c(base = system.time(k_base <- cor(scores, method = "kendall"))[["elapsed"]],
   blockqr = system.time(k_fast <- bcor(scores, method = "kendall"))[["elapsed"]])
 #>    base blockqr 
-#>   0.433   0.002
+#>   0.335   0.001
 identical(k_base, k_fast)
 #> [1] TRUE
 ```
@@ -220,6 +220,9 @@ all.equal(bfilter(series, moving_average, threads = 2, path = "blocked"),
 The blocked algorithm only pays off on large problems. By default
 (`path = "auto"`) `blockqr` uses it when the model matrix has at least
 64 columns and `n * p^2` is at least `2e8`, and otherwise calls base R.
+On Linux with a multithreaded BLAS, which speeds up base R on very tall
+matrices, it also needs at least 300 columns or at most 300 rows per
+column.
 [`bqr_use_blocked()`](https://ian-flores.github.io/blockqr/reference/bqr_use_blocked.md)
 tells you which way a problem of a given size will go:
 
@@ -227,7 +230,7 @@ tells you which way a problem of a given size will go:
 
 bqr_use_blocked(n = 1000, p = 10)       # small: base R
 #> [1] FALSE
-bqr_use_blocked(n = 100000, p = 200)    # large: blocked
+bqr_use_blocked(n = 100000, p = 500)    # large: blocked
 #> [1] TRUE
 ```
 

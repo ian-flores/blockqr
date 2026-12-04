@@ -122,11 +122,14 @@ apply `Q^T` and `Q` blockwise with the same compact-WY kernel. Following
 with `qraux[j] == 0`.
 
 With `path = "auto"` (the default), the blocked code runs only when
-`p >= 64` and `n * p^2 >= 2e8`. Otherwise the call goes to base R. Both
-thresholds come from the benchmarks and can be changed with
-`options(blockqr.p_min = , blockqr.work_min = )`. Use
-`path = "blocked"`, `path = "base"`, or `options(blockqr.path = )` to
-force one route.
+`p >= 64` and `n * p^2 >= 2e8`; on Linux with a multithreaded BLAS it
+also needs `p >= 300` or `n / p <= 300`, because there the BLAS’s
+threads speed up base R’s code on very tall, narrow matrices. Otherwise
+the call goes to base R. The thresholds come from the benchmarks and can
+be changed with
+`options(blockqr.p_min = , blockqr.work_min = , blockqr.tall_max = , blockqr.tall_p_min = )`.
+Use `path = "blocked"`, `path = "base"`, or `options(blockqr.path = )`
+to force one route.
 
 ## Correlation and covariance
 

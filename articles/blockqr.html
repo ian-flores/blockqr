@@ -201,7 +201,7 @@ gets exactly the same answer:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">k_base</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">scores</span>, method <span class="op">=</span> <span class="st">"kendall"</span><span class="op">)</span><span class="op">)</span><span class="op">[[</span><span class="st">"elapsed"</span><span class="op">]</span><span class="op">]</span>,</span>
 <span>  blockqr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">k_fast</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bcor.html">bcor</a></span><span class="op">(</span><span class="va">scores</span>, method <span class="op">=</span> <span class="st">"kendall"</span><span class="op">)</span><span class="op">)</span><span class="op">[[</span><span class="st">"elapsed"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    base blockqr </span></span>
-<span><span class="co">#&gt;   0.433   0.002</span></span>
+<span><span class="co">#&gt;   0.335   0.001</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">k_base</span>, <span class="va">k_fast</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 </div>
@@ -262,13 +262,15 @@ transforms, so it pays off for long series and many lags.
 <p>The blocked algorithm only pays off on large problems. By default
 (<code>path = "auto"</code>) <code>blockqr</code> uses it when the model
 matrix has at least 64 columns and <code>n * p^2</code> is at least
-<code>2e8</code>, and otherwise calls base R.
+<code>2e8</code>, and otherwise calls base R. On Linux with a
+multithreaded BLAS, which speeds up base R on very tall matrices, it
+also needs at least 300 columns or at most 300 rows per column.
 <code><a href="../reference/bqr_use_blocked.html">bqr_use_blocked()</a></code> tells you which way a problem of a given
 size will go:</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/bqr_use_blocked.html">bqr_use_blocked</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">1000</span>, p <span class="op">=</span> <span class="fl">10</span><span class="op">)</span>       <span class="co"># small: base R</span></span>
 <span><span class="co">#&gt; [1] FALSE</span></span>
-<span><span class="fu"><a href="../reference/bqr_use_blocked.html">bqr_use_blocked</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">100000</span>, p <span class="op">=</span> <span class="fl">200</span><span class="op">)</span>    <span class="co"># large: blocked</span></span>
+<span><span class="fu"><a href="../reference/bqr_use_blocked.html">bqr_use_blocked</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">100000</span>, p <span class="op">=</span> <span class="fl">500</span><span class="op">)</span>    <span class="co"># large: blocked</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 <p>You can force one route with <code>path = "blocked"</code> or
 <code>path = "base"</code>, or for a whole session with

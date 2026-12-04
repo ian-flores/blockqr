@@ -74,11 +74,12 @@ attribute records the call to `bdist()`.
 For `method = "euclidean"` on data without `Inf` and with at least
 `getOption("blockqr.dist_gram_min")` columns (default 2, or when running
 multithreaded with OpenMP 300 on Linux on ARM64 and 1000 elsewhere, from
-benchmarks on 16-core servers), inner products come from blocks of a
-level-3 BLAS matrix product of the column-centred data. With `NA` or
-`NaN` values, the per-pair sums over the coordinates present in both
-observations, and their number, come from products with the missingness
-pattern too, and the result is rescaled exactly as
+benchmarks on 16-core servers; with threads the direct kernel is faster
+below that), inner products come from blocks of a level-3 BLAS matrix
+product of the column-centred data. With `NA` or `NaN` values, the
+per-pair sums over the coordinates present in both observations, and
+their number, come from products with the missingness pattern too, and
+the result is rescaled exactly as
 [`stats::dist()`](https://rdrr.io/r/stats/dist.html) does. The shortcut
 loses accuracy when two observations are much closer to each other than
 to the column means, so every such pair (squared distance below 1/64 of
