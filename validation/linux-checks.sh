@@ -81,6 +81,8 @@ cat > "$PKGDIR/san.sh" <<'EOF'
 set -x
 export ASAN_OPTIONS=detect_leaks=0:halt_on_error=0
 export UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=0
+# testthat's dependency fs needs libuv headers
+(apt-get update -qq && apt-get install -y -qq libuv1-dev) > /dev/null 2>&1
 $1 -e 'install.packages("testthat", repos = "https://cloud.r-project.org")'
 $1 CMD INSTALL /pkg/*.tar.gz
 mkdir -p /tmp/t && tar -xzf /pkg/*.tar.gz -C /tmp/t
