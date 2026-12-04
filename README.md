@@ -55,10 +55,28 @@ Speedup over base R on an Apple Silicon Mac with OpenBLAS:
 | `acf()` | 100,000 values, 1,000 lags | 29x | 29x |
 | `filter()` | 1,000,000 values, 101 terms | 8x | 12x |
 
-Models gain from a few hundred columns and tens of thousands of rows;
-correlations and distances gain from a few dozen columns. The
-[benchmarks](https://ian-flores.github.io/blockqr/articles/benchmarks.html)
-cover other sizes and machines, including where `blockqr` does not help.
+The [benchmarks](https://ian-flores.github.io/blockqr/articles/benchmarks.html)
+cover other sizes and machines.
+
+## Where it helps
+
+What matters is the shape of the data, not the field it comes from:
+
+| your problem | data shape | use |
+|---|---|---|
+| Regression with fixed effects or many-level factors (stores, hospitals, counties), spline or polynomial bases, many interactions, one-hot encoded predictors | a few hundred model-matrix columns, tens of thousands of rows or more | `blm()`, `bqr_glm.fit()` |
+| Refitting one large model many times: bootstrap, permutation tests, simulation studies | the same, repeated | `blm()`, `bqr_lm_fit()` |
+| Correlating many variables: gene expression, asset returns, survey items, sensor channels, screening features before a model | a few dozen columns or more | `bcor()`, `bcov()` |
+| Rank correlation on long data | thousands of rows (Kendall), any number of columns | `bcor(method = "kendall")` |
+| Clustering, multidimensional scaling or nearest neighbours on observations | a few thousand rows or more | `bdist()` |
+| Presence/absence data: species by site, basket contents, binary fingerprints | the same, with 0/1 values | `bdist(method = "binary")` |
+| Standardizing a large matrix before PCA or clustering | millions of cells | `bscale()` |
+| Autocorrelation of long series at many lags: sensor or tick data, MCMC chains | 100+ lags | `bacf()` |
+| Smoothing a long signal with a wide moving average or filter | filters of about 10 terms or more | `bfilter()` |
+
+It does not help with small data, with models that have many rows but
+only a handful of columns, or with many small models fitted in a loop. In
+those cases `blockqr` passes the work to base R, so nothing is lost.
 
 ## Learn more
 
