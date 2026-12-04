@@ -81,9 +81,9 @@ kendall
 #> # A tibble: 3 × 4
 #>   respondents  base    fast speedup
 #>         <dbl> <dbl>   <dbl>   <dbl>
-#> 1        2000  1.66 0.00200     828
-#> 2        4000  7.29 0.00400    1823
-#> 3        8000 31.0  0.00900    3447
+#> 1        2000  1.16 0.00200     578
+#> 2        4000  5.90 0.00400    1476
+#> 3        8000 25.3  0.00700    3610
 ```
 
 The results are not just close:
@@ -124,7 +124,7 @@ handles all 200,000 respondents directly:
 
 t_full <- ex_time(tau <- bcor(items, method = "kendall"), times = 1)
 ex_fmt_s(c(t_full))
-#> [1] "0.33 s"
+#> [1] "0.29 s"
 round(tau[1:4, 1:4], 3)
 #>       q1    q2    q3    q4
 #> q1 1.000 0.167 0.188 0.207
@@ -142,11 +142,11 @@ extrapolation, not a measurement):
 base_est <- kendall$base[3] * (n / 8000)^2
 c(estimated_minutes = round(base_est / 60))
 #> estimated_minutes 
-#>               323
+#>               263
 ```
 
-So a job estimated to take base R about 323 minutes takes
-[`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md) 0.33
+So a job estimated to take base R about 263 minutes takes
+[`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md) 0.29
 s.
 
 ## Spearman’s rho
@@ -165,7 +165,7 @@ all.equal(attr(base_sp, "value"), attr(fast_sp, "value"))
 c(base = c(base_sp), blockqr = c(fast_sp),
   speedup = round(c(base_sp) / c(fast_sp), 1))
 #>    base blockqr speedup 
-#>   0.283   0.055   5.100
+#>   0.247   0.047   5.300
 ```
 
 Skipped questions are where Spearman gets slow. With
@@ -190,7 +190,7 @@ all.equal(attr(base_pw, "value"), attr(fast_pw, "value"))
 c(base = c(base_pw), blockqr = c(fast_pw),
   speedup = round(c(base_pw) / c(fast_pw), 1))
 #>    base blockqr speedup 
-#>   3.806   0.102  37.300
+#>   3.431   0.092  37.300
 ```
 
 [`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md) sorts

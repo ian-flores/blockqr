@@ -82,7 +82,7 @@ t_lm  <- ex_time(fit_lm  <- lm(form, data = d), times = 1)
 t_blm <- ex_time(fit_blm <- blm(form, data = d), times = 1)
 c(lm = c(t_lm), blm = c(t_blm), speedup = round(t_lm / t_blm, 2))
 #>      lm     blm speedup 
-#>   3.104   1.175   2.640
+#>   2.601   1.064   2.440
 ```
 
 Part of the time in both fits is spent building the model matrix, which
@@ -97,7 +97,7 @@ t_base <- ex_time(f1 <- .lm.fit(X, y), times = 1)
 t_bqr  <- ex_time(f2 <- bqr_lm_fit(X, y))
 c(base = c(t_base), blockqr = c(t_bqr), speedup = round(t_base / t_bqr, 2))
 #>    base blockqr speedup 
-#>   2.847   0.893   3.190
+#>   2.197   0.802   2.740
 all.equal(f1$coefficients, f2$coefficients)
 #> [1] TRUE
 ```
@@ -136,9 +136,9 @@ by_stores
 #> # A tibble: 3 × 4
 #>   columns  base  fast speedup
 #>     <int> <dbl> <dbl>   <dbl>
-#> 1     125 0.466 0.338     1.4
-#> 2     225 1.49  0.553     2.7
-#> 3     325 2.85  0.893     3.2
+#> 1     125 0.343 0.263     1.3
+#> 2     225 1.07  0.520     2.1
+#> 3     325 2.20  0.802     2.7
 ```
 
 ``` r
@@ -205,7 +205,7 @@ t_bglm <- ex_time(
     times = 1)
 c(glm = c(t_glm), blockqr = c(t_bglm), speedup = round(t_glm / t_bglm, 2))
 #>     glm blockqr speedup 
-#>   7.398   3.545   2.090
+#>   6.797   3.113   2.180
 all.equal(coef(g1), coef(g2))
 #> [1] TRUE
 c(base = g1$iter, blockqr = g2$iter)
