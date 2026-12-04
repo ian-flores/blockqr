@@ -71,9 +71,9 @@ timing
 #> # A tibble: 3 × 5
 #>   case           base   fast speedup identical
 #>   <chr>         <dbl>  <dbl>   <dbl> <lgl>    
-#> 1 100,000 x 100  0.59 0.0880     6.7 TRUE     
-#> 2 200,000 x 100  1.27 0.177      7.2 TRUE     
-#> 3 400,000 x 100  2.50 0.356      7   TRUE
+#> 1 100,000 x 100 0.481 0.0710     6.8 TRUE     
+#> 2 200,000 x 100 1.13  0.143      7.9 TRUE     
+#> 3 400,000 x 100 2.05  0.285      7.2 TRUE
 ```
 
 ``` r
@@ -117,7 +117,7 @@ pca_base <- attr(t_base, "value")
 pca_fast <- attr(t_fast, "value")
 c(base = t_base, blockqr = t_fast, speedup = round(t_base / t_fast, 2))
 #>    base blockqr speedup 
-#>   3.182   2.446   1.300
+#>   2.707   2.114   1.280
 parts <- c("sdev", "rotation", "center", "scale", "x")
 identical(pca_base[parts], pca_fast[parts])
 #> [1] TRUE

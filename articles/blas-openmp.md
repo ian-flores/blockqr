@@ -270,13 +270,32 @@ right of the hollow one, more threads made it slower. Because of this,
 [`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md)
 with several threads uses its own threaded “direct” kernel unless there
 are many columns (300 or more on ARM Linux, 1,000 or more elsewhere),
-and uses the BLAS path only where it is clearly ahead.
+and uses the BLAS path only where it is clearly ahead. A later grid of
+5,000 to 20,000 rows by 4 to 500 columns confirmed both cutoffs: on ARM
+the direct kernel was faster below 200-300 columns from 10,000 rows and
+the BLAS path from 300 columns; on x86 the BLAS path was slower than the
+direct kernel at every size, by 1.4 to 28 times. The option
+`blockqr.dist_gram_min` sets the cutoff.
 
 Base R’s [`qr()`](https://rdrr.io/r/base/qr.html) shows the same problem
 in a milder form. It makes many small level 1 BLAS calls, and with
 multithreaded OpenBLAS each call pays for starting the threads. On the
 Mac below, base [`qr()`](https://rdrr.io/r/base/qr.html) took about
 twice as long with OpenBLAS threads as without.
+
+On the Linux servers it went the other way: there OpenBLAS’s threads
+made base [`qr()`](https://rdrr.io/r/base/qr.html) and
+[`lm()`](https://rdrr.io/r/stats/lm.html) faster, while `blockqr`’s
+blocked code, whose blocks still contain many small level 2 BLAS calls,
+gained less. For very tall matrices with fewer than 300 columns and more
+than about 300 rows per column (100,000 x 200, say), base R’s code was
+then as fast or faster. So on Linux, when the BLAS reports more than one
+thread, `path = "auto"` leaves such matrices to base R (see
+[`?bqr_use_blocked`](https://ian-flores.github.io/blockqr/reference/bqr_use_blocked.md)).
+`blockqr` asks the BLAS for its thread count on each call (OpenBLAS,
+FlexiBLAS, MKL and BLIS can be asked; with other BLAS libraries the
+count is unknown and the condition is not applied), so a change made
+with RhpcBLASctl takes effect at once.
 
 ``` r
 

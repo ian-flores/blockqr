@@ -180,8 +180,14 @@ speed, so its advantage there is largest.</li>
 <strong>With many threads, base R’s <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr()</a></code> speeds up on
 the Linux servers</strong> (it gets slower on the Mac), so the “all
 cores” gain for models is smaller there, and very tall, moderately wide
-fits (100,000 x 200) are roughly even. From 500 columns, or 10,000 rows,
-<code>blockqr</code> stays well ahead.</li>
+fits (100,000 x 200) are roughly even with the blocked code (the
+all-cores points for <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> in the
+chart were measured with it). So on Linux with a multithreaded BLAS,
+<code>path = "auto"</code> now leaves such fits (under 300 columns and
+more than 300 rows per column) to base R, and they run at base R’s
+speed: <code><a href="../reference/blm.html">blm()</a></code> is 1.00x and <code>bqr_glm.fit</code> 1.01x
+there. From 300 columns, or 300 or fewer rows per column,
+<code>blockqr</code> stays ahead.</li>
 <li>
 <strong>The Mac’s “all cores” figures for <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> and
 <code><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter()</a></code></strong> come from a build with OpenMP (gcc, 8
@@ -221,11 +227,25 @@ x86).</li>
 1,000 with 200 columns on the Mac, and 100,000 rows with 10-50 columns
 on the Linux servers. That is why <code>path = "auto"</code> sends a
 problem to base R unless <code>p &gt;= 64</code> and
-<code>n * p^2 &gt;= 2e8</code>. Every case in this grid that the rule
-sends to <code>blockqr</code> is faster, on all three machines and with
+<code>n * p^2 &gt;= 2e8</code>. On all three machines, every case in
+this grid that the rule sends to <code>blockqr</code> is faster with
 both thread settings, for both the QR and the least-squares kernel that
-<code><a href="../reference/blm.html">blm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> use, except least squares at
-100,000 x 200 on x86 (Xeon) with all cores (0.88x).</li>
+<code><a href="../reference/blm.html">blm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> use.</li>
+<li>
+<strong>Very tall matrices with BLAS threads on Linux.</strong> On
+the Linux servers with all cores, base R’s least squares catches up with
+the blocked code when there are many rows per column and few columns: at
+100,000 x 100 the blocked fit is 0.62x and at 100,000 x 200 0.90x-1.03x
+of base R’s speed. From 300 columns it wins at every height measured
+(1.18x-3.81x, up to 3,333 rows per column), and below 300 columns it
+wins up to 300 rows per column (1.02x-1.29x on x86). So where the BLAS
+runs more than one thread on Linux, <code>path = "auto"</code> also
+requires <code>p &gt;= 300</code> or <code>n / p &lt;= 300</code>
+(<code><a href="../reference/bqr_use_blocked.html">bqr_use_blocked()</a></code>’s <code>tall_p_min</code> and
+<code>tall_max</code>); every case in these grids that the full rule
+sends to <code>blockqr</code> is faster, by at least 1.02x for least
+squares. With one thread, and on the Mac, the condition does not
+apply.</li>
 </ul>
 <ul class="nav nav-tabs" id="qr-decomposition" role="tablist">
 <li role="presentation" class="nav-item"><button data-bs-toggle="tab" data-bs-target="#mac" id="mac-tab" type="button" role="tab" aria-controls="mac" aria-selected="true" class="active nav-link">Mac</button></li>
@@ -641,10 +661,15 @@ faster than <code><a href="https://rdrr.io/r/stats/glm.html" class="external-lin
 5.0x (<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>) and 4.7x (<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>) faster.</li>
 <li>
 <strong>With all cores on the Linux servers</strong>, base R speeds
-up, and these tall, moderately wide fits are roughly even:
-<code><a href="../reference/blm.html">blm()</a></code> is 1.15x-1.25x and <code>bqr_glm.fit</code>
-0.95x-0.97x. With more columns, or fewer rows, <code>blockqr</code>
-pulls ahead again (see the QR section above).</li>
+up, and these tall, moderately wide fits were roughly even with the
+blocked code (shown in the chart): <code><a href="../reference/blm.html">blm()</a></code> was 1.15x-1.25x
+and <code>bqr_glm.fit</code> 0.95x-0.97x. With a multithreaded BLAS on
+Linux, <code>path = "auto"</code> now gives such fits (100,000 rows per
+200 columns is 500 rows per column) to base R’s code, so they take base
+R’s time (1.00x for <code><a href="../reference/blm.html">blm()</a></code>, 1.01x for
+<code>bqr_glm.fit</code> in a later run). With more columns, or fewer
+rows, <code>blockqr</code> pulls ahead again (see the QR section
+above).</li>
 </ul>
 <ul class="nav nav-tabs" id="model-fits" role="tablist">
 <li role="presentation" class="nav-item"><button data-bs-toggle="tab" data-bs-target="#mac-1" id="mac-1-tab" type="button" role="tab" aria-controls="mac-1" aria-selected="true" class="active nav-link">Mac</button></li>
@@ -1116,10 +1141,14 @@ milliseconds and noisy.</li>
 On the Mac (8 threads, a build with OpenMP via gcc; the default macOS
 toolchain has no OpenMP) the threaded direct kernel is as fast or faster
 up to about 100 columns. On ARM (16 threads) the Gram path is faster at
-3,000 rows up to 100 columns and the direct kernel at 500. On x86 (16
+3,000 rows up to 100 columns and the direct kernel at 500; but a larger
+grid (5,000 to 20,000 rows by 4 to 500 columns) shows that from 10,000
+rows the direct kernel wins below 200-300 columns and the Gram path from
+300, so ARM Linux uses the Gram path from 300 columns. On x86 (16
 threads) the Gram path is <em>slower than base R</em> at 3,000 rows with
 4 to 16 columns, because the BLAS’s threads and <code><a href="../reference/bdist.html">bdist()</a></code>’s
-compete, while the direct kernel is faster from 4 columns up; so there
+compete, and slower than the direct kernel at every size of the larger
+grid (1.4x-28x the direct kernel’s time, up to 500 columns), so there
 <code><a href="../reference/bdist.html">bdist()</a></code> uses the direct kernel below 1,000 columns.</li>
 <li>
 <strong>Other methods</strong> (direct kernel) gain little on one

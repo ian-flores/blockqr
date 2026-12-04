@@ -252,11 +252,14 @@ blockwise with the same compact-WY kernel. Following <code>dqrsl</code>,
 they use only reflectors <code>1..min(rank, n - 1)</code> and skip any
 with <code>qraux[j] == 0</code>.</p>
 </details><p>With <code>path = "auto"</code> (the default), the blocked code runs
-only when <code>p &gt;= 64</code> and <code>n * p^2 &gt;= 2e8</code>.
-Otherwise the call goes to base R. Both thresholds come from the
-benchmarks and can be changed with
-<code>options(blockqr.p_min = , blockqr.work_min = )</code>. Use
-<code>path = "blocked"</code>, <code>path = "base"</code>, or
+only when <code>p &gt;= 64</code> and <code>n * p^2 &gt;= 2e8</code>; on
+Linux with a multithreaded BLAS it also needs <code>p &gt;= 300</code>
+or <code>n / p &lt;= 300</code>, because there the BLAS’s threads speed
+up base R’s code on very tall, narrow matrices. Otherwise the call goes
+to base R. The thresholds come from the benchmarks and can be changed
+with
+<code>options(blockqr.p_min = , blockqr.work_min = , blockqr.tall_max = , blockqr.tall_p_min = )</code>.
+Use <code>path = "blocked"</code>, <code>path = "base"</code>, or
 <code>options(blockqr.path = )</code> to force one route.</p>
 </div>
 <div class="section level2">

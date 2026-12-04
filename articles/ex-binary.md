@@ -78,9 +78,9 @@ timing
 #> # A tibble: 3 × 5
 #>   case          base    fast speedup identical
 #>   <chr>        <dbl>   <dbl>   <dbl> <lgl>    
-#> 1 1,000 sites  0.764 0.00700     109 TRUE     
-#> 2 2,000 sites  3.07  0.0160      192 TRUE     
-#> 3 4,000 sites 12.5   0.0610      205 TRUE
+#> 1 1,000 sites  0.597 0.00600      99 TRUE     
+#> 2 2,000 sites  2.42  0.0130      186 TRUE     
+#> 3 4,000 sites 10.1   0.0440      229 TRUE
 ```
 
 ``` r
