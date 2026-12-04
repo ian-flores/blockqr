@@ -6,15 +6,6 @@ title: "Benchmarks"
 knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE,
                       dev = "png", dpi = 144, fig.width = 8, fig.height = 4.4)
 bench <- function(f) read.csv(system.file("bench", f, package = "blockqr"))
-res <- bench("results.csv")
-mod <- read.csv(system.file("bench", "results_models.csv", package = "blockqr"))
-r <- res[res$design == "random", ]
-w <- reshape(r[, c("threads", "n", "p", "method", "median_sec")],
-             idvar = c("threads", "n", "p"), timevar = "method",
-             direction = "wide")
-names(w) <- sub("^median_sec\\.", "", names(w))
-w$speedup <- w$qr_dqrdc2 / w$bqr_nb32
-w <- w[order(w$threads, w$n, w$p), ]
 # Two panels (1 thread / all cores) of speedup vs columns, one line per
 # row count, with a shared legend across the top.
 cols <- c("1000" = "#b8860b", "10000" = "#2a6aa8", "1e+05" = "#9c3d2a")
@@ -112,7 +103,7 @@ dumbbell <- function(labels, a, b, col, xlab, xlim, xat = x_ticks,
         points(b[, k], y, pch = 21, bg = col[k], col = bg, cex = 1.3, lwd = 1)
     }
     if (!is.null(value_labels))
-        text(pmax(a[, ns], b[, ns]), seq_len(nr) + off[ns], value_labels,
+        text(pmax(a[, ns], b[, ns], na.rm = TRUE), seq_len(nr) + off[ns], value_labels,
              pos = 4, cex = 0.75, col = muted, xpd = NA)
 }
 ```
@@ -229,261 +220,463 @@ knitr::kable(speed, align = c("l", rep("r", ncol(speed) - 1)))
   a build with OpenMP (gcc, 8 threads). The default macOS toolchain builds
   without it, so there those functions run on one thread.
 
-The rest of this page is from the Mac, except where a chart says
-otherwise.
+Each section below has a tab per machine. The charts in the tabs use the
+same scales, so switching tabs compares the machines directly.
 
-## QR decomposition and model fits
-
-```{r speedup-plot, fig.alt = "Two line charts of blockqr's speedup over base R's qr() against the number of columns p, on log scales, one line per row count n. With one thread, speedup rises from about 0.6x at p = 10 to 3-4x at p = 1000. With all cores, n = 100,000 rises from 1.2x to 17x, while n = 1,000 dips below 1x at p = 200 before reaching 4.4x at p = 1000."}
-speedup_chart(w, threads = c("1", "default"),
-              xat = c(10, 50, 200, 500, 1000), yat = c(0.5, 1, 2, 5, 10, 20),
-              ylim = c(0.4, 20), ylab = "speedup vs qr()")
+```{r per-machine}
+mkeys <- names(machines)
+mlabel <- vapply(machines, `[[`, "", "label")
+# what "all cores" means for the OpenMP kernels (dist(), filter(), binary)
+thr_lab <- c(mac = "8 threads", arm = "16 threads", x86 = "16 threads")[mkeys]
+# write one tab per machine; 'body' draws the chart and the table for one
+tab_head <- function(k) cat("\n\n### ", mlabel[[k]], "\n\n", sep = "")
+details <- function(summary, tab, align) {
+    cat("\n\n<details><summary>", summary, "</summary>\n\n", sep = "")
+    print(knitr::kable(tab, row.names = FALSE, align = align))
+    cat("\n\n</details>\n\n")
+}
+rng <- function(v, f = fmt_x) {
+    v <- range(v, na.rm = TRUE); f <- f(v)
+    if (f[1] == f[2]) f[1] else paste0(f[1], "-", f[2])
+}
+qr_wide <- function(q) {
+    q <- q[q$design == "random", c("threads", "n", "p", "method", "median_sec")]
+    w <- reshape(q, idvar = c("threads", "n", "p"), timevar = "method",
+                 direction = "wide")
+    names(w) <- sub("^median_sec\\.", "", names(w))
+    w$speedup <- w$qr_dqrdc2 / w$bqr_nb32
+    w[order(w$threads, w$n, w$p), ]
+}
+qw <- lapply(machines, function(d) qr_wide(d$qr))
+# path = "auto" sends a QR to blockqr when p >= 64 and n * p^2 >= 2e8
+# (cases the rule sends to blockqr that are still slower than base R)
+auto_bad <- unlist(lapply(mkeys, function(k) {
+    w <- qw[[k]]; s <- w$p >= 64 & w$n * w$p^2 >= 2e8
+    ls <- w$lmfit_Cdqrls / w$lmfit_bqr_nb32
+    c(with(w[s & w$speedup <= 1, ], if (length(n))
+          sprintf("the QR at %s x %d (%s, %s)", format(n, big.mark = ",", scientific = FALSE), p,
+                  mlabel[[k]], ifelse(threads == "1", "1 thread", "all cores"))),
+      with(w[s & !is.na(ls) & ls <= 1, ], if (length(n))
+          sprintf("least squares at %s x %d on %s with %s (%s)",
+                  format(n, big.mark = ",", scientific = FALSE), p, mlabel[[k]],
+                  ifelse(threads == "1", "1 thread", "all cores"),
+                  sprintf("%.2fx", (lmfit_Cdqrls / lmfit_bqr_nb32)))))
+}))
+auto_text <- if (!length(auto_bad))
+    "On all three machines, every case in this grid that the rule sends to `blockqr` is faster with both thread settings, for both the QR and the least-squares kernel that `blm()` and `glm()` use." else
+    paste0("Every case in this grid that the rule sends to `blockqr` is faster, on all three machines and with both thread settings, for both the QR and the least-squares kernel that `blm()` and `glm()` use, except ",
+           paste(auto_bad, collapse = "; "), ".")
 ```
 
-* **With one thread** the gain comes from blocking alone. `blockqr` is 2-4x
-  faster from about 200 columns up (nb = 32 throughout), roughly even around 50, and slower
-  (about 0.6x) at 10 columns.
-* **With all cores** and many rows the gain grows to 8-17x. Part of that
-  is base R getting *slower*: its column-at-a-time code makes many tiny
-  BLAS calls, and multithreaded OpenBLAS roughly doubles base `qr()`'s
-  time at n = 100,000. Compared with base R's best setting (one thread),
-  `blockqr` on all cores is 3.4-7.9x faster at n = 100,000 and p >= 200.
-* **Small problems lose**, especially with threads (n = 1,000, p = 200).
-  That is why `path = "auto"` sends a problem to base R unless `p >= 64`
-  and `n * p^2 >= 2e8`. Every case in this grid that the rule sends to
-  `blockqr` is faster with both thread settings, for both the QR and the
-  least-squares kernel that `blm()` and `glm()` use. The chart forces the
-  blocked path everywhere, to show where the cutoff comes from.
+## QR decomposition {.tabset}
 
-Whole model fits, n = 100,000 rows and p = 200 columns:
+Speedup of `bqr()` over base R's `qr()` (LINPACK `dqrdc2`), with the
+blocked path forced everywhere (`path = "blocked"`, block size 32), to
+show where the `path = "auto"` cutoff comes from.
+
+* **With one thread** the gain comes from blocking alone, and the three
+  machines agree: `blockqr` is faster from 200 columns
+  (`r rng(sapply(qw, function(w) w$speedup[w$threads == "1" & w$p == 200]))`)
+  up to `r rng(sapply(qw, function(w) w$speedup[w$threads == "1" & w$p == 1000]))`
+  at 1,000 columns, roughly even around 50 columns, and slower at 10
+  columns (`r rng(sapply(qw, function(w) w$speedup[w$threads == "1" & w$p == 10]))`).
+* **With all cores the machines differ.** On the Mac, base `qr()` gets
+  *slower* with threads: its column-at-a-time code makes many tiny BLAS
+  calls, and multithreaded OpenBLAS roughly doubles its time at
+  n = 100,000. So the Mac's all-cores gain at n = 100,000 grows to
+  `r with(qw$mac, rng(speedup[threads == "default" & n == 1e5 & p >= 200]))`;
+  against base R's best setting there (one thread) it is
+  `r with(qw$mac, rng(qr_dqrdc2[threads == "1" & n == 1e5 & p >= 200] / bqr_nb32[threads == "default" & n == 1e5 & p >= 200]))`.
+  On the Linux servers base `qr()` speeds up with threads (at
+  100,000 x 1,000 from `r fmt_s(with(qw$arm, qr_dqrdc2[threads == "1" & n == 1e5 & p == 1000]))`
+  to `r fmt_s(with(qw$arm, qr_dqrdc2[threads == "default" & n == 1e5 & p == 1000]))`
+  on ARM), so the all-cores gain at n = 100,000 is smaller
+  (`r with(qw$arm, rng(speedup[threads == "default" & n == 1e5 & p >= 200]))`
+  on ARM, `r with(qw$x86, rng(speedup[threads == "default" & n == 1e5 & p >= 200]))`
+  on x86, from 200 columns). Their largest gains are at 10,000 rows and
+  1,000 columns (`r fmt_x(with(qw$arm, speedup[threads == "default" & n == 1e4 & p == 1000]))`
+  on ARM, `r fmt_x(with(qw$x86, speedup[threads == "default" & n == 1e4 & p == 1000]))`
+  on x86).
+* **Small problems lose**, especially with threads: n = 1,000 with 200
+  columns on the Mac, and 100,000 rows with 10-50 columns on the Linux
+  servers. That is why `path = "auto"` sends a problem to base R unless
+  `p >= 64` and `n * p^2 >= 2e8`. `r auto_text`
+
+```{r qr-alt}
+qr_alt <- vapply(mkeys, function(k) {
+    w <- qw[[k]]; s1 <- w[w$threads == "1", ]; sN <- w[w$threads == "default", ]
+    big <- sN[sN$n == 1e5, ]; top <- sN[which.max(sN$speedup), ]
+    sprintf(paste("Two line charts, %s, of blockqr's speedup over base R's qr() against",
+                  "the number of columns p (10 to 1,000), log scales, one line per row",
+                  "count n. With one thread, speedup goes from %s at p = 10 to %s at",
+                  "p = 1,000. With all cores, n = 100,000 goes from %s at p = 10 to %s",
+                  "at p = 1,000; the largest all-cores speedup is %s, at n = %s and p = %s."),
+            mlabel[[k]], rng(s1$speedup[s1$p == 10]), rng(s1$speedup[s1$p == 1000]),
+            fmt_x(big$speedup[big$p == 10]), fmt_x(big$speedup[big$p == 1000]),
+            fmt_x(top$speedup), format(top$n, big.mark = ",", scientific = FALSE),
+            format(top$p, big.mark = ","))
+}, "")
+```
+
+```{r qr-tabs, results = "asis", fig.alt = qr_alt}
+for (k in mkeys) {
+    tab_head(k)
+    w <- qw[[k]]
+    speedup_chart(w, threads = c("1", "default"),
+                  xat = c(10, 50, 200, 500, 1000),
+                  yat = c(0.25, 0.5, 1, 2, 5, 10, 20), ylim = c(0.25, 25),
+                  ylab = "speedup vs qr()")
+    s1 <- w[w$threads == "1", ]; sN <- w[w$threads == "default", ]
+    details("Table", data.frame(
+        size = sprintf("%s x %s", format(s1$n, big.mark = ",", scientific = FALSE),
+                       format(s1$p, big.mark = ",")),
+        `base R, 1 thread` = fmt_s(s1$qr_dqrdc2), `1 thread` = fmt_x(s1$speedup),
+        `base R, all cores` = fmt_s(sN$qr_dqrdc2), `all cores` = fmt_x(sN$speedup),
+        check.names = FALSE), "lrrrr")
+}
+```
+
+## Model fits {.tabset}
+
+Whole model fits, n = 100,000 rows and p = 200 columns: `lm()` against
+`blm()`, and logistic `glm()` against `bqr_glm.fit`. The gain is smaller
+than the QR gain, because building the model frame and model matrix (and
+the IRLS bookkeeping in `glm()`) is not sped up.
 
 ```{r models-data}
-m <- reshape(mod[, c("threads", "method", "median_sec")], idvar = "threads",
-             timevar = "method", direction = "wide")
-names(m) <- sub("^median_sec\\.", "", names(m))
-m1 <- m[m$threads == "1", ]; mN <- m[m$threads == "default", ]
+mods <- lapply(machines, function(d) {
+    m <- reshape(d$models[, c("threads", "method", "median_sec")], idvar = "threads",
+                 timevar = "method", direction = "wide")
+    names(m) <- sub("^median_sec\\.", "", names(m))
+    m[order(m$threads != "1"), ]
+})
+mv <- function(th, col) sapply(mods, function(m) m[[col]][m$threads == th])
+lm1 <- mv("1", "lm") / mv("1", "blm"); lmN <- mv("default", "lm") / mv("default", "blm")
+gl1 <- mv("1", "glm") / mv("1", "glm_bqr"); glN <- mv("default", "glm") / mv("default", "glm_bqr")
+models_max <- max(sapply(mods, function(m) max(m$lm, m$glm)))
+models_chart <- function(m) {
+    m1 <- m[m$threads == "1", ]; mN <- m[m$threads == "default", ]
+    op <- desert_par(); on.exit(par(op))
+    layout(matrix(1:2, 2), heights = c(0.13, 1))
+    strip_legend(legend = c("base R (lm() / glm())", "blockqr (blm() / bqr_glm.fit)"),
+                 fill = c(gold, red), border = NA)
+    grp <- c("lm(), 1 thread", "lm(), all cores", "glm() logistic, 1 thread",
+             "glm() logistic, all cores")
+    basev <- c(m1$lm, mN$lm, m1$glm, mN$glm)
+    newv <- c(m1$blm, mN$blm, m1$glm_bqr, mN$glm_bqr)
+    par(mar = c(4.2, label_mar(grp), 0.6, 1.2))
+    plot(NA, xlim = c(0, models_max * 1.15), ylim = c(length(grp) + 0.5, 0.5),
+         axes = FALSE, xlab = "seconds (lower is faster)", ylab = "", yaxs = "i")
+    xat <- pretty(c(0, models_max))
+    abline(v = xat, col = grid)
+    axis(1, at = xat, lwd = 0, lwd.ticks = 0)
+    axis(2, at = seq_along(grp), labels = grp, lwd = 0, lwd.ticks = 0, col.axis = ink)
+    h <- 0.32
+    rect(0, seq_along(grp) - h, basev, seq_along(grp), col = gold, border = NA)
+    rect(0, seq_along(grp), newv, seq_along(grp) + h, col = red, border = NA)
+    text(basev, seq_along(grp) - h / 2, sprintf("%.2f s", basev), pos = 4, cex = 0.75, col = muted)
+    text(newv, seq_along(grp) + h / 2, sprintf("%.2f s  (%.2fx)", newv, basev / newv),
+         pos = 4, cex = 0.75, col = ink, font = 2)
+}
+models_alt <- vapply(mkeys, function(k) {
+    m <- mods[[k]]; m1 <- m[m$threads == "1", ]; mN <- m[m$threads == "default", ]
+    sprintf(paste("Horizontal bar chart, %s, of the time for whole model fits, 100,000 rows",
+                  "by 200 columns, base R against blockqr. lm() takes %.2f s and blm() %.2f s",
+                  "on one thread (%.2fx); with all cores %.2f s against %.2f s (%.2fx).",
+                  "glm() logistic takes %.2f s and bqr_glm.fit %.2f s on one thread (%.2fx),",
+                  "and %.2f s against %.2f s with all cores (%.2fx)."),
+            mlabel[[k]], m1$lm, m1$blm, m1$lm / m1$blm, mN$lm, mN$blm, mN$lm / mN$blm,
+            m1$glm, m1$glm_bqr, m1$glm / m1$glm_bqr, mN$glm, mN$glm_bqr, mN$glm / mN$glm_bqr)
+}, "")
 ```
 
-```{r models-plot, fig.height = 3.6, fig.alt = sprintf("Horizontal bar chart of the time for whole model fits, 100,000 rows by 200 columns, base R against blockqr. lm() takes %.2f s and blm() %.2f s on one thread (%.1fx); with all cores lm() slows to %.2f s while blm() takes %.2f s (%.1fx). glm() logistic takes %.2f s and bqr_glm.fit %.2f s on one thread (%.1fx), and %.2f s against %.2f s with all cores (%.1fx).", m1$lm, m1$blm, m1$lm / m1$blm, mN$lm, mN$blm, mN$lm / mN$blm, m1$glm, m1$glm_bqr, m1$glm / m1$glm_bqr, mN$glm, mN$glm_bqr, mN$glm / mN$glm_bqr)}
-op <- desert_par()
-layout(matrix(1:2, 2), heights = c(0.13, 1))
-strip_legend(legend = c("base R (lm() / glm())", "blockqr (blm() / bqr_glm.fit)"),
-             fill = c(gold, red), border = NA)
-grp <- c("lm(), 1 thread", "lm(), all cores", "glm() logistic, 1 thread",
-         "glm() logistic, all cores")
-basev <- c(m1$lm, mN$lm, m1$glm, mN$glm)
-newv <- c(m1$blm, mN$blm, m1$glm_bqr, mN$glm_bqr)
-par(mar = c(4.2, label_mar(grp), 0.6, 1.2))
-plot(NA, xlim = c(0, max(basev) * 1.12), ylim = c(length(grp) + 0.5, 0.5),
-     axes = FALSE, xlab = "seconds (lower is faster)", ylab = "", yaxs = "i")
-xat <- pretty(c(0, max(basev)))
-abline(v = xat, col = grid)
-axis(1, at = xat, lwd = 0, lwd.ticks = 0)
-axis(2, at = seq_along(grp), labels = grp, lwd = 0, lwd.ticks = 0, col.axis = ink)
-h <- 0.32
-rect(0, seq_along(grp) - h, basev, seq_along(grp), col = gold, border = NA)
-rect(0, seq_along(grp), newv, seq_along(grp) + h, col = red, border = NA)
-text(basev, seq_along(grp) - h / 2, sprintf("%.2f s", basev), pos = 4, cex = 0.75, col = muted)
-text(newv, seq_along(grp) + h / 2, sprintf("%.2f s  (%.1fx)", newv, basev / newv),
-     pos = 4, cex = 0.75, col = ink, font = 2)
-par(op)
+* **With one thread**, `blm()` is `r rng(lm1, function(v) sprintf("%.1fx", v))`
+  faster than `lm()` and `bqr_glm.fit` `r rng(gl1, function(v) sprintf("%.1fx", v))`
+  faster than `glm()` on all three machines.
+* **With all cores on the Mac**, base R gets slower (`lm()` goes from
+  `r sprintf("%.1f s", mods$mac$lm[1])` to `r sprintf("%.1f s", mods$mac$lm[2])`),
+  so `blockqr` is `r sprintf("%.1fx", lmN[["mac"]])` (`lm()`) and
+  `r sprintf("%.1fx", glN[["mac"]])` (`glm()`) faster.
+* **With all cores on the Linux servers**, base R speeds up, and these
+  tall, moderately wide fits are roughly even: `blm()` is
+  `r rng(lmN[c("arm", "x86")], function(v) sprintf("%.2fx", v))` and
+  `bqr_glm.fit` `r rng(glN[c("arm", "x86")], function(v) sprintf("%.2fx", v))`.
+  With more columns, or fewer rows, `blockqr` pulls ahead again (see the
+  QR section above).
+
+```{r models-tabs, results = "asis", fig.height = 3.6, fig.alt = models_alt}
+for (k in mkeys) {
+    tab_head(k)
+    models_chart(mods[[k]])
+    m <- mods[[k]]
+    details("Table", data.frame(
+        threads = ifelse(m$threads == "1", "1 thread", "all cores"),
+        `lm()` = sprintf("%.2f s", m$lm), `blm()` = sprintf("%.2f s", m$blm),
+        speedup = sprintf("%.2fx", m$lm / m$blm),
+        `glm() logistic` = sprintf("%.2f s", m$glm),
+        `bqr_glm.fit` = sprintf("%.2f s", m$glm_bqr),
+        `speedup ` = sprintf("%.2fx", m$glm / m$glm_bqr),
+        check.names = FALSE), "lrrrrrr")
+}
 ```
 
-The whole-model gain is smaller than the QR gain, because building the
-model frame and model matrix (and the IRLS bookkeeping in `glm()`) is not
-sped up.
-
-<details><summary>Table</summary>
-
-```{r models}
-tab <- data.frame(
-    threads = ifelse(m$threads == "1", "1 thread", "all cores"),
-    `lm()` = sprintf("%.2f s", m$lm), `blm()` = sprintf("%.2f s", m$blm),
-    speedup = sprintf("%.1fx", m$lm / m$blm),
-    `glm() logistic` = sprintf("%.2f s", m$glm),
-    `bqr_glm.fit` = sprintf("%.2f s", m$glm_bqr),
-    `speedup ` = sprintf("%.1fx", m$glm / m$glm_bqr),
-    check.names = FALSE)
-knitr::kable(tab, align = "lrrrrrr")
-```
-
-</details>
-
-## Correlation and covariance
+## Correlation and covariance {.tabset}
 
 `bcor()` / `bcov()` against `cor()` / `cov()`, with the fast kernel forced
-(`path = "blocked"`). Largest absolute difference from base R in any cell:
-`r sprintf("%.0e", max(rbind(bench("cov-1.csv"), bench("cov-default.csv"))$max_abs_err))`.
+(`path = "blocked"`). Largest absolute difference from base R in any
+cell, on any machine:
+`r sprintf("%.0e", max(sapply(machines, function(d) max(d$cov$max_abs_err))))`.
 
-```{r cor-plot, fig.alt = "Two line charts of bcor()'s speedup over cor() against the number of columns p, on log scales, one line per row count n. Speedup rises from about 1.1-1.3x at 5 columns to about 4x at 25, 10x at 100 and 18-21x at 500 columns with one thread, reaching 25-30x at 500 columns with all cores."}
-cv <- rbind(bench("cov-1.csv"), bench("cov-default.csv"))
-cr <- cv[cv$kernel == "cor" & cv$use == "everything" & cv$n %in% c(1e3, 1e4, 1e5), ]
-speedup_chart(cr, threads = c("1", "default"),
-              xat = c(5, 10, 25, 50, 100, 500), yat = c(1, 2, 5, 10, 20, 40),
-              ylim = c(0.8, 40), ylab = "speedup vs cor()")
+```{r cor-data}
+cr_of <- function(cv) cv[cv$kernel == "cor" & cv$use == "everything" &
+                         cv$n %in% c(1e3, 1e4, 1e5), ]
+crs <- lapply(machines, function(d) cr_of(d$cov))
+crv <- function(k, th, nn, pp) { s <- crs[[k]]; s$speedup[s$threads == th & s$n == nn & s$p == pp] }
+c500 <- function(k, th) c(crv(k, th, 1e3, 500), crv(k, th, 1e4, 500))
+base_cor <- function(k) { s <- crs[[k]]; s$base_sec[s$threads == "1" & s$n == 1e4 & s$p == 500] }
+# the other cases, on the Mac's set of rows (the servers ran a subset)
+other_of <- function(cv) {
+    o <- cv[!(cv$kernel == "cor" & cv$use == "everything"), ]
+    o <- reshape(o[, c("threads", "kernel", "use", "n", "p", "base_sec", "speedup")],
+                 idvar = c("kernel", "use", "n", "p"), timevar = "threads",
+                 direction = "wide")
+    o$key <- paste(o$kernel, o$use, o$n, o$p)
+    o
+}
+o_mac <- other_of(machines$mac$cov)
+others <- lapply(machines, function(d) {
+    o <- other_of(d$cov)
+    o[match(o_mac$key, o$key), ]
+})
+o_case <- paste0(sub("_xy", "(x, y)", o_mac$kernel), ", ", o_mac$use)
+o_size <- sprintf("%s x %d", format(o_mac$n, big.mark = ",", scientific = FALSE, trim = TRUE), o_mac$p)
+o_lab <- sub(", , ", ", ", paste0(sub("everything", "", sub(", pairwise.complete.obs", ", pairwise", o_case)),
+                                  ", ", o_size))
+not_run <- o_lab[Reduce(`|`, lapply(others[-1], function(o) is.na(o$speedup.1)))]
+cor_alt <- vapply(mkeys, function(k) {
+    s <- crs[[k]]
+    sprintf(paste("Two line charts, %s, of bcor()'s speedup over cor() against the number",
+                  "of columns p (5 to 500), log scales, one line per row count n. With one",
+                  "thread, speedup goes from %s at 5 columns to %s at 100 and %s at 500",
+                  "columns; with all cores it reaches %s at 500 columns."),
+            mlabel[[k]], rng(s$speedup[s$threads == "1" & s$p == 5]),
+            rng(s$speedup[s$threads == "1" & s$p == 100]), rng(c500(k, "1")),
+            rng(c500(k, "default")))
+}, "")
+other_alt <- vapply(mkeys, function(k) {
+    o <- others[[k]]; v <- o$speedup.1; ok <- !is.na(v)
+    sp <- function(kern, use) v[o_mac$kernel == kern & o_mac$use == use]
+    sprintf(paste("Dot plot, %s, of the speedup of bcor() and bcov() over base R for other",
+                  "cases, one thread (hollow) and all cores (filled), log scale. cov(),",
+                  "cor(x, y) and complete.obs are %s on one thread; pairwise-complete",
+                  "Pearson %s on one thread and %s with all cores; Spearman without missing",
+                  "values %s.%s"),
+            mlabel[[k]], rng(v[1:3]),
+            rng(sp("cor", "pairwise.complete.obs")),
+            rng(o$speedup.default[o_mac$kernel == "cor" & o_mac$use == "pairwise.complete.obs"]),
+            fmt_x(sp("spearman", "everything")),
+            if (any(!ok)) sprintf(" %d cases (Kendall and pairwise Spearman) were not run on this machine.", sum(!ok))
+            else sprintf(" Kendall is %s because it uses an n log n algorithm.",
+                         rng(v[o_mac$kernel == "kendall"])))
+}, "")
 ```
 
-Speedup grows with the number of columns, because base R's cost per pair
-of columns is a full pass over the data while the BLAS product reuses each
-column from cache. (The n = 100,000 line stops at 100 columns; larger
-sizes were not run.) Other cases:
+* **Speedup grows with the number of columns**, because base R's cost per
+  pair of columns is a full pass over the data while the BLAS product
+  reuses each column from cache. With 500 columns and one thread it is
+  `r rng(c500("mac", "1"))` on the Mac and `r rng(c500("x86", "1"))` on
+  x86; with all cores `r rng(c500("mac", "default"))` and
+  `r rng(c500("x86", "default"))`. With 5 columns those two are slightly
+  slower than base R.
+* **On ARM base R is much slower** (see "At a glance": its `long double`
+  sums run in software). `cor()` of 10,000 x 500 takes base R
+  `r fmt_s(base_cor("arm"))` there, against `r fmt_s(base_cor("mac"))`
+  on the Mac and `r fmt_s(base_cor("x86"))` on x86, so `bcor()` is
+  `r rng(crs$arm$speedup[crs$arm$threads == "1" & crs$arm$p == 5])` faster
+  even at 5 columns and `r rng(c(c500("arm", "1"), c500("arm", "default")))`
+  at 500.
+* The n = 100,000 line stops at 100 columns on every machine; larger
+  sizes were not run here (see "Larger problems" below).
+* In the second chart, `cor(x, y)` has 200 columns in `y`, and
+  pairwise-complete data have 2% of values missing at random. Spearman
+  is limited by ranking the data, which is not sped up. Kendall and
+  pairwise Spearman were run on one thread, and on the Mac only.
 
-```{r cor-other-data}
-o <- cv[!(cv$kernel == "cor" & cv$use == "everything"), ]
-o <- reshape(o[, c("threads", "kernel", "use", "n", "p", "base_sec", "speedup")],
-             idvar = c("kernel", "use", "n", "p"), timevar = "threads",
-             direction = "wide")
-o_case <- paste0(sub("_xy", "(x, y)", o$kernel), ", ", o$use)
-o_size <- sprintf("%s x %d", format(o$n, big.mark = ",", scientific = FALSE, trim = TRUE), o$p)
-o_lab <- paste0(sub("everything", "", sub(", pairwise.complete.obs", ", pairwise", o_case)),
-                ", ", o_size)
-o_lab <- sub(", , ", ", ", o_lab)
+```{r cor-tabs, results = "asis", fig.alt = as.vector(rbind(cor_alt, other_alt))}
+for (k in mkeys) {
+    tab_head(k)
+    speedup_chart(crs[[k]], threads = c("1", "default"),
+                  xat = c(5, 10, 25, 50, 100, 500), yat = c(1, 2, 5, 10, 20, 50, 100, 200),
+                  ylim = c(0.7, 250), ylab = "speedup vs cor()")
+    cat("\n\nOther cases:\n\n")
+    o <- others[[k]]
+    op <- desert_par()
+    layout(matrix(1:2, 2), heights = c(0.12, 1))
+    strip_legend(legend = c("1 thread", "all cores", "1x = base R"), col = ink,
+                 pch = c(21, 21, NA), pt.bg = c(bg, red, NA), lty = c(NA, NA, 2),
+                 pt.cex = 1.2)
+    miss <- is.na(o$speedup.1)
+    dumbbell(o_lab, o$speedup.1, o$speedup.default, col = red,
+             xlab = "speedup over base R (log scale)", xlim = c(0.8, 5000),
+             value_labels = ifelse(miss, "",
+                            ifelse(is.na(o$speedup.default),
+                                   paste(fmt_x(o$speedup.1), "(1 thread only)"),
+                                   paste(fmt_x(o$speedup.1), "/", fmt_x(o$speedup.default)))))
+    if (any(miss)) text(1, which(miss), "not run on this machine", pos = 4,
+                        cex = 0.75, col = muted)
+    par(op)
+    details("Table", data.frame(
+        case = o_case, size = o_size,
+        `base R` = ifelse(miss, "not run", fmt_s(o$base_sec.1)),
+        `1 thread` = ifelse(miss, "", fmt_x(o$speedup.1)),
+        `all cores` = ifelse(is.na(o$speedup.default), "", fmt_x(o$speedup.default)),
+        check.names = FALSE), "llrrr")
+}
 ```
 
-```{r cor-other-plot, fig.height = 4.2, fig.alt = paste0("Dot plot of the speedup of bcor() and bcov() over base R for other cases, one thread (hollow) and all cores (filled), log scale. cov(), cor(x, y) and complete.obs are ", fmt_x(min(o$speedup.1[1:3])), "-", fmt_x(max(o$speedup.1[1:3])), " on one thread; pairwise-complete Pearson is about ", fmt_x(min(o$speedup.1[o$kernel == 'cor'])), "; Spearman without missing values ", fmt_x(o$speedup.1[o$kernel == 'spearman' & o$use == 'everything']), " (ranking is not sped up), pairwise Spearman ", fmt_x(o$speedup.1[o$kernel == 'spearman' & o$use != 'everything']), "; Kendall is ", fmt_x(min(o$speedup.1[o$kernel == 'kendall'])), " to ", fmt_x(max(o$speedup.1[o$kernel == 'kendall'])), " because it uses an n log n algorithm.")}
-op <- desert_par()
-layout(matrix(1:2, 2), heights = c(0.12, 1))
-strip_legend(legend = c("1 thread", "all cores", "1x = base R"), col = ink,
-             pch = c(21, 21, NA), pt.bg = c(bg, red, NA), lty = c(NA, NA, 2),
-             pt.cex = 1.2)
-dumbbell(o_lab, o$speedup.1, o$speedup.default, col = red,
-         xlab = "speedup over base R (log scale)", xlim = c(0.8, 400),
-         value_labels = ifelse(is.na(o$speedup.default),
-                              paste(fmt_x(o$speedup.1), "(1 thread only)"),
-                              paste(fmt_x(o$speedup.1), "/", fmt_x(o$speedup.default))))
-par(op)
-```
-
-`cor(x, y)` has 200 columns in `y`. Kendall and pairwise Spearman were
-run on one thread only. Pairwise-complete data have 2% of
-values missing at random. Spearman is limited by ranking the data, which
-is not sped up.
-
-<details><summary>Table</summary>
-
-```{r cor-table}
-tab <- data.frame(
-    case = o_case, size = o_size,
-    `base R` = sprintf("%.2f s", o$base_sec.1),
-    `1 thread` = sprintf("%.1fx", o$speedup.1),
-    `all cores` = sprintf("%.1fx", o$speedup.default),
-    check.names = FALSE)
-knitr::kable(tab, row.names = FALSE, align = "llrrr")
-```
-
-</details>
-
-## Distances
+## Distances {.tabset}
 
 `bdist()` against `dist()`. "direct" is the cache-tiled kernel used for
 every method; "Gram" is the BLAS path used for euclidean distances on
 finite data. `bdist()` picks between them by the number of columns and
-threads. The 8-thread runs are from a build with OpenMP (gcc).
+threads. Binary distances use a different algorithm and are in the next
+section. Largest relative difference from `dist()` on any machine:
+`r sprintf("%.0e", max(sapply(machines, function(d) max(c(d$dist1$max_rel_err, d$distN$max_rel_err)))))`.
+
+* **With one thread** the Gram path is as fast as the direct kernel or
+  faster at almost every size on all three machines, reaching
+  `r rng(sapply(machines, function(d) with(d$dist1, base_sec / gram_sec)[d$dist1$method == "euclidean" & d$dist1$n == 3000 & d$dist1$p == 500]))`
+  at 3,000 x 500. Timings at 2-8 columns are a few milliseconds and noisy.
+* **With threads the best path depends on the machine.** On the Mac
+  (8 threads, a build with OpenMP via gcc; the default macOS toolchain
+  has no OpenMP) the threaded direct kernel is as fast or faster up to
+  about 100 columns. On ARM (16 threads) the Gram path is faster at
+  3,000 rows up to 100 columns and the direct kernel at 500. On x86
+  (16 threads) the Gram path is *slower than base R* at 3,000 rows with
+  4 to 16 columns, because the BLAS's threads and `bdist()`'s compete,
+  while the direct kernel is faster from 4 columns up; so there `bdist()`
+  uses the direct kernel below 1,000 columns.
+* **Other methods** (direct kernel) gain little on one thread, and
+  canberra and minkowski are about even with base R. With threads they
+  are `r rng(unlist(lapply(machines, function(d) { r <- d$distN[!d$distN$method %in% c("euclidean", "binary") & d$distN$p == 100, ]; r$base_sec / r$direct_sec })))`
+  faster at 100 columns.
 
 ```{r dist-data}
-d1 <- bench("dist-noomp-1.csv"); d8 <- bench("dist-omp-8.csv")
-dm <- merge(d1, d8, by = c("method", "n", "p"), suffixes = c(".1", ".8"))
-dm <- dm[order(dm$method != "euclidean", dm$method, dm$n, dm$p), ]
-eu <- dm[dm$method == "euclidean" & dm$n == 3000, ]
-eu <- eu[order(eu$p), ]
-ot <- dm[!dm$method %in% c("euclidean", "binary"), ]
-ot <- ot[order(ot$method, ot$p), ]
-sp <- function(b, t) b / t
-```
-
-```{r dist-plot, fig.height = 4.6, fig.alt = sprintf("Two charts of bdist()'s speedup over dist(), log scales. Left: euclidean distances on 3,000 rows against the number of columns (2 to 500). On one thread the Gram (BLAS) path rises from %.1fx to %.0fx and the direct kernel from %.1fx to %.1fx; with 8 threads the direct kernel reaches %.0fx and the Gram path %.0fx at 500 columns. Right: other methods on 3,000 rows with 4 and 100 columns, direct kernel; one thread gives %.1fx to %.1fx, 8 threads %.1fx to %.0fx.", sp(eu$base_sec.1, eu$gram_sec.1)[1], max(sp(eu$base_sec.1, eu$gram_sec.1)), sp(eu$base_sec.1, eu$direct_sec.1)[1], max(sp(eu$base_sec.1, eu$direct_sec.1)), max(sp(eu$base_sec.8, eu$direct_sec.8)), max(sp(eu$base_sec.8, eu$gram_sec.8)), min(sp(ot$base_sec.1, ot$direct_sec.1)), max(sp(ot$base_sec.1, ot$direct_sec.1)), min(sp(ot$base_sec.8, ot$direct_sec.8)), max(sp(ot$base_sec.8, ot$direct_sec.8)))}
-op <- desert_par()
-ot_lab <- sprintf("%s, %s x %d", ot$method, format(ot$n, big.mark = ","), ot$p)
-lm2 <- label_mar(ot_lab)
-layout(matrix(c(1, 1, 2, 3), 2, byrow = TRUE), heights = c(0.2, 1),
-       widths = c(1, 0.95))
-strip_legend(legend = c("direct kernel", "Gram (BLAS) path", "1 thread",
-                        "8 threads", "1x = base R"),
-             col = c(blue, red, ink, ink, ink), lty = c(1, 1, 2, 1, 2),
-             lwd = c(2, 2, 1.5, 1.5, 1.5), pch = c(NA, NA, 21, 21, NA),
-             pt.bg = c(NA, NA, bg, ink, NA), pt.cex = 1.2, ncol = 3)
-par(mar = c(4.2, 4.6, 2.2, 1))
-yat <- c(1, 2, 5, 10, 20, 50, 100)
-plot(NA, xlim = range(eu$p), ylim = c(0.8, 100), log = "xy", axes = FALSE,
-     xlab = "columns (p), 3,000 rows", ylab = "speedup vs dist()")
-abline(h = yat, col = grid); abline(v = unique(eu$p), col = grid)
-abline(h = 1, col = ink, lwd = 1.5, lty = 2)
-axis(1, at = unique(eu$p), lwd = 0, lwd.ticks = 0, gap.axis = 0)
-axis(2, at = yat, labels = fmt_tick(yat), lwd = 0, lwd.ticks = 0)
-panel_title("euclidean")
-for (s in list(list("direct_sec", blue), list("gram_sec", red))) {
-    y1 <- eu$base_sec.1 / eu[[paste0(s[[1]], ".1")]]
-    y8 <- eu$base_sec.8 / eu[[paste0(s[[1]], ".8")]]
-    lines(eu$p, y1, col = s[[2]], lwd = 2, lty = 2)
-    points(eu$p, y1, pch = 21, bg = bg, col = s[[2]], cex = 1.15, lwd = 1.6)
-    lines(eu$p, y8, col = s[[2]], lwd = 2)
-    points(eu$p, y8, pch = 21, bg = s[[2]], col = bg, cex = 1.3)
+dist_merge <- function(d1, dN) {
+    dm <- merge(d1, dN, by = c("method", "n", "p"), suffixes = c(".1", ".N"))
+    for (v in grep("_sec\\.", names(dm), value = TRUE)) dm[[v]][dm[[v]] == 0] <- NA
+    dm[order(dm$method != "euclidean", dm$method, dm$n, dm$p), ]
 }
-dumbbell(ot_lab, ot$base_sec.1 / ot$direct_sec.1,
-         ot$base_sec.8 / ot$direct_sec.8, col = blue,
-         xlab = "speedup vs dist() (log scale)", xlim = c(0.8, 100),
-         mar_left = lm2)
-title("other methods, direct kernel", adj = 0, col.main = ink, font.main = 2,
-      cex.main = 1, line = 0.9)
-par(op)
+dms <- lapply(machines, function(d) dist_merge(d$dist1, d$distN))
+eu_of <- function(dm) { e <- dm[dm$method == "euclidean" & dm$n == 3000, ]; e[order(e$p), ] }
+ot_of <- function(dm) { o <- dm[!dm$method %in% c("euclidean", "binary"), ]; o[order(o$method, o$p), ] }
+sp <- function(b, t) b / t
+dist_chart <- function(dm, thr) {
+    eu <- eu_of(dm); ot <- ot_of(dm)
+    op <- desert_par(); on.exit(par(op))
+    ot_lab <- sprintf("%s, %s x %d", ot$method, format(ot$n, big.mark = ","), ot$p)
+    layout(matrix(c(1, 1, 2, 3), 2, byrow = TRUE), heights = c(0.12, 1),
+           widths = c(1, 0.95))
+    strip_legend(legend = c("direct kernel", "Gram (BLAS) path   ", "1 thread",
+                            thr, "1x = base R"),
+                 col = c(blue, red, ink, ink, ink), lty = c(1, 1, 2, 1, 2),
+                 lwd = c(2, 2, 1.5, 1.5, 1.5), pch = c(NA, NA, 21, 21, NA),
+                 pt.bg = c(NA, NA, bg, ink, NA), pt.cex = 1.2)
+    par(mar = c(4.2, 4.6, 2.2, 1))
+    yat <- c(0.2, 0.5, 1, 2, 5, 10, 20, 50, 100)
+    plot(NA, xlim = range(eu$p), ylim = c(0.15, 100), log = "xy", axes = FALSE,
+         xlab = "columns (p), 3,000 rows", ylab = "speedup vs dist()")
+    abline(h = yat, col = grid); abline(v = unique(eu$p), col = grid)
+    abline(h = 1, col = ink, lwd = 1.5, lty = 2)
+    axis(1, at = unique(eu$p), lwd = 0, lwd.ticks = 0, gap.axis = 0)
+    axis(2, at = yat, labels = fmt_tick(yat), lwd = 0, lwd.ticks = 0)
+    panel_title("euclidean")
+    for (s in list(list("direct_sec", blue), list("gram_sec", red))) {
+        y1 <- eu$base_sec.1 / eu[[paste0(s[[1]], ".1")]]
+        yN <- eu$base_sec.N / eu[[paste0(s[[1]], ".N")]]
+        lines(eu$p, y1, col = s[[2]], lwd = 2, lty = 2)
+        points(eu$p, y1, pch = 21, bg = bg, col = s[[2]], cex = 1.15, lwd = 1.6)
+        lines(eu$p, yN, col = s[[2]], lwd = 2)
+        points(eu$p, yN, pch = 21, bg = s[[2]], col = bg, cex = 1.3)
+    }
+    dumbbell(ot_lab, ot$base_sec.1 / ot$direct_sec.1,
+             ot$base_sec.N / ot$direct_sec.N, col = blue,
+             xlab = "speedup vs dist() (log scale)", xlim = c(0.8, 100),
+             mar_left = label_mar(ot_lab))
+    title("other methods, direct kernel", adj = 0, col.main = ink, font.main = 2,
+          cex.main = 1, line = 0.9)
+}
+dist_alt <- vapply(mkeys, function(k) {
+    eu <- eu_of(dms[[k]]); ot <- ot_of(dms[[k]])
+    sprintf(paste("Two charts, %s, of bdist()'s speedup over dist(), log scales. Left:",
+                  "euclidean distances on 3,000 rows against the number of columns (2 to 500).",
+                  "On one thread the Gram (BLAS) path goes from %s to %s and the direct kernel",
+                  "from %s to %s; with %s the direct kernel goes from %s to %s and the Gram path",
+                  "from %s to %s (lowest %s). Right: other methods on 3,000 rows with 4 and",
+                  "100 columns, direct kernel; one thread gives %s, %s gives %s."),
+            mlabel[[k]], fmt_x(sp(eu$base_sec.1, eu$gram_sec.1)[1]),
+            fmt_x(tail(sp(eu$base_sec.1, eu$gram_sec.1), 1)),
+            fmt_x(sp(eu$base_sec.1, eu$direct_sec.1)[1]),
+            fmt_x(tail(sp(eu$base_sec.1, eu$direct_sec.1), 1)), thr_lab[[k]],
+            fmt_x(sp(eu$base_sec.N, eu$direct_sec.N)[1]),
+            fmt_x(tail(sp(eu$base_sec.N, eu$direct_sec.N), 1)),
+            fmt_x(sp(eu$base_sec.N, eu$gram_sec.N)[1]),
+            fmt_x(tail(sp(eu$base_sec.N, eu$gram_sec.N), 1)),
+            fmt_x(min(sp(eu$base_sec.N, eu$gram_sec.N))),
+            rng(sp(ot$base_sec.1, ot$direct_sec.1)), thr_lab[[k]],
+            rng(sp(ot$base_sec.N, ot$direct_sec.N)))
+}, "")
 ```
 
-On the left, the timings at 2-8 columns are a few milliseconds and
-noisy. With one thread the Gram path wins from 2 columns; with 8 threads
-the threaded direct kernel is as fast or faster up to about 100 columns,
-which is why `bdist()` switches path by thread count. Binary distances
-are left out here and shown separately below, because they use a
-different algorithm. Largest relative difference from `dist()`:
-`r sprintf("%.0e", max(c(d1$max_rel_err, d8$max_rel_err)))`.
-
-<details><summary>Table</summary>
-
-```{r dist-table}
-x <- function(a, b) ifelse(is.na(b), "-", sprintf("%.1fx", a / b))
-tab <- data.frame(
-    method = dm$method,
-    size = sprintf("%s x %d", format(dm$n, big.mark = ",", trim = TRUE), dm$p),
-    `base R` = sprintf("%.3f s", dm$base_sec.1),
-    `1 thr direct` = x(dm$base_sec.1, dm$direct_sec.1),
-    `1 thr Gram` = x(dm$base_sec.1, dm$gram_sec.1),
-    `8 thr direct` = x(dm$base_sec.8, dm$direct_sec.8),
-    `8 thr Gram` = x(dm$base_sec.8, dm$gram_sec.8),
-    check.names = FALSE)
-knitr::kable(tab, row.names = FALSE, align = "llrrrrr")
+```{r dist-tabs, results = "asis", fig.height = 4.6, fig.alt = dist_alt}
+x <- function(a, b) ifelse(is.na(b), "-", fmt_x(a / b))
+for (k in mkeys) {
+    tab_head(k)
+    dist_chart(dms[[k]], thr_lab[[k]])
+    dm <- dms[[k]]; th <- sub(" threads", " thr", thr_lab[[k]])
+    tab <- data.frame(
+        method = dm$method,
+        size = sprintf("%s x %d", format(dm$n, big.mark = ",", trim = TRUE), dm$p),
+        `base R` = sprintf("%.3f s", dm$base_sec.1),
+        `1 thr direct` = x(dm$base_sec.1, dm$direct_sec.1),
+        `1 thr Gram` = x(dm$base_sec.1, dm$gram_sec.1),
+        a = x(dm$base_sec.N, dm$direct_sec.N),
+        b = x(dm$base_sec.N, dm$gram_sec.N),
+        check.names = FALSE)
+    names(tab)[6:7] <- paste(th, c("direct", "Gram"))
+    details("Table", tab, "llrrrrr")
+    cat("The `binary` rows in this table are the direct kernel, not the bit-based",
+        "algorithm `bdist()` uses for binary distances; see the next section.",
+        "A \"-\" is a time too short to measure.\n\n")
+}
 ```
 
-The `binary` rows in this table are the direct kernel, not the bit-based
-algorithm `bdist()` uses for binary distances; see the next section.
+## Scaling, time series and binary distances {.tabset}
 
-</details>
-
-## Scaling, time series and binary distances
+* `bscale()` and binary `bdist()` are bit-for-bit identical to base R on
+  all three machines.
+* `bacf()` is slower than `acf()` below about 32 lags on the Mac and
+  about 128 lags on the Linux servers, because the FFT has a fixed cost.
+  With `path = "auto"` it hands anything under 128 lags to `acf()`.
+* `bfilter()` with a 3-term filter is about break-even
+  (`r rng(sapply(machines, function(d) d$misc1$speedup[d$misc1$kernel == "filter" & d$misc1$size == "n=1e6 k=3"]))`
+  on one thread), so `path = "auto"` keeps filters shorter than 8 terms
+  in `filter()`. Long filters gain most from threads:
+  `r rng(sapply(machines, function(d) d$miscN$speedup[d$miscN$kernel == "filter" & d$miscN$size == "n=1e6 k=501"]))`
+  at 501 terms.
+* `bscale()` gains most on the Mac
+  (`r with(machines$mac$misc1, rng(speedup[kernel == "scale"]))`), less on
+  x86 (`r with(machines$x86$misc1, rng(speedup[kernel == "scale"]))`) and
+  ARM (`r with(machines$arm$misc1, rng(speedup[kernel == "scale"]))`).
+* `scale()` and `acf()` are not threaded, so only one-thread results are
+  shown for them. On the Mac the threaded results are from the OpenMP
+  build (8 threads).
 
 ```{r misc-data}
-m1 <- bench("misc-noomp-1.csv"); m8 <- bench("misc-omp-8.csv")
-mx <- merge(m1, m8, by = c("kernel", "size"), suffixes = c(".1", ".8"),
-            sort = FALSE)
-gm <- lapply(c(arm = "arm", x86 = "x86"), function(k)
-    if (nzchar(gcp_dir(k))) read_gcp(k, "misc-1.csv"))
-gm <- c(list(mac = m1), Filter(Negate(is.null), gm))
 num <- function(s, key) as.numeric(sub(paste0(".*", key, "="), "", s))
-acf_of <- function(d) { a <- d[d$kernel == "acf" & grepl("^n=1e5", d$size), ]
-    a <- data.frame(lag = num(a$size, "lag"), speedup = a$speedup); a[order(a$lag), ] }
-fil <- mx[mx$kernel == "filter", ]; fil$k <- num(fil$size, "k")
-bin <- mx[mx$kernel == "binary", ]; bin$p <- as.numeric(sub(".*x", "", bin$size))
-scl <- mx[mx$kernel == "scale", ]
-acfs <- lapply(gm, acf_of)
-```
-
-```{r misc-plot, fig.height = 6.6, fig.alt = sprintf("Four small charts of speedup over base R, log scales. Top left, acf() on 100,000 points against the number of lags, one thread: bacf() is slower than acf() at 8 lags (%.1fx on the Mac) and crosses 1x between 16 and 32 lags on the Mac and between 64 and 128 lags on the Linux servers, reaching %.0fx (Mac) at 5,000 lags. Top right, filter() on a million points against filter length: %.1fx at 3 terms, %.1fx on one thread and %.0fx on 8 threads at 501 terms. Bottom left, scale(), one thread: %.1fx to %.1fx on the Mac. Bottom right, binary dist() on 3,000 rows against columns: %.0fx to %.0fx on one thread and %.0fx to %.0fx on 8 threads.", acfs$mac$speedup[1], max(acfs$mac$speedup), fil$speedup.1[1], max(fil$speedup.1), max(fil$speedup.8), min(scl$speedup.1), max(scl$speedup.1), min(bin$speedup.1), max(bin$speedup.1), min(bin$speedup.8), max(bin$speedup.8))}
-op <- desert_par()
-layout(matrix(c(1, 1, 2, 3, 4, 5), 3, byrow = TRUE), heights = c(0.16, 1, 1))
-mlab <- c(mac = "Mac", arm = "ARM", x86 = "x86")[names(gm)]
-strip_legend(legend = c(paste(mlab, "1 thread"), "Mac 8 threads (OpenMP)", "1x = base R"),
-             col = c(mcol[names(gm)], gold, ink),
-             lty = c(rep(1, length(gm)), 1, 2), lwd = c(rep(2, length(gm)), 2, 1.5),
-             pch = c(rep(21, length(gm)), 21, NA),
-             pt.bg = c(rep(bg, length(gm)), gold, NA), pt.cex = 1.2, ncol = 3, cex = 1)
+mxs <- lapply(machines, function(d)
+    merge(d$misc1, d$miscN, by = c("kernel", "size"), suffixes = c(".1", ".N"),
+          sort = FALSE))
 small <- function(xlim, ylim, xat, yat, xlab, ttl, logx = TRUE) {
     par(mar = c(4, 4.2, 2.2, 1))
     plot(NA, xlim = xlim, ylim = ylim, log = if (logx) "xy" else "y",
@@ -498,66 +691,83 @@ small <- function(xlim, ylim, xat, yat, xlab, ttl, logx = TRUE) {
 one <- function(x, y, col, filled = FALSE) {
     lines(x, y, col = col, lwd = 2)
     points(x, y, pch = 21, bg = if (filled) col else bg, col = if (filled) bg else col,
-           cex = if (filled) 1.3 else 1.15, lwd = 1.6)
+           cex = if (filled) 1.4 else 1.15, lwd = if (filled) 0.8 else 1.6)
 }
-lags <- acfs$mac$lag
-small(range(lags), c(0.3, 150), lags, c(0.5, 1, 2, 5, 10, 20, 50, 100),
-      "lags, 100,000 points", "acf()")
-for (k in names(acfs)) one(acfs[[k]]$lag, acfs[[k]]$speedup, mcol[[k]])
-small(range(fil$k), c(0.8, 30), fil$k, c(1, 2, 5, 10, 20),
-      "filter terms, 1,000,000 points", "filter()")
-one(fil$k, fil$speedup.1, gold); one(fil$k, fil$speedup.8, gold, filled = TRUE)
-# scale(): one thread only, three sizes, machines side by side
-sc <- sapply(gm, function(d) d$speedup[d$kernel == "scale"])
-par(mar = c(4, 4.2, 2.2, 1))
-plot(NA, xlim = c(0.5, nrow(sc) + 0.5), ylim = c(0.8, 15), log = "y", axes = FALSE,
-     xlab = "matrix size (rows x columns)", ylab = "speedup")
-yat <- c(1, 2, 5, 10); abline(h = yat, col = grid)
-abline(h = 1, col = ink, lwd = 1.5, lty = 2)
-axis(1, at = seq_len(nrow(sc)), labels = sub("1e\\+06", "1,000,000",
-     sub("x", " x ", gsub("(\\d)(\\d{3})(?=x|$)", "\\1,\\2", scl$size, perl = TRUE))),
-     lwd = 0, lwd.ticks = 0, gap.axis = 0)
-axis(2, at = yat, labels = fmt_tick(yat), lwd = 0, lwd.ticks = 0)
-panel_title("scale(), 1 thread")
-off <- seq(-0.2, 0.2, length.out = ncol(sc))
-for (k in seq_len(ncol(sc)))
-    points(seq_len(nrow(sc)) + off[k], sc[, k], pch = 21, bg = bg,
-           col = mcol[[colnames(sc)[k]]], cex = 1.3, lwd = 1.8)
-small(range(bin$p), c(10, 2000), bin$p, c(10, 20, 50, 100, 200, 500, 1000),
-      "columns, 3,000 rows", "binary dist()")
-one(bin$p, bin$speedup.1, gold); one(bin$p, bin$speedup.8, gold, filled = TRUE)
-par(op)
+misc_parts <- function(mx) {
+    a <- mx[mx$kernel == "acf" & grepl("^n=1e5", mx$size), ]
+    a$lag <- num(a$size, "lag"); a <- a[order(a$lag), ]
+    f <- mx[mx$kernel == "filter", ]; f$k <- num(f$size, "k")
+    b <- mx[mx$kernel == "binary", ]; b$p <- as.numeric(sub(".*x", "", b$size))
+    list(acf = a, fil = f, bin = b, scl = mx[mx$kernel == "scale", ])
+}
+mps <- lapply(mxs, misc_parts)
+misc_chart <- function(p, col, thr) {
+    op <- desert_par(); on.exit(par(op))
+    layout(matrix(c(1, 1, 2, 3, 4, 5), 3, byrow = TRUE), heights = c(0.1, 1, 1))
+    strip_legend(legend = c("1 thread", thr, "1x = base R"), col = c(col, col, ink),
+                 lty = c(1, 1, 2), lwd = c(2, 2, 1.5), pch = c(21, 21, NA),
+                 pt.bg = c(bg, col, NA), pt.cex = 1.2, cex = 1)
+    small(range(p$acf$lag), c(0.3, 150), p$acf$lag, c(0.5, 1, 2, 5, 10, 20, 50, 100),
+          "lags, 100,000 points", "acf(), 1 thread")
+    one(p$acf$lag, p$acf$speedup.1, col)
+    small(range(p$fil$k), c(0.6, 60), p$fil$k, c(1, 2, 5, 10, 20, 50),
+          "filter terms, 1,000,000 points", "filter()")
+    one(p$fil$k, p$fil$speedup.1, col); one(p$fil$k, p$fil$speedup.N, col, filled = TRUE)
+    s <- p$scl
+    par(mar = c(4, 4.2, 2.2, 1))
+    plot(NA, xlim = c(0.5, nrow(s) + 0.5), ylim = c(0.8, 15), log = "y", axes = FALSE,
+         xlab = "matrix size (rows x columns)", ylab = "speedup")
+    yat <- c(1, 2, 5, 10); abline(h = yat, col = grid)
+    abline(h = 1, col = ink, lwd = 1.5, lty = 2)
+    axis(1, at = seq_len(nrow(s)), labels = sub("1e\\+06", "1,000,000",
+         sub("x", " x ", gsub("(\\d)(\\d{3})(?=x|$)", "\\1,\\2", s$size, perl = TRUE))),
+         lwd = 0, lwd.ticks = 0, gap.axis = 0)
+    axis(2, at = yat, labels = fmt_tick(yat), lwd = 0, lwd.ticks = 0)
+    panel_title("scale(), 1 thread")
+    points(seq_len(nrow(s)), s$speedup.1, pch = 21, bg = bg, col = col, cex = 1.4, lwd = 1.8)
+    text(seq_len(nrow(s)), s$speedup.1, fmt_x(s$speedup.1), pos = 4, cex = 0.8, col = muted)
+    small(range(p$bin$p), c(10, 2000), p$bin$p, c(10, 20, 50, 100, 200, 500, 1000),
+          "columns, 3,000 rows", "binary dist()")
+    one(p$bin$p, p$bin$speedup.1, col); one(p$bin$p, p$bin$speedup.N, col, filled = TRUE)
+}
+misc_alt <- vapply(mkeys, function(k) {
+    p <- mps[[k]]
+    sprintf(paste("Four small charts, %s, of speedup over base R, log scales. Top left,",
+                  "acf() on 100,000 points against the number of lags, one thread: %s at",
+                  "8 lags, %s at 128 lags and %s at 5,000 lags. Top right, filter() on a",
+                  "million points against filter length: %s at 3 terms; %s on one thread and",
+                  "%s on %s at 501 terms. Bottom left, scale(), one thread: %s. Bottom right,",
+                  "binary dist() on 3,000 rows against columns: %s on one thread and %s on %s."),
+            mlabel[[k]], fmt_x(p$acf$speedup.1[1]), fmt_x(p$acf$speedup.1[p$acf$lag == 128]),
+            fmt_x(tail(p$acf$speedup.1, 1)), fmt_x(p$fil$speedup.1[1]),
+            fmt_x(tail(p$fil$speedup.1, 1)), fmt_x(tail(p$fil$speedup.N, 1)), thr_lab[[k]],
+            rng(p$scl$speedup.1), rng(p$bin$speedup.1), rng(p$bin$speedup.N), thr_lab[[k]])
+}, "")
 ```
 
-* `bscale()` and binary `bdist()` are bit-for-bit identical to base R.
-* `bacf()` is slower than `acf()` below about 32 lags on this machine
-  (about 128 lags on the Linux servers), because the FFT has a fixed
-  cost. With `path = "auto"` it hands anything under 128 lags to `acf()`.
-* `bfilter()` with a 3-term filter is break-even, so `path = "auto"` keeps
-  filters shorter than 8 terms in `filter()`.
-* `scale()` and `acf()` are not threaded, so only one-thread results are
-  shown for them.
-
-<details><summary>Table</summary>
-
-```{r misc-table}
+```{r misc-tabs, results = "asis", fig.height = 6.4, fig.alt = misc_alt}
 lbl <- c(scale = "scale()", acf = "acf()", filter = "filter()",
          binary = "dist(method = \"binary\")")
-same <- mx$kernel %in% c("scale", "binary")
-tab <- data.frame(
-    `function` = lbl[mx$kernel],
-    size = mx$size,
-    `base R` = sprintf("%.4f s", mx$base_sec.1),
-    `1 thread` = sprintf("%.1fx", mx$speedup.1),
-    `8 threads` = ifelse(mx$kernel %in% c("filter", "binary"),
-                         sprintf("%.1fx", mx$speedup.8), "same"),
-    `difference from base R` = ifelse(same, ifelse(mx$err.1 == 0, "identical", "differs"),
-                                      sprintf("%.0e", pmax(mx$err.1, mx$err.8))),
-    check.names = FALSE)
-knitr::kable(tab, row.names = FALSE, align = "llrrrl")
+for (k in mkeys) {
+    tab_head(k)
+    misc_chart(mps[[k]], mcol[[k]], thr_lab[[k]])
+    mx <- mxs[[k]]
+    same <- mx$kernel %in% c("scale", "binary")
+    tab <- data.frame(
+        `function` = lbl[mx$kernel],
+        size = mx$size,
+        `base R` = sprintf("%.4f s", mx$base_sec.1),
+        `1 thread` = sprintf("%.1fx", mx$speedup.1),
+        N = ifelse(mx$kernel %in% c("filter", "binary"),
+                   sprintf("%.1fx", mx$speedup.N), "same"),
+        `difference from base R` = ifelse(same, ifelse(pmax(mx$err.1, mx$err.N) == 0,
+                                                       "identical", "differs"),
+                                          sprintf("%.0e", pmax(mx$err.1, mx$err.N))),
+        check.names = FALSE)
+    names(tab)[5] <- thr_lab[[k]]
+    details("Table", tab, "llrrrl")
+}
 ```
-
-</details>
 
 ## Larger problems
 
