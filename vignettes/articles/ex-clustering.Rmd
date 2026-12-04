@@ -24,6 +24,7 @@ builds without it, so there it runs on one thread.
 
 ```{r setup}
 library(blockqr)
+library(tibble)
 source("_example-helpers.R")
 omp <- .Call(blockqr:::C_has_openmp)
 c(OpenMP = omp, cores = parallel::detectCores())
@@ -62,11 +63,13 @@ runs <- lapply(sizes, function(n) {
     t_fast <- ex_time(bdist(x), times = 3)
     stopifnot(isTRUE(all.equal(as.numeric(attr(t_base, "value")),
                                as.numeric(attr(t_fast, "value")))))
-    data.frame(case = sprintf("%s customers", format(n, big.mark = ",")),
-               base = as.numeric(t_base), fast = as.numeric(t_fast))
+    tibble(case    = sprintf("%s customers", format(n, big.mark = ",")),
+           base    = as.numeric(t_base),
+           fast    = as.numeric(t_fast),
+           speedup = round(base / fast, 1))
 })
 timing <- do.call(rbind, runs)
-transform(timing, speedup = round(base / fast, 1))
+timing
 ```
 
 Every size matches `dist()` to rounding error (the `stopifnot()` above
@@ -185,7 +188,7 @@ all <- read.csv(file.path(dir, "dist-16.csv"))
 pick <- function(d, label, gram_min) {
     d <- d[d$method == "euclidean" & d$n == 3000, ]
     fast <- ifelse(d$p >= gram_min, d$gram_sec, d$direct_sec)
-    data.frame(x = d$p, speedup = d$base_sec / fast, group = label)
+    tibble(x = d$p, speedup = d$base_sec / fast, group = label)
 }
 ex_speedup_chart(rbind(pick(one, "1 thread", 2), pick(all, "16 threads", 300)),
                  xlab = "features (columns)",
