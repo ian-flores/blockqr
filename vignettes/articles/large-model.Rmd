@@ -2,12 +2,16 @@
 title: "Example: a large regression"
 ---
 
-```{r, include = FALSE}
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", dev = "png",
+                      dpi = 144, fig.width = 8, fig.height = 4.2)
+source("_example-helpers.R")
 ```
 
-This example fits the kind of model where `lm()` gets slow: many rows, a
-factor with hundreds of levels, and a smooth trend. It compares `lm()` with
+A retail analyst models daily sales with a fixed effect for each of 300
+stores, a smooth seasonal trend and a price effect that differs by
+weekday. This is the kind of model where `lm()` gets slow: many rows and
+a few hundred model-matrix columns. This example compares `lm()` with
 `blm()` and checks that the answers are the same.
 
 The timings below were produced when this site was built, on a GitHub
@@ -23,23 +27,28 @@ sessionInfo()$BLAS
 
 ## The data
 
-Simulated daily sales for 300 stores over a year: a store effect, a
-smooth seasonal trend, a price effect that differs by weekday, and noise.
+Simulated daily sales for 300 stores over a year, 100,000 store-days: a
+store effect, a smooth seasonal trend, a price effect that differs by
+weekday, and noise.
 
 ```{r}
+make_sales <- function(n, n_stores) {
+    d <- data.frame(
+        store   = factor(sample(sprintf("s%03d", 1:n_stores), n, replace = TRUE)),
+        day     = sample(1:365, n, replace = TRUE),
+        weekday = factor(sample(c("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),
+                                n, replace = TRUE)),
+        price   = runif(n, 1, 10)
+    )
+    store_eff <- rnorm(n_stores, sd = 2)
+    d$sales <- 50 + store_eff[as.integer(d$store)] +
+        5 * sin(2 * pi * d$day / 365) - 1.5 * d$price +
+        rnorm(n, sd = 3)
+    d
+}
 set.seed(42)
-n <- 60000
-d <- data.frame(
-    store   = factor(sample(sprintf("s%03d", 1:300), n, replace = TRUE)),
-    day     = sample(1:365, n, replace = TRUE),
-    weekday = factor(sample(c("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),
-                            n, replace = TRUE)),
-    price   = runif(n, 1, 10)
-)
-store_eff <- rnorm(300, sd = 2)
-d$sales <- 50 + store_eff[as.integer(d$store)] +
-    5 * sin(2 * pi * d$day / 365) - 1.5 * d$price +
-    rnorm(n, sd = 3)
+n <- 100000
+d <- make_sales(n, 300)
 
 form <- sales ~ store + ns(day, df = 12) + weekday * price
 p <- ncol(model.matrix(form, d))
@@ -53,9 +62,9 @@ algorithm.
 ## Fitting
 
 ```{r}
-t_lm  <- system.time(fit_lm  <- lm(form, data = d))[["elapsed"]]
-t_blm <- system.time(fit_blm <- blm(form, data = d))[["elapsed"]]
-c(lm = t_lm, blm = t_blm, speedup = round(t_lm / t_blm, 2))
+t_lm  <- ex_time(fit_lm  <- lm(form, data = d), times = 1)
+t_blm <- ex_time(fit_blm <- blm(form, data = d), times = 1)
+c(lm = c(t_lm), blm = c(t_blm), speedup = round(t_lm / t_blm, 2))
 ```
 
 Part of the time in both fits is spent building the model matrix, which
@@ -65,9 +74,10 @@ clearly:
 ```{r}
 X <- model.matrix(form, d)
 y <- d$sales
-t_base <- system.time(f1 <- .lm.fit(X, y))[["elapsed"]]
-t_bqr  <- system.time(f2 <- bqr_lm_fit(X, y))[["elapsed"]]
-c(base = t_base, blockqr = t_bqr, speedup = round(t_base / t_bqr, 2))
+t_base <- ex_time(f1 <- .lm.fit(X, y), times = 1)
+t_bqr  <- ex_time(f2 <- bqr_lm_fit(X, y))
+c(base = c(t_base), blockqr = c(t_bqr), speedup = round(t_base / t_bqr, 2))
+all.equal(f1$coefficients, f2$coefficients)
 ```
 
 ## Same answers
@@ -78,20 +88,49 @@ all.equal(anova(fit_lm), anova(fit_blm))
 all.equal(summary(fit_lm)$sigma, summary(fit_blm)$sigma)
 ```
 
+## More columns, bigger gain
+
+The gain depends mostly on the number of model-matrix columns. The same
+QR step with 100 and 200 stores (the 300-store run is the one above),
+still with 100,000 rows:
+
+```{r}
+by_stores <- do.call(rbind, lapply(c(100, 200), function(s) {
+    ds <- make_sales(n, s)
+    Xs <- model.matrix(form, ds)
+    tb <- ex_time(.lm.fit(Xs, ds$sales), times = 1)
+    tf <- ex_time(bqr_lm_fit(Xs, ds$sales))
+    data.frame(columns = ncol(Xs), base = c(tb), fast = c(tf))
+}))
+by_stores <- rbind(by_stores, data.frame(columns = p, base = c(t_base),
+                                         fast = c(t_bqr)))
+by_stores$speedup <- round(by_stores$base / by_stores$fast, 1)
+by_stores
+```
+
+```{r by-stores, fig.alt = "Paired horizontal bar chart of seconds for the least-squares QR step with 100,000 rows and about 120, 220 and 320 columns, .lm.fit() against bqr_lm_fit(). Base R time grows quickly with the number of columns and the gap widens; each pair is labelled with its speedup."}
+ex_time_chart(data.frame(case = paste(by_stores$columns, "columns"),
+                         base = by_stores$base, fast = by_stores$fast),
+              title = "QR step, 100,000 rows, live run",
+              fast_label = "bqr_lm_fit()", base_label = ".lm.fit()")
+```
+
 ## A rank-deficient version
 
 Real models often contain redundant columns. Here `promo` is defined so
 that it is fully determined by the store, so it is aliased with the store
 dummies. `lm()` drops it and reports `NA`, and `blm()` does the same
-because it uses the same pivoting rule:
+because it uses the same pivoting rule. (This check uses the first 30,000
+rows to keep the build short; the pivoting does not depend on the size.)
 
 ```{r}
 promo_store <- rbinom(300, 1, 0.3)
 d$promo <- promo_store[as.integer(d$store)]
 form2 <- update(form, . ~ . + promo)
+d30 <- d[1:30000, ]
 
-c_lm  <- coef(lm(form2, data = d))
-c_blm <- coef(blm(form2, data = d))
+c_lm  <- coef(lm(form2, data = d30))
+c_blm <- coef(blm(form2, data = d30))
 c_lm[is.na(c_lm)]
 identical(is.na(c_lm), is.na(c_blm))
 all.equal(c_lm, c_blm)
@@ -101,18 +140,72 @@ all.equal(c_lm, c_blm)
 
 The same applies to `glm()`. Here is a model for whether a day is a high
 sales day, fitted by iteratively reweighted least squares. Each iteration
-is a weighted QR, so the gain repeats every iteration.
+is a weighted QR, so the gain repeats every iteration. (This fit uses
+the first 50,000 rows, because base R needs several QR fits here and the
+site has a build-time budget.)
 
 ```{r}
 d$high <- as.integer(d$sales > median(d$sales))
-t_glm <- system.time(
-    g1 <- glm(high ~ store + ns(day, df = 12) + price, binomial, data = d)
-)[["elapsed"]]
-t_bqr <- system.time(
-    g2 <- glm(high ~ store + ns(day, df = 12) + price, binomial, data = d,
-              method = "bqr_glm.fit")
-)[["elapsed"]]
-c(glm = t_glm, blockqr = t_bqr, speedup = round(t_glm / t_bqr, 2))
+d50 <- d[1:50000, ]
+t_glm <- ex_time(
+    g1 <- glm(high ~ store + ns(day, df = 12) + price, binomial, data = d50),
+    times = 1)
+t_bglm <- ex_time(
+    g2 <- glm(high ~ store + ns(day, df = 12) + price, binomial, data = d50,
+              method = "bqr_glm.fit"),
+    times = 1)
+c(glm = c(t_glm), blockqr = c(t_bglm), speedup = round(t_glm / t_bglm, 2))
 all.equal(coef(g1), coef(g2))
 c(base = g1$iter, blockqr = g2$iter)
 ```
+
+## Summary
+
+```{r summary, fig.height = 3.6, fig.alt = "Paired horizontal bar chart of seconds for three fits of the 300-store model: lm() against blm() and the QR step alone on 100,000 rows, and logistic glm() against glm with method bqr_glm.fit on 50,000 rows. blockqr is faster in each case, by the most in the QR step; each pair is labelled with its speedup."}
+ex_time_chart(data.frame(
+    case = c("QR step only", "lm() vs blm()", "logistic glm(), 50,000 rows"),
+    base = c(c(t_base), c(t_lm), c(t_glm)),
+    fast = c(c(t_bqr), c(t_blm), c(t_bglm))),
+    title = "300 stores, live run")
+```
+
+The full-model gain is smaller than the QR gain because building the
+model frame and model matrix (and, for `glm()`, the bookkeeping between
+iterations) is not accelerated.
+
+## Larger problems (stored results)
+
+Sizes too slow to run while the site builds, from the package
+benchmarks on two 16-core Google Cloud machines (OpenBLAS, all cores),
+one run per case:
+
+```{r stored, fig.height = 3.8, fig.alt = "Paired horizontal bar chart of seconds from stored benchmarks on a 16-core Intel Xeon and a 16-core ARM Neoverse-V2: qr() of a 100,000 by 2,000 matrix, about 7x faster with blockqr on both machines, and lm() with 1,000,000 rows and 500 columns, about 1.5x to 2x faster."}
+st <- do.call(rbind, lapply(c(x86 = "x86", arm = "arm"), function(m) {
+    s <- read.csv(system.file("bench", "gcp", m, "scale.csv",
+                              package = "blockqr"))
+    s <- s[s$case %in% c("qr_1e5_2000", "lm_1e6_500"), ]
+    s$machine <- if (m == "x86") "Xeon" else "ARM"
+    s
+}))
+st$label <- paste0(ifelse(st$case == "qr_1e5_2000",
+                          "qr(), 100,000 x 2,000", "lm(), 1,000,000 x 500"),
+                   " (", st$machine, ")")
+ex_time_chart(data.frame(case = st$label, base = st$base_sec,
+                         fast = st$blockqr_sec),
+              title = "Stored: 16-core machines")
+```
+
+On a million rows and 500 columns, `blm()` saves 4 to 13 seconds per
+fit, but much of the remaining time is model-matrix construction, so the
+whole-model speedup stays near 2x. The QR itself, with 2,000 columns,
+is about 7x faster.
+
+## When it does not help
+
+Models with many rows but only a handful of columns (say, 10 numeric
+predictors) gain nothing: the blocked QR is slower there, so `blm()`
+hands them to `lm()`'s own code (see `?bqr_use_blocked`: the blocked path
+is used when there are at least 64 columns and rows times columns squared
+is at least `2e8`). When most of the time goes into `model.frame()` and
+`model.matrix()`, for example with many character columns converted to
+factors on every call, `blm()` cannot help with that part.
