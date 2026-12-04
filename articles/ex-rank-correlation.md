@@ -15,6 +15,7 @@ On your own machine the gap is usually larger.
 ``` r
 
 library(blockqr)
+library(tibble)
 ```
 
 ## The data
@@ -28,17 +29,33 @@ ordered categories, so there are many ties.
 set.seed(3)
 n <- 200000
 attitude <- rnorm(n)
-items <- sapply(1:8, function(j) {
-    latent <- (0.4 + j / 10) * attitude + rnorm(n)
+answer <- function(loading) {
+    latent <- loading * attitude + rnorm(n)
     as.integer(cut(latent, c(-Inf, -1.2, -0.4, 0.4, 1.2, Inf)))
-})
-colnames(items) <- sprintf("q%d", 1:8)
-dim(items)
-#> [1] 200000      8
-table(items[, "q1"])
+}
+survey <- tibble(q1 = answer(0.5), q2 = answer(0.6), q3 = answer(0.7),
+                 q4 = answer(0.8), q5 = answer(0.9), q6 = answer(1.0),
+                 q7 = answer(1.1), q8 = answer(1.2))
+survey
+#> # A tibble: 200,000 × 8
+#>       q1    q2    q3    q4    q5    q6    q7    q8
+#>    <int> <int> <int> <int> <int> <int> <int> <int>
+#>  1     3     2     2     4     3     3     1     2
+#>  2     5     3     2     1     2     2     1     3
+#>  3     2     4     1     5     4     1     3     5
+#>  4     3     3     3     2     2     3     2     2
+#>  5     3     4     4     4     1     4     2     3
+#>  6     2     3     4     2     1     3     4     1
+#>  7     1     1     3     1     2     5     3     3
+#>  8     4     2     5     5     5     4     4     5
+#>  9     2     2     1     4     2     1     3     4
+#> 10     3     4     4     4     5     4     5     5
+#> # ℹ 199,990 more rows
+table(survey$q1)
 #> 
 #>     1     2     3     4     5 
 #> 28340 44010 55578 43771 28301
+items <- as.matrix(survey)  # cor() and bcor() work on the numeric matrix
 ```
 
 ## Kendall’s tau
@@ -57,14 +74,16 @@ kendall <- do.call(rbind, lapply(sizes, function(m) {
     base <- ex_time(cor(x, method = "kendall"), times = 1)
     fast <- ex_time(bcor(x, method = "kendall"))
     stopifnot(identical(attr(base, "value"), attr(fast, "value")))
-    data.frame(respondents = m, base = c(base), fast = c(fast))
+    tibble(respondents = m, base = c(base), fast = c(fast),
+           speedup = round(base / fast))
 }))
-kendall$speedup <- round(kendall$base / kendall$fast)
 kendall
-#>   respondents   base  fast speedup
-#> 1        2000  1.656 0.003     552
-#> 2        4000  7.283 0.005    1457
-#> 3        8000 31.031 0.009    3448
+#> # A tibble: 3 × 4
+#>   respondents  base    fast speedup
+#>         <dbl> <dbl>   <dbl>   <dbl>
+#> 1        2000  1.66 0.00200     828
+#> 2        4000  7.29 0.00400    1823
+#> 3        8000 31.0  0.00900    3447
 ```
 
 The results are not just close:
@@ -77,8 +96,8 @@ does the same final arithmetic as base R, including the tie correction.
 ``` r
 
 ex_speedup_chart(
-    data.frame(x = kendall$respondents, speedup = kendall$base / kendall$fast,
-               group = "Kendall, 8 items"),
+    tibble(x = kendall$respondents, speedup = kendall$base / kendall$fast,
+           group = "Kendall, 8 items"),
     xlab = "respondents (rows)",
     title = "Kendall's tau, bcor() vs cor(), live run when this page was built")
 ```
@@ -146,7 +165,7 @@ all.equal(attr(base_sp, "value"), attr(fast_sp, "value"))
 c(base = c(base_sp), blockqr = c(fast_sp),
   speedup = round(c(base_sp) / c(fast_sp), 1))
 #>    base blockqr speedup 
-#>   0.309   0.062   5.000
+#>   0.283   0.055   5.100
 ```
 
 Skipped questions are where Spearman gets slow. With
@@ -171,7 +190,7 @@ all.equal(attr(base_pw, "value"), attr(fast_pw, "value"))
 c(base = c(base_pw), blockqr = c(fast_pw),
   speedup = round(c(base_pw) / c(fast_pw), 1))
 #>    base blockqr speedup 
-#>   3.931   0.106  37.100
+#>   3.806   0.102  37.300
 ```
 
 [`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md) sorts
@@ -179,10 +198,10 @@ each column once and reads off each pair’s ranks in a single pass in C.
 
 ``` r
 
-ex_time_chart(data.frame(
-    case = c("complete, 200,000 x 8", "pairwise, 20,000 x 40"),
-    base = c(c(base_sp), c(base_pw)),
-    fast = c(c(fast_sp), c(fast_pw))),
+ex_time_chart(tribble(
+    ~case,                    ~base,       ~fast,
+    "complete, 200,000 x 8",  c(base_sp),  c(fast_sp),
+    "pairwise, 20,000 x 40",  c(base_pw),  c(fast_pw)),
     title = "Spearman's rho, live run",
     fast_label = "bcor()", base_label = "cor()")
 ```

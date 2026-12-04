@@ -22,6 +22,7 @@ runs on one thread.
 ``` r
 
 library(blockqr)
+library(tibble)
 source("_example-helpers.R")
 omp <- .Call(blockqr:::C_has_openmp)
 c(OpenMP = omp, cores = parallel::detectCores())
@@ -68,15 +69,19 @@ runs <- lapply(sizes, function(n) {
     t_fast <- ex_time(bdist(x), times = 3)
     stopifnot(isTRUE(all.equal(as.numeric(attr(t_base, "value")),
                                as.numeric(attr(t_fast, "value")))))
-    data.frame(case = sprintf("%s customers", format(n, big.mark = ",")),
-               base = as.numeric(t_base), fast = as.numeric(t_fast))
+    tibble(case    = sprintf("%s customers", format(n, big.mark = ",")),
+           base    = as.numeric(t_base),
+           fast    = as.numeric(t_fast),
+           speedup = round(base / fast, 1))
 })
 timing <- do.call(rbind, runs)
-transform(timing, speedup = round(base / fast, 1))
-#>              case  base  fast speedup
-#> 1 2,000 customers 0.315 0.035     9.0
-#> 2 4,000 customers 1.305 0.108    12.1
-#> 3 6,000 customers 2.846 0.244    11.7
+timing
+#> # A tibble: 3 × 4
+#>   case             base   fast speedup
+#>   <chr>           <dbl>  <dbl>   <dbl>
+#> 1 2,000 customers 0.315 0.0390     8.1
+#> 2 4,000 customers 1.25  0.110     11.4
+#> 3 6,000 customers 2.82  0.249     11.3
 ```
 
 Every size matches [`dist()`](https://rdrr.io/r/stats/dist.html) to
@@ -176,7 +181,7 @@ t_base <- ex_time(dist(x, "manhattan"), times = 1)
 t_fast <- ex_time(bdist(x, "manhattan"), times = 3)
 c(base = t_base, blockqr = t_fast, speedup = round(t_base / t_fast, 1))
 #>    base blockqr speedup 
-#>   1.090   0.112   9.700
+#>   1.051   0.110   9.600
 all.equal(as.numeric(attr(t_base, "value")), as.numeric(attr(t_fast, "value")))
 #> [1] TRUE
 ```
@@ -202,7 +207,7 @@ t_base <- ex_time(dist(x_na), times = 1)
 t_fast <- ex_time(bdist(x_na), times = 3)
 c(base = t_base, blockqr = t_fast, speedup = round(t_base / t_fast, 1))
 #>    base blockqr speedup 
-#>   1.455   0.476   3.100
+#>   1.447   0.473   3.100
 all.equal(as.numeric(attr(t_base, "value")), as.numeric(attr(t_fast, "value")))
 #> [1] TRUE
 ```
@@ -220,7 +225,7 @@ t_base <- ex_time(dist(x_filled), times = 1)
 t_fast <- ex_time(bdist(x_filled), times = 3)
 c(base = t_base, blockqr = t_fast, speedup = round(t_base / t_fast, 1))
 #>    base blockqr speedup 
-#>   1.283   0.107  12.000
+#>   1.272   0.108  11.800
 ```
 
 ## Larger problems, stored results
@@ -240,7 +245,7 @@ all <- read.csv(file.path(dir, "dist-16.csv"))
 pick <- function(d, label, gram_min) {
     d <- d[d$method == "euclidean" & d$n == 3000, ]
     fast <- ifelse(d$p >= gram_min, d$gram_sec, d$direct_sec)
-    data.frame(x = d$p, speedup = d$base_sec / fast, group = label)
+    tibble(x = d$p, speedup = d$base_sec / fast, group = label)
 }
 ex_speedup_chart(rbind(pick(one, "1 thread", 2), pick(all, "16 threads", 300)),
                  xlab = "features (columns)",

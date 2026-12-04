@@ -20,6 +20,7 @@ runs on one thread. Even on one thread the gain here is large.
 ``` r
 
 library(blockqr)
+library(tibble)
 source("_example-helpers.R")
 omp <- .Call(blockqr:::C_has_openmp)
 c(OpenMP = omp, cores = parallel::detectCores())
@@ -66,16 +67,20 @@ runs <- lapply(sizes, function(n) {
     t_fast <- ex_time(bdist(x, method = "binary"), times = 3)
     same <- identical(as.vector(attr(t_base, "value")),
                       as.vector(attr(t_fast, "value")))
-    data.frame(case = sprintf("%s sites", format(n, big.mark = ",")),
-               base = as.numeric(t_base), fast = as.numeric(t_fast),
-               identical = same)
+    tibble(case      = sprintf("%s sites", format(n, big.mark = ",")),
+           base      = as.numeric(t_base),
+           fast      = as.numeric(t_fast),
+           speedup   = round(base / fast),
+           identical = same)
 })
 timing <- do.call(rbind, runs)
-transform(timing, speedup = round(base / fast))
-#>          case   base  fast identical speedup
-#> 1 1,000 sites  0.708 0.007      TRUE     101
-#> 2 2,000 sites  2.827 0.019      TRUE     149
-#> 3 4,000 sites 11.417 0.056      TRUE     204
+timing
+#> # A tibble: 3 × 5
+#>   case          base    fast speedup identical
+#>   <chr>        <dbl>   <dbl>   <dbl> <lgl>    
+#> 1 1,000 sites  0.709 0.00700     101 TRUE     
+#> 2 2,000 sites  2.82  0.0160      176 TRUE     
+#> 3 4,000 sites 11.3   0.0540      209 TRUE
 ```
 
 ``` r
@@ -102,9 +107,11 @@ a clustering of all 3,000 sites that recovers the five habitats:
 habitat <- attr(x, "habitat")
 d <- bdist(x, method = "binary")
 sim_to_first <- 1 - as.matrix(d)[1, -1]
-data.frame(most_similar_site = unname(which.max(sim_to_first)) + 1,
-           jaccard_similarity = round(max(sim_to_first), 2))
+tibble(most_similar_site  = unname(which.max(sim_to_first)) + 1,
+       jaccard_similarity = round(max(sim_to_first), 2))
+#> # A tibble: 1 × 2
 #>   most_similar_site jaccard_similarity
+#>               <dbl>              <dbl>
 #> 1              1913               0.32
 tree <- hclust(d, method = "average")
 table(cluster = cutree(tree, k = 5), habitat = habitat)
@@ -142,8 +149,8 @@ bench_dir <- system.file("bench", package = "blockqr")
 read_binary <- function(file, label) {
     d <- read.csv(file.path(bench_dir, file))
     d <- d[d$kernel == "binary", ]
-    data.frame(x = as.numeric(sub("3000x", "", d$size)), speedup = d$speedup,
-               group = label)
+    tibble(x = as.numeric(sub("3000x", "", d$size)), speedup = d$speedup,
+           group = label)
 }
 stored <- rbind(read_binary("gcp/arm/misc-1.csv", "1 thread"),
                 read_binary("gcp/arm/misc-16.csv", "16 threads"))
