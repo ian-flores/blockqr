@@ -79,9 +79,9 @@ timing
 #> # A tibble: 3 × 4
 #>   case             base   fast speedup
 #>   <chr>           <dbl>  <dbl>   <dbl>
-#> 1 2,000 customers 0.265 0.0250    10.6
-#> 2 4,000 customers 1.08  0.0950    11.3
-#> 3 6,000 customers 2.43  0.227     10.7
+#> 1 2,000 customers 0.342 0.0300    11.4
+#> 2 4,000 customers 1.38  0.114     12.1
+#> 3 6,000 customers 3.14  0.247     12.7
 ```
 
 Every size matches [`dist()`](https://rdrr.io/r/stats/dist.html) to
@@ -181,7 +181,7 @@ t_base <- ex_time(dist(x, "manhattan"), times = 1)
 t_fast <- ex_time(bdist(x, "manhattan"), times = 3)
 c(base = t_base, blockqr = t_fast, speedup = round(t_base / t_fast, 1))
 #>    base blockqr speedup 
-#>   0.862   0.096   9.000
+#>   1.071   0.116   9.200
 all.equal(as.numeric(attr(t_base, "value")), as.numeric(attr(t_fast, "value")))
 #> [1] TRUE
 ```
@@ -194,10 +194,10 @@ handles them exactly as [`dist()`](https://rdrr.io/r/stats/dist.html)
 does: each pair uses the features present in both customers, and the sum
 is scaled up to all features. It still uses matrix products, now also of
 the pattern of missing values, which takes about four times the
-arithmetic. So the gain is much smaller. With 100 features, as here,
-[`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md) may
-be no faster than [`dist()`](https://rdrr.io/r/stats/dist.html), or even
-slower; it pulls ahead only from a few hundred features:
+arithmetic. So the gain is smaller than on complete data, and it depends
+more on the machine: with 100 features, as here, it ranges from slower
+than [`dist()`](https://rdrr.io/r/stats/dist.html) to several times
+faster, and it grows with the number of features:
 
 ``` r
 
@@ -207,14 +207,15 @@ t_base <- ex_time(dist(x_na), times = 1)
 t_fast <- ex_time(bdist(x_na), times = 3)
 c(base = t_base, blockqr = t_fast, speedup = round(t_base / t_fast, 1))
 #>    base blockqr speedup 
-#>   1.276   0.376   3.400
+#>   1.641   0.483   3.400
 all.equal(as.numeric(attr(t_base, "value")), as.numeric(attr(t_fast, "value")))
 #> [1] TRUE
+na_speedup <- t_base / t_fast
 ```
 
-If you would fill in missing values before clustering anyway (with the
-column mean, say), do that first and you get the full speed of the
-complete-data path:
+On this build, that was 3.4x. If you would fill in missing values before
+clustering anyway (with the column mean, say), do that first and you get
+the full speed of the complete-data path:
 
 ``` r
 
@@ -225,7 +226,7 @@ t_base <- ex_time(dist(x_filled), times = 1)
 t_fast <- ex_time(bdist(x_filled), times = 3)
 c(base = t_base, blockqr = t_fast, speedup = round(t_base / t_fast, 1))
 #>    base blockqr speedup 
-#>   1.089   0.096  11.300
+#>   1.418   0.111  12.800
 ```
 
 ## Larger problems, stored results

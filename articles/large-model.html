@@ -156,7 +156,7 @@ blocked algorithm.</p>
 <span><span class="va">t_blm</span> <span class="op">&lt;-</span> <span class="fu">ex_time</span><span class="op">(</span><span class="va">fit_blm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/blm.html">blm</a></span><span class="op">(</span><span class="va">form</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span>, times <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>lm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t_lm</span><span class="op">)</span>, blm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t_blm</span><span class="op">)</span>, speedup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">t_lm</span> <span class="op">/</span> <span class="va">t_blm</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      lm     blm speedup </span></span>
-<span><span class="co">#&gt;   2.601   1.064   2.440</span></span></code></pre></div>
+<span><span class="co">#&gt;   2.688   1.269   2.120</span></span></code></pre></div>
 <p>Part of the time in both fits is spent building the model matrix,
 which <code>blockqr</code> does not change. The QR step alone shows the
 difference more clearly:</p>
@@ -167,7 +167,7 @@ difference more clearly:</p>
 <span><span class="va">t_bqr</span>  <span class="op">&lt;-</span> <span class="fu">ex_time</span><span class="op">(</span><span class="va">f2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bqr_lm_fit.html">bqr_lm_fit</a></span><span class="op">(</span><span class="va">X</span>, <span class="va">y</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t_base</span><span class="op">)</span>, blockqr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t_bqr</span><span class="op">)</span>, speedup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">t_base</span> <span class="op">/</span> <span class="va">t_bqr</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    base blockqr speedup </span></span>
-<span><span class="co">#&gt;   2.197   0.802   2.740</span></span>
+<span><span class="co">#&gt;   2.398   0.980   2.450</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">f1</span><span class="op">$</span><span class="va">coefficients</span>, <span class="va">f2</span><span class="op">$</span><span class="va">coefficients</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 </div>
@@ -203,9 +203,9 @@ above), still with 100,000 rows:</p>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 3 × 4</span></span></span>
 <span><span class="co">#&gt;   columns  base  fast speedup</span></span>
 <span><span class="co">#&gt;     <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>     125 0.343 0.263     1.3</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>     225 1.07  0.520     2.1</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>     325 2.20  0.802     2.7</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>     125 0.441 0.308     1.4</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>     225 1.23  0.636     1.9</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>     325 2.40  0.98      2.4</span></span></code></pre></div>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">ex_time_chart</span><span class="op">(</span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span>case <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">by_stores</span><span class="op">$</span><span class="va">columns</span>, <span class="st">"columns"</span><span class="op">)</span>,</span>
 <span>                     base <span class="op">=</span> <span class="va">by_stores</span><span class="op">$</span><span class="va">base</span>, fast <span class="op">=</span> <span class="va">by_stores</span><span class="op">$</span><span class="va">fast</span><span class="op">)</span>,</span>
@@ -258,7 +258,7 @@ fits here and the site has a build-time budget.)</p>
 <span>    times <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>glm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t_glm</span><span class="op">)</span>, blockqr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t_bglm</span><span class="op">)</span>, speedup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">t_glm</span> <span class="op">/</span> <span class="va">t_bglm</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;     glm blockqr speedup </span></span>
-<span><span class="co">#&gt;   6.797   3.113   2.180</span></span>
+<span><span class="co">#&gt;   7.766   3.760   2.070</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">g1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">g2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base <span class="op">=</span> <span class="va">g1</span><span class="op">$</span><span class="va">iter</span>, blockqr <span class="op">=</span> <span class="va">g2</span><span class="op">$</span><span class="va">iter</span><span class="op">)</span></span>
@@ -276,9 +276,13 @@ fits here and the site has a build-time budget.)</p>
 <span>    <span class="st">"logistic glm(), 50,000 rows"</span>,  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t_glm</span><span class="op">)</span>,   <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t_bglm</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>    title <span class="op">=</span> <span class="st">"300 stores, live run"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="large-model_files/figure-html/summary-1.png" class="r-plt" alt="Paired horizontal bar chart of seconds for three fits of the 300-store model: lm() against blm() and the QR step alone on 100,000 rows, and logistic glm() against glm with method bqr_glm.fit on 50,000 rows. blockqr is faster in each case, by the most in the QR step; each pair is labelled with its speedup." width="1152"></p>
-<p>The full-model gain is smaller than the QR gain because building the
-model frame and model matrix (and, for <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>, the
-bookkeeping between iterations) is not accelerated.</p>
+<p>Here the QR step alone was 2.4x faster and the whole
+<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> fit 2.1x. <code>blockqr</code> speeds up only the QR
+step: building the model frame and model matrix (and, for
+<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>, the bookkeeping between iterations) costs the same
+either way, so on most machines the whole-model gain is the smaller of
+the two. Timings of a single run vary, so the two can come out the other
+way round.</p>
 </div>
 <div class="section level2">
 <h2 id="larger-problems-stored-results">Larger problems (stored results)<a class="anchor" aria-label="anchor" href="#larger-problems-stored-results"></a>
