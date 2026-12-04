@@ -14,7 +14,8 @@
 #' For `method = "euclidean"` on data without `Inf` and with at least
 #' `getOption("blockqr.dist_gram_min")` columns (default 2, or when running
 #' multithreaded with OpenMP 300 on Linux on ARM64 and 1000 elsewhere, from
-#' benchmarks on 16-core servers), inner products come from blocks of a
+#' benchmarks on 16-core servers; with threads the direct kernel is faster
+#' below that), inner products come from blocks of a
 #' level-3 BLAS matrix product of the column-centred data. With `NA` or
 #' `NaN` values, the per-pair sums over the coordinates present in both
 #' observations, and their number, come from products with the missingness
@@ -89,10 +90,15 @@ bdist <- function(x, method = "euclidean", diag = FALSE, upper = FALSE,
 }
 
 # Columns from which euclidean distances use the BLAS (Gram) path. Without
-# OpenMP threads it wins from 2 columns. With threads, the threaded direct
-# kernel beat it below about 300 columns on a 16-core ARM64 Linux server and
-# below at least 500 columns on a 16-core x86 Linux server (where the
-# BLAS's and bdist()'s threads competed).
+# OpenMP threads it wins from 2 columns. With 16 threads on 16-core Linux
+# servers (inst/bench/gcp/*/dist-paths-16.csv, 5,000-20,000 rows):
+# * ARM64: at 10,000 and 20,000 rows the threaded direct kernel is faster
+#   below 200-300 columns (up to 4x at 4 columns) and the Gram path from
+#   300 (about 2x at 500); at 5,000 rows the Gram path is ahead at most
+#   widths, but by a few hundredths of a second.
+# * x86: the Gram path is slower than the direct kernel at every width up
+#   to 500 columns (1.4-28x), because the BLAS's threads and bdist()'s
+#   compete, so it is kept for very wide data only.
 .dist_gram_default <- function(threads)
 {
     if (threads <= 1L || !.Call(C_has_openmp)) return(2)

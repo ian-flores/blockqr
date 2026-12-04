@@ -69,28 +69,71 @@ bqr <- function(x, tol = 1e-07, nb = 32L,
 #'
 #' With `path = "auto"`, [bqr()], [bqr_lm.fit()], [blm()] and
 #' [bqr_glm.fit()] use the blocked algorithm only when
-#' `p >= p_min` (default 64) and `n * p^2 >= work_min` (default 2e8); otherwise they forward to the
-#' unblocked base R code (`qr()`, `.lm.fit()`), which is as fast or faster
-#' there. The defaults come from the package benchmarks
-#' (`system.file("bench", "RESULTS.md", package = "blockqr")`) and can be changed with
-#' `options(blockqr.p_min = , blockqr.work_min = )`.
+#' `p >= p_min` (default 64), `n * p^2 >= work_min` (default 2e8), and
+#' either `n / p <= tall_max` or `p >= tall_p_min` (default 300);
+#' otherwise they forward to the unblocked base R code (`qr()`,
+#' `.lm.fit()`), which is as fast or faster there.
+#'
+#' The `tall_max` condition matters only on Linux with a multithreaded
+#' BLAS. There the BLAS speeds up base R's column-at-a-time code, while the
+#' blocked algorithm's many small BLAS calls gain little from threads, so on
+#' very tall, moderately wide matrices the two are even. On 16-core Linux
+#' servers with OpenBLAS the blocked least-squares fit was 1.02-1.3x
+#' faster up to `n / p = 300`, about even at 400 and up to 1.7x *slower*
+#' above that with fewer than 300 columns (0.90x at 100,000 x 200), while
+#' from 300 columns it was faster at every height measured (1.2-3.8x, up
+#' to `n / p = 3,333`). The default `tall_max` is therefore 300 on Linux
+#' when the BLAS reports more than one thread (detected for OpenBLAS,
+#' FlexiBLAS, MKL and BLIS), and `Inf` otherwise: with a single-threaded
+#' BLAS the blocked code wins at every shape the other conditions send to
+#' it, and on macOS base R's code gets slower with BLAS threads, not
+#' faster. The BLAS thread count is read on every call, so changing it at
+#' run time (e.g. with `RhpcBLASctl::blas_set_num_threads()`) takes effect.
+#'
+#' The defaults come from the package benchmarks
+#' (`system.file("bench", "RESULTS.md", package = "blockqr")`) and can be
+#' changed with `options(blockqr.p_min = , blockqr.work_min = ,
+#' blockqr.tall_max = , blockqr.tall_p_min = )`.
 #'
 #' @param n,p number of rows and columns.
-#' @param p_min,work_min thresholds, see Details.
+#' @param p_min,work_min,tall_max,tall_p_min thresholds, see Details.
 #' @return `TRUE` or `FALSE`.
 #' @examples
 #' bqr_use_blocked(100, 5)
 #' bqr_use_blocked(1e4, 200)
+#' bqr_use_blocked(1e6, 200, tall_max = 300)   # very tall: base R
+#' bqr_use_blocked(1e6, 500, tall_max = 300)   # wide enough: blocked
 #' @export
 bqr_use_blocked <- function(n, p,
                             p_min = getOption("blockqr.p_min", 64),
-                            work_min = getOption("blockqr.work_min", 2e8))
+                            work_min = getOption("blockqr.work_min", 2e8),
+                            tall_max = getOption("blockqr.tall_max",
+                                                 .tall_max_default()),
+                            tall_p_min = getOption("blockqr.tall_p_min", 300))
 {
-    if (!is.numeric(p_min) || length(p_min) != 1L || is.na(p_min) ||
-        !is.numeric(work_min) || length(work_min) != 1L || is.na(work_min))
+    one <- function(v) is.numeric(v) && length(v) == 1L && !is.na(v)
+    if (!one(p_min) || !one(work_min))
         stop("'blockqr.p_min' and 'blockqr.work_min' must be single numbers")
-    p >= p_min && n >= p_min && (as.double(n) * p * p) >= work_min
+    if (!one(tall_max) || !one(tall_p_min))
+        stop("'blockqr.tall_max' and 'blockqr.tall_p_min' must be single numbers")
+    p >= p_min && n >= p_min && (as.double(n) * p * p) >= work_min &&
+        (p >= tall_p_min || as.double(n) <= tall_max * p)
 }
+
+# Default for bqr_use_blocked()'s tall_max: limit only on Linux with a
+# multithreaded BLAS (see its documentation and inst/bench/RESULTS.md).
+.tall_max_default <- function()
+{
+    if (startsWith(R.version$os, "linux") && .blas_threads() > 1L)
+        300 else Inf
+}
+
+# Threads the BLAS will use: openblas_get_num_threads(),
+# flexiblas_get_num_threads(), MKL_Get_Max_Threads() or
+# bli_thread_get_num_threads(), whichever the loaded BLAS provides; -1 when
+# none does (reference BLAS, Accelerate, Windows). Not cached, since the
+# count can change at run time; the lookup costs about a microsecond.
+.blas_threads <- function() .Call(C_blas_threads)
 
 .check_nb <- function(nb)
 {

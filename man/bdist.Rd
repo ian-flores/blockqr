@@ -56,7 +56,8 @@ the compiler supports OpenMP.
 For \code{method = "euclidean"} on data without \code{Inf} and with at least
 \code{getOption("blockqr.dist_gram_min")} columns (default 2, or when running
 multithreaded with OpenMP 300 on Linux on ARM64 and 1000 elsewhere, from
-benchmarks on 16-core servers), inner products come from blocks of a
+benchmarks on 16-core servers; with threads the direct kernel is faster
+below that), inner products come from blocks of a
 level-3 BLAS matrix product of the column-centred data. With \code{NA} or
 \code{NaN} values, the per-pair sums over the coordinates present in both
 observations, and their number, come from products with the missingness
