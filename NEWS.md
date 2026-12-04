@@ -58,6 +58,10 @@
     `bfilter()` could name an internal call instead of the user's.
   - `bcor()`'s Kendall and Spearman kernels ignored the
     `blockqr.threads` option.
+  - `bacf()` and `bfilter()` with `path = "auto"` copied the input before
+    handing small problems to `acf()` / `filter()`, which made the hand-off
+    up to 50% slower than calling base R directly. The decision now comes
+    first.
   - `blm()` and `bqr_lm.fit()` with several responses gave last-bit
     differences from fitting each response alone (base R gives identical
     results, and forecast's tests rely on it); each response is now
