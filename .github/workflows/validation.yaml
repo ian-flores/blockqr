@@ -56,6 +56,7 @@ jobs:
           docker run --rm -v "$PWD":/pkg -w /pkg \
             -e ASAN_OPTIONS=detect_leaks=0 -e UBSAN_OPTIONS=print_stacktrace=1 \
             -e BLOCKQR_FUZZ_N=200 rocker/r-devel-san bash -c '
+              apt-get update -qq && apt-get install -y -qq libuv1-dev &&
               RD -e "install.packages(\"testthat\", repos = \"https://cloud.r-project.org\")" &&
               RD CMD INSTALL . && cd tests && RD -f testthat.R' 2>&1 | tee san.log
           if grep -qE 'runtime error|ERROR: AddressSanitizer' san.log; then
