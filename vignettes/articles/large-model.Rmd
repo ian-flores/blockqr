@@ -170,9 +170,12 @@ ex_time_chart(tribble(
     title = "300 stores, live run")
 ```
 
-The full-model gain is smaller than the QR gain because building the
-model frame and model matrix (and, for `glm()`, the bookkeeping between
-iterations) is not accelerated.
+Here the QR step alone was `r ex_fmt_x(t_base / t_bqr)` faster and the
+whole `lm()` fit `r ex_fmt_x(t_lm / t_blm)`. `blockqr` speeds up only the
+QR step: building the model frame and model matrix (and, for `glm()`, the
+bookkeeping between iterations) costs the same either way, so on most
+machines the whole-model gain is the smaller of the two. Timings of a
+single run vary, so the two can come out the other way round.
 
 ## Larger problems (stored results)
 
