@@ -33,25 +33,18 @@
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
 <li class="nav-item"><a class="nav-link" href="../articles/blockqr.html">Get started</a></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
-<li><a class="dropdown-item" href="../articles/large-model.html">A large regression</a></li>
-    <li><a class="dropdown-item" href="../articles/large-matrix.html">Correlation and clustering on a large matrix</a></li>
-  </ul>
-</li>
-<li class="nav-item"><a class="nav-link" href="../articles/why.html">Why</a></li>
-<li class="nav-item"><a class="nav-link" href="../articles/benchmarks.html">Benchmarks</a></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/benchmarks.html">Benchmarks</a></li>
 <li class="active nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-more" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">More</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-more">
-<li><a class="dropdown-item" href="../articles/compatibility.html">Compatibility with base R</a></li>
-    <li><a class="dropdown-item" href="../articles/validation.html">Validation</a></li>
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
+<li><a class="dropdown-item" href="../articles/large-model.html">Example: a large regression</a></li>
+    <li><a class="dropdown-item" href="../articles/large-matrix.html">Example: correlation and clustering</a></li>
+    <li><a class="dropdown-item" href="../articles/compatibility.html">Compatibility with base R</a></li>
     <li><a class="dropdown-item" href="../articles/internals.html">How it works</a></li>
-    <li><a class="dropdown-item" href="../news/index.html">Changelog</a></li>
   </ul>
 </li>
+<li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
 <ul class="navbar-nav">
 <li class="nav-item"><form class="form-inline" role="search">
@@ -80,176 +73,35 @@
 
     
     
-<p><code>blockqr</code> aims to change only speed. This page lists what
-is guaranteed, how the tests check it, and the few documented corner
-cases: first for the QR decomposition and model fits, then for the other
-functions.</p>
+<p><code>blockqr</code> aims to change only speed. Every function
+returns what its base R counterpart returns, with the same
+<code>NA</code> handling, attributes, errors and warnings. Small inputs
+go straight to base R (<code>path = "auto"</code>), so they are
+identical.</p>
 <div class="section level2">
-<h2 id="in-short">In short<a class="anchor" aria-label="anchor" href="#in-short"></a>
+<h2 id="what-you-can-rely-on">What you can rely on<a class="anchor" aria-label="anchor" href="#what-you-can-rely-on"></a>
 </h2>
-<p>Every function returns what its base R counterpart returns, with the
-same <code>NA</code> handling, attributes, errors and warnings. Values
-agree to rounding error; <code><a href="../reference/bscale.html">bscale()</a></code> and binary
-<code><a href="../reference/bdist.html">bdist()</a></code> are identical bit for bit. Small inputs go straight
-to base R (<code>path = "auto"</code>), so they are identical too. The
-sections below give the details and the documented exceptions, first for
-the QR decomposition and model fits, then for the other functions.</p>
-</div>
-<div class="section level2">
-<h2 id="linear-models-and-the-qr-decomposition">Linear models and the QR decomposition<a class="anchor" aria-label="anchor" href="#linear-models-and-the-qr-decomposition"></a>
-</h2>
-<div class="section level3">
-<h3 id="what-you-can-rely-on">What you can rely on<a class="anchor" aria-label="anchor" href="#what-you-can-rely-on"></a>
-</h3>
 <ul>
 <li>
 <strong><code><a href="../reference/blm.html">blm()</a></code> returns a genuine <code>"lm"</code> (or
 <code>"mlm"</code>) object.</strong> It is a copy of
-<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">stats::lm()</a></code> from R 4.5.2 where only the internal QR call is
-swapped. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>,
-<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>,
-influence measures, weights, offsets, <code>na.action</code> and
-<code>singular.ok</code> therefore all use R’s own code.</li>
+<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">stats::lm()</a></code> with only the internal QR call swapped, so
+<code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>, <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>,
+<code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, weights, offsets and
+<code>na.action</code> all use R’s own code. Aliased terms get
+<code>NA</code>, and it is the same term as in <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>.</li>
 <li>
 <strong><code><a href="../reference/bqr_glm.fit.html">bqr_glm.fit()</a></code> is a copy of
-<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">stats::glm.fit()</a></code></strong> with only the
-weighted-least-squares step swapped. Pass it as
-<code>glm(..., method = bqr_glm.fit)</code>. (<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> has no
-such hook, which is why <code><a href="../reference/blm.html">blm()</a></code> is a separate function.)</li>
+<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">stats::glm.fit()</a></code></strong> with only the weighted
+least-squares step swapped.</li>
 <li>
 <strong><code><a href="../reference/bqr.html">bqr()</a></code> returns a standard <code>"qr"</code>
-object.</strong> Base <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr.coef()</a></code>, <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr.qty()</a></code>,
-<code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr.qy()</a></code>, <code><a href="https://rdrr.io/r/base/qraux.html" class="external-link">qr.Q()</a></code>, <code><a href="https://rdrr.io/r/base/qraux.html" class="external-link">qr.R()</a></code>,
-<code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr.fitted()</a></code> and <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr.resid()</a></code> work on it.</li>
-<li>
-<strong>Small problems go straight to base R</strong>
-(<code>path = "auto"</code>, see <code><a href="../reference/bqr_use_blocked.html">bqr_use_blocked()</a></code>), so
-their results are bitwise identical to base R.</li>
+object</strong> that base <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr.coef()</a></code>, <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr.qty()</a></code>,
+<code><a href="https://rdrr.io/r/base/qraux.html" class="external-link">qr.Q()</a></code>, <code><a href="https://rdrr.io/r/base/qraux.html" class="external-link">qr.R()</a></code> and the rest work on.
+<code>rank</code> and <code>pivot</code> are identical to
+<code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr()</a></code>.</li>
 </ul>
-</div>
-<div class="section level3">
-<h3 id="what-the-tests-check">What the tests check<a class="anchor" aria-label="anchor" href="#what-the-tests-check"></a>
-</h3>
-<p>The whole suite runs about 16,500 expectations. For the QR code, it
-runs about 5,000 against <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">base::qr()</a></code>,
-<code><a href="https://rdrr.io/r/stats/lmfit.html" class="external-link">.lm.fit()</a></code>, <code><a href="https://rdrr.io/r/stats/lmfit.html" class="external-link">lm.fit()</a></code>, <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and
-<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>.</p>
-<ul>
-<li>
-<strong><code>rank</code> and <code>pivot</code> are
-identical</strong> (<code>expect_identical</code>). This is checked on:
-<ul>
-<li>random full-rank matrices, tall and square, with <code>p</code>
-below, equal to, above, and not a multiple of the block size, and block
-sizes from 1 to 200</li>
-<li>wide matrices (<code>n &lt; p</code>), <code>p = 1</code>,
-<code>n = 1</code>, all-zero and empty matrices</li>
-<li>exact collinearity at the start, in the middle, at block boundaries
-and at the end; many duplicated columns; zero columns</li>
-<li>near-collinearity from <code>1e-3</code> to <code>1e-10</code>, with
-<code>tol</code> in <code>{1e-7, 1e-4, 1e-3, 0.5}</code>
-</li>
-<li>columns scaled by <code>1e-8</code> and <code>1e8</code>, including
-collinearity across a <code>1e16</code> scale gap</li>
-<li>
-<code><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">model.matrix()</a></code> dummy-variable traps</li>
-<li>a randomized fuzz of 150 designs (300 decompositions) mixing column
-scales, exact linear combinations, and columns within a factor of 2 of
-the tolerance</li>
-</ul>
-</li>
-<li>
-<strong>Numeric results agree to <code>1e-10</code></strong>
-(relative, <code>all.equal</code>): the leading <code>rank</code>
-columns of <code>qr</code> and <code>qraux</code>, and the base
-<code>qr.*</code> functions applied to a <code>bqr</code> object. For
-ill-conditioned full-rank designs the tolerance scales with the
-condition number (capped at <code>1e-6</code>), because there the two
-algorithms can only agree to <code>cond(X) * eps</code>.</li>
-<li>
-<strong><code>NA</code> patterns are identical</strong>, including
-on <code>mtcars</code> with an explicitly aliased term and an aliased
-copy of a factor.</li>
-<li>
-<code><a href="../reference/blm.html">blm()</a></code> and <code><a href="../reference/bqr_glm.fit.html">bqr_glm.fit()</a></code> match
-<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> for coefficients, residuals,
-<code>effects</code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>,
-<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> (including <code>se.fit</code>),
-<code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, weights and offsets. They
-also match across the binomial, Poisson, Gaussian and Gamma families,
-and <code>singular.ok = FALSE</code> errors the same way.</li>
-<li>Non-finite input is an error, as in base. Column names are permuted
-as in <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr.default()</a></code>.</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="documented-deviations">Documented deviations<a class="anchor" aria-label="anchor" href="#documented-deviations"></a>
-</h3>
-<ol style="list-style-type: decimal">
-<li>
-<strong>Results agree to rounding, not bitwise.</strong> Blocked
-code adds numbers in a different order. The rank decision can therefore
-differ when a column’s remaining relative norm is within about
-<code>1e-9</code> (relative) of <code>tol</code>. In targeted tests,
-columns placed within <code>1e-10</code> of the threshold flipped in
-about half the fits; at <code>1e-9</code> and beyond none did. A plain
-unblocked re-implementation of <code>dqrdc2</code> flips in the same
-window, so this is a property of the threshold test, not of blocking:
-base R’s own results vary at this level between BLAS builds. Away from
-that window (which real data essentially never hits) the decisions are
-identical.</li>
-<li>
-<strong>The dropped-column block of <code>$qr</code></strong>
-(columns after <code>rank</code>) contains rounding noise in both base R
-and <code>blockqr</code>, and the noise differs. Base R never reads it:
-<code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr.coef()</a></code>, <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr.qty()</a></code> and the rest use only the
-first <code>rank</code> reflectors.</li>
-<li>
-<strong>Pathological exactly-zero columns.</strong> Suppose an
-accepted column has a norm estimate above <code>tol</code> but an exact
-remaining norm of zero. Both codes then leave the estimate in
-<code>qraux</code>, which base R’s <code>dqrsl</code> misreads.
-<code>blockqr</code> reproduces this rather than fixing it. No realistic
-input triggers it.</li>
-<li>
-<code><a href="../reference/bqr_qty.html">bqr_coef()</a></code> returns a full <code>p x ny</code> matrix
-with dimnames, as <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr.coef()</a></code> does.</li>
-<li>
-<strong><code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> objects fitted with
-<code>method = bqr_glm.fit</code>.</strong> <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> only
-fills in default <code>control</code> settings when the method is
-<code>"glm.fit"</code>, so <code>fit$control</code> holds exactly what
-you passed. If you pass the function itself, <code>fit$method</code>
-stores the whole function, which makes saved objects larger and prints
-the function. Passing the name, <code>method = "bqr_glm.fit"</code>
-(with <code>blockqr</code> attached), avoids this.</li>
-<li>
-<strong>Ill-conditioned designs.</strong> Coefficients agree with
-base R to about <code>1e-15</code> relative on well-conditioned designs.
-As the condition number grows both lose digits, and they do not lose the
-same ones: on the Longley data <code>blockqr</code>’s coefficients are
-about 40 times further from the exact answer than base R’s, on random
-ill-conditioned designs about as far (see <a href="validation.html#accuracy">Validation</a>). Code that tests
-coefficients with <code><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical()</a></code>, or iterative fits
-(<code><a href="https://rdrr.io/r/stats/nls.html" class="external-link">nls()</a></code>, <code><a href="https://rdrr.io/r/stats/optim.html" class="external-link">optim()</a></code> around a fit) that magnify the
-last bits, can see the difference.</li>
-<li>
-<strong>Several responses</strong>
-(<code>lm(cbind(y1, y2) ~ x)</code>) give the same bits as fitting each
-response alone, as in base R. <code><a href="../reference/bqr_qty.html">bqr_qty()</a></code>,
-<code><a href="../reference/bqr_qty.html">bqr_qy()</a></code> and <code><a href="../reference/bqr_qty.html">bqr_coef()</a></code> with a matrix apply
-the reflectors to all columns at once for speed, so there a column’s
-last bits can depend on the others.</li>
-</ol>
-</div>
-</div>
-<div class="section level2">
-<h2 id="correlation-distances-scaling-and-time-series">Correlation, distances, scaling and time series<a class="anchor" aria-label="anchor" href="#correlation-distances-scaling-and-time-series"></a>
-</h2>
-<p>Each of these functions copies the argument handling of the base R
-function it replaces and swaps only the computation. With
-<code>path = "auto"</code> (the default), small inputs go to base R
-itself, so their results are identical to base R.</p>
+<p>For every function:</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -264,6 +116,16 @@ itself, so their results are identical to base R.</p>
 <tbody>
 <tr class="odd">
 <td>
+<code><a href="../reference/blm.html">blm()</a></code>, <code><a href="../reference/bqr_glm.fit.html">bqr_glm.fit()</a></code>,
+<code><a href="../reference/bqr.html">bqr()</a></code>
+</td>
+<td>agree to rounding (about <code>1e-15</code> relative on
+well-conditioned designs)</td>
+<td>rank, pivoting, <code>NA</code> coefficients, object layout,
+errors</td>
+</tr>
+<tr class="even">
+<td>
 <code><a href="../reference/bcor.html">bcor()</a></code>, <code><a href="../reference/bcor.html">bcov()</a></code>, <code><a href="../reference/bcor.html">bvar()</a></code>
 </td>
 <td>agree to rounding (about <code>1e-16</code> relative); Kendall:
@@ -273,7 +135,7 @@ identical</td>
 dimnames, clamping to [-1, 1], errors, “standard deviation is zero”
 warning</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code><a href="../reference/bdist.html">bdist()</a></code></td>
 <td>agree to rounding (about <code>1e-15</code> relative); binary:
 identical</td>
@@ -282,21 +144,21 @@ identical</td>
 all attributes except <code>call</code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code><a href="../reference/bscale.html">bscale()</a></code></td>
 <td>identical, bit for bit</td>
 <td>
 <code>"scaled:center"</code> / <code>"scaled:scale"</code>
 attributes, dimnames, errors</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code><a href="../reference/bacf.html">bacf()</a></code></td>
 <td>agree to rounding (about <code>1e-15</code> relative to the lag-0
 value)</td>
 <td>every component of the <code>"acf"</code> object except the
 values</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code><a href="../reference/bfilter.html">bfilter()</a></code></td>
 <td>agree to rounding (identical in the benchmarks)</td>
 <td>
@@ -304,104 +166,145 @@ values</td>
 </tr>
 </tbody>
 </table>
-<div class="section level3">
-<h3 id="what-the-tests-check-1">What the tests check<a class="anchor" aria-label="anchor" href="#what-the-tests-check-1"></a>
-</h3>
-<p>Every test compares against the base R function itself, on the same
-input:</p>
-<ul>
-<li>
-<strong><code><a href="../reference/bcor.html">bcor()</a></code>, <code><a href="../reference/bcor.html">bcov()</a></code>,
-<code><a href="../reference/bcor.html">bvar()</a></code></strong> (about 9,800 expectations): all five
-<code>use =</code> options, with and without <code>y</code>, Pearson and
-Spearman; vectors, integer, logical and data-frame input;
-<code>NA</code>, <code>NaN</code> and <code>Inf</code>; constant and
-all-missing columns; pairs of columns with no observations in common;
-<code>n</code> of 0, 1 and 2; badly conditioned columns (offsets of
-<code>1e8</code>, values near <code>1e150</code> and
-<code>1e-150</code>, and a bimodal column whose pairwise subsets see
-only one mode); and 30 random shapes and missing-value patterns.
-Warnings and error messages must match.</li>
-<li>
-<strong><code><a href="../reference/bdist.html">bdist()</a></code></strong> (about 1,150): all six methods
-with <code>p</code> of 0.5 and 3 for Minkowski; <code>NA</code>,
-<code>NaN</code>, <code>Inf</code> and all-missing rows; <code>n</code>
-of 0, 1 and 2; labels, <code>diag</code> and <code>upper</code>;
-near-duplicate rows, tight distant clusters, exact duplicates and
-extreme scales for the euclidean shortcut; binary data across 64-bit
-word boundaries; and 1 vs 2 threads, which must give identical
-results.</li>
-<li>
-<strong><code><a href="../reference/bscale.html">bscale()</a></code></strong>: every combination of
-<code>center</code> and <code>scale</code> (logical and numeric), with
-<code>NA</code>, <code>NaN</code>, <code>Inf</code>, constant, empty and
-integer columns; compared with <code><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical()</a></code>.</li>
-<li>
-<strong><code><a href="../reference/bacf.html">bacf()</a></code></strong>: all three types,
-<code>lag.max</code> from 0 to beyond the series length,
-<code>demean = FALSE</code>, large offsets, multivariate series,
-<code>ts</code> frequencies, missing values with <code>na.pass</code>
-(including lags with no pairs), zero variance and the error cases.</li>
-<li>
-<strong><code><a href="../reference/bfilter.html">bfilter()</a></code></strong>: filter lengths from 1 to
-the series length, one- and two-sided, circular or not, <code>NA</code>,
-<code>NaN</code> and <code>Inf</code>, multivariate series, the
-recursive method, and a series with a <code>1e12</code> spike.</li>
-</ul>
 </div>
-<div class="section level3">
-<h3 id="documented-deviations-1">Documented deviations<a class="anchor" aria-label="anchor" href="#documented-deviations-1"></a>
-</h3>
+<div class="section level2">
+<h2 id="known-differences">Known differences<a class="anchor" aria-label="anchor" href="#known-differences"></a>
+</h2>
 <ol style="list-style-type: decimal">
 <li>
-<strong>Rounding.</strong> <code><a href="../reference/bscale.html">bscale()</a></code>,
-<code><a href="../reference/bfilter.html">bfilter()</a></code>, Kendall correlations and <code><a href="../reference/bdist.html">bdist()</a></code>
-give base R’s exact bits, except euclidean <code><a href="../reference/bdist.html">bdist()</a></code> when it
-uses the Gram shortcut (see 3; set
-<code>options(blockqr.dist_gram_min = Inf)</code> to turn it off).
-Pearson and Spearman correlations, the Gram shortcut and
-<code><a href="../reference/bacf.html">bacf()</a></code> form their sums in a different order (by BLAS or by
-the FFT), so they agree to rounding, not bit for bit. That matters
-mostly for exact ties: two distances or correlations that are equal in
-base R can differ in the last bit, which can change a rank or the order
-in which <code><a href="https://rdrr.io/r/stats/hclust.html" class="external-link">hclust()</a></code> merges.</li>
+<strong>Results agree to rounding, not always bit for bit.</strong>
+Model fits, Pearson and Spearman correlations, <code><a href="../reference/bacf.html">bacf()</a></code> and
+euclidean <code><a href="../reference/bdist.html">bdist()</a></code> add numbers in a different order from
+base R. (<code><a href="../reference/bscale.html">bscale()</a></code>, <code><a href="../reference/bfilter.html">bfilter()</a></code>, Kendall
+correlations and the other <code><a href="../reference/bdist.html">bdist()</a></code> methods give base R’s
+exact bits.) This matters for code that tests results with
+<code><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical()</a></code>, and for exact ties: two distances or
+correlations that are equal in base R can differ in the last bit, which
+can change a rank or the order in which <code><a href="https://rdrr.io/r/stats/hclust.html" class="external-link">hclust()</a></code> merges.
+Set <code>options(blockqr.dist_gram_min = Inf)</code> to get base R’s
+exact bits from euclidean <code><a href="../reference/bdist.html">bdist()</a></code>.</li>
 <li>
-<strong><code><a href="../reference/bcor.html">bcor()</a></code> / <code><a href="../reference/bcor.html">bcov()</a></code> with
-<code>use = "pairwise.complete.obs"</code></strong> use a one-pass
-formula on mean-shifted data. Any pair where that formula would lose
-more than about three digits is recomputed with base R’s two-pass loop,
-so accuracy matches base R.</li>
+<strong>A column right at the rank tolerance.</strong> The decision
+to drop a column can differ from base R when the column’s remaining
+relative norm is within about <code>1e-9</code> of <code>tol</code>.
+Real data essentially never lands there, and base R’s own decision
+varies in the same window between BLAS builds.</li>
 <li>
-<strong>Euclidean <code><a href="../reference/bdist.html">bdist()</a></code></strong> uses
-<code>|a - b|^2 = |a|^2 + |b|^2 - 2 a.b</code>. Pairs that are close
-relative to their distance from the column means are recomputed
-directly, so near-duplicate rows are as accurate as in base R. With
-missing values the same identity is applied to the coordinates each pair
-shares, with the same direct recomputation.</li>
+<strong>Ill-conditioned designs.</strong> As the condition number
+grows, both base R and <code>blockqr</code> lose digits, and not the
+same ones. On the Longley data <code>blockqr</code>’s coefficients are
+about 40 times further from the exact answer than base R’s; on random
+ill-conditioned designs about as far. Both stay far inside what the
+condition number allows.</li>
 <li>
-<strong><code>call</code> attributes</strong> record the call to the
-<code>blockqr</code> function, as <code><a href="../reference/blm.html">blm()</a></code> does.</li>
+<strong><code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> with
+<code>method = bqr_glm.fit</code>.</strong> Pass the name,
+<code>method = "bqr_glm.fit"</code>, with <code>blockqr</code> attached.
+If you pass the function itself, <code>fit$method</code> stores the
+whole function. <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> also fills in default
+<code>control</code> settings only for <code>"glm.fit"</code>, so
+<code>fit$control</code> holds exactly what you passed.</li>
 <li>
-<strong>Kendall correlations</strong> are identical to base R, with
-one exception: for <code>use = "everything"</code> without
-<code>y</code>, when a column contains <code>NA</code>, base R’s C code
-reads an uninitialized value and sometimes warns “the standard deviation
-is zero” (the values are the same either way). <code><a href="../reference/bcor.html">bcor()</a></code> never
-raises that spurious warning.</li>
+<strong><code>call</code></strong> records the call to the
+<code>blockqr</code> function.</li>
+<li>
+<strong>One warning base R raises by accident is not
+reproduced.</strong> For Kendall correlations with
+<code>use = "everything"</code> and a column containing <code>NA</code>,
+base R sometimes warns “the standard deviation is zero” because it reads
+an uninitialized value. The values are the same.</li>
 <li>
 <strong>Handed to base R unchanged:</strong>
-<code>type = "partial"</code> in <code><a href="../reference/bacf.html">bacf()</a></code>
-(<code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">pacf()</a></code>), <code>method = "recursive"</code> and series with
-<code>Inf</code> in <code><a href="../reference/bfilter.html">bfilter()</a></code>, and
-<code>method = "binary"</code> on data with <code>Inf</code> in
-<code><a href="../reference/bdist.html">bdist()</a></code> (base R warns once per non-finite value).</li>
-<li>
-<strong><code><a href="../reference/bfilter.html">bfilter()</a></code> does not use an FFT</strong>, even
-though an FFT would be faster for long filters, because FFT convolution
-loses accuracy next to large values (a <code>1e12</code> spike would
-ruin nearby outputs).</li>
+<code>type = "partial"</code> in <code><a href="../reference/bacf.html">bacf()</a></code>,
+<code>method = "recursive"</code> and series with <code>Inf</code> in
+<code><a href="../reference/bfilter.html">bfilter()</a></code>, and <code>method = "binary"</code> on data with
+<code>Inf</code> in <code><a href="../reference/bdist.html">bdist()</a></code>.</li>
 </ol>
+<details><summary>
+Corner cases inside the <code>“qr”</code> object
+</summary><ul>
+<li>The columns of <code>$qr</code> after <code>rank</code> (the dropped
+columns) contain rounding noise in both base R and <code>blockqr</code>,
+and the noise differs. Base R never reads them.</li>
+<li>If an accepted column has a norm estimate above <code>tol</code> but
+an exact remaining norm of zero, both codes leave the estimate in
+<code>qraux</code>, which base R’s <code>dqrsl</code> misreads.
+<code>blockqr</code> reproduces this. No realistic input triggers
+it.</li>
+<li>Several responses (<code>lm(cbind(y1, y2) ~ x)</code>) give the same
+bits as fitting each response alone, as in base R.
+<code><a href="../reference/bqr_qty.html">bqr_qty()</a></code>, <code><a href="../reference/bqr_qty.html">bqr_qy()</a></code> and
+<code><a href="../reference/bqr_qty.html">bqr_coef()</a></code> with a matrix apply the reflectors to all
+columns at once, so there a column’s last bits can depend on the
+others.</li>
+</ul></details>
 </div>
+<div class="section level2">
+<h2 id="how-it-is-checked">How it is checked<a class="anchor" aria-label="anchor" href="#how-it-is-checked"></a>
+</h2>
+<p>The test suite runs about 16,500 comparisons against the base R
+functions themselves, on inputs chosen to break the fast formulas.
+Beyond that:</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th>check</th>
+<th>what it does</th>
+<th>result</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>Random inputs</td>
+<td>thousands of random inputs per function, compared with base R</td>
+<td>153,089 checks, 0 failures</td>
+</tr>
+<tr class="even">
+<td>R’s own tests</td>
+<td>R’s regression tests and help examples, run with
+<code>blockqr</code> in place of base R</td>
+<td>79 of 90 files identical; the rest differ only by rounding</td>
+</tr>
+<tr class="odd">
+<td>Other packages</td>
+<td>tests and examples of 13 packages, run with <code>blockqr</code> in
+place of base R</td>
+<td>162 of 171 scripts identical; the rest differ only by rounding</td>
+</tr>
+<tr class="even">
+<td>Threads</td>
+<td>every threaded kernel at 1, 2, 3 and 8 threads</td>
+<td>bit-identical</td>
+</tr>
+<tr class="odd">
+<td>BLAS libraries</td>
+<td>the test suite with reference BLAS, OpenBLAS and Intel MKL</td>
+<td>all pass</td>
+</tr>
+<tr class="even">
+<td>Memory checkers</td>
+<td>AddressSanitizer and UndefinedBehaviorSanitizer (gcc and clang),
+valgrind, rchk</td>
+<td>no reports</td>
+</tr>
+<tr class="odd">
+<td>Accuracy</td>
+<td>error against a 256-bit reference on hard inputs</td>
+<td>as accurate as base R or more, except some ill-conditioned
+regressions (above)</td>
+</tr>
+<tr class="even">
+<td>Coverage</td>
+<td>lines of R and C code run by the tests</td>
+<td>94% overall, 97% of the C code</td>
+</tr>
+</tbody>
+</table>
+<p>The full account of each check, what it found and how to run it is in
+<a href="https://github.com/ian-flores/blockqr/tree/main/validation#readme" class="external-link"><code>validation/README.md</code></a>.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

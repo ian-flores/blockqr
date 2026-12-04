@@ -33,25 +33,18 @@
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
 <li class="nav-item"><a class="nav-link" href="../articles/blockqr.html">Get started</a></li>
-<li class="active nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
-<li><a class="dropdown-item" href="../articles/large-model.html">A large regression</a></li>
-    <li><a class="dropdown-item" href="../articles/large-matrix.html">Correlation and clustering on a large matrix</a></li>
-  </ul>
-</li>
-<li class="nav-item"><a class="nav-link" href="../articles/why.html">Why</a></li>
-<li class="nav-item"><a class="nav-link" href="../articles/benchmarks.html">Benchmarks</a></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-more" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">More</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-more">
-<li><a class="dropdown-item" href="../articles/compatibility.html">Compatibility with base R</a></li>
-    <li><a class="dropdown-item" href="../articles/validation.html">Validation</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/benchmarks.html">Benchmarks</a></li>
+<li class="active nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
+<li><a class="dropdown-item" href="../articles/large-model.html">Example: a large regression</a></li>
+    <li><a class="dropdown-item" href="../articles/large-matrix.html">Example: correlation and clustering</a></li>
+    <li><a class="dropdown-item" href="../articles/compatibility.html">Compatibility with base R</a></li>
     <li><a class="dropdown-item" href="../articles/internals.html">How it works</a></li>
-    <li><a class="dropdown-item" href="../news/index.html">Changelog</a></li>
   </ul>
 </li>
+<li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
 <ul class="navbar-nav">
 <li class="nav-item"><form class="form-inline" role="search">
@@ -125,7 +118,7 @@ values are missing.</p>
 <span><span class="va">fast_scaled</span>  <span class="op">&lt;-</span> <span class="fu">timed</span><span class="op">(</span><span class="fu"><a href="../reference/bscale.html">bscale</a></span><span class="op">(</span><span class="va">expression</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base <span class="op">=</span> <span class="va">base_scaled</span><span class="op">$</span><span class="va">seconds</span>, blockqr <span class="op">=</span> <span class="va">fast_scaled</span><span class="op">$</span><span class="va">seconds</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    base blockqr </span></span>
-<span><span class="co">#&gt;   0.450   0.063</span></span>
+<span><span class="co">#&gt;   0.458   0.063</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">base_scaled</span><span class="op">$</span><span class="va">value</span>, <span class="va">fast_scaled</span><span class="op">$</span><span class="va">value</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 </div>
@@ -140,7 +133,7 @@ measured (<code>use = "pairwise.complete.obs"</code>):</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base <span class="op">=</span> <span class="va">base_cor</span><span class="op">$</span><span class="va">seconds</span>, blockqr <span class="op">=</span> <span class="va">fast_cor</span><span class="op">$</span><span class="va">seconds</span>,</span>
 <span>  speedup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">base_cor</span><span class="op">$</span><span class="va">seconds</span> <span class="op">/</span> <span class="va">fast_cor</span><span class="op">$</span><span class="va">seconds</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    base blockqr speedup </span></span>
-<span><span class="co">#&gt;   7.690   0.508  15.100</span></span>
+<span><span class="co">#&gt;   7.690   0.513  15.000</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">base_cor</span><span class="op">$</span><span class="va">value</span>, <span class="va">fast_cor</span><span class="op">$</span><span class="va">value</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 <p>The correlation matrix recovers the eight modules:</p>
@@ -173,7 +166,7 @@ standardizing), a common choice before clustering:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base <span class="op">=</span> <span class="va">base_dist</span><span class="op">$</span><span class="va">seconds</span>, blockqr <span class="op">=</span> <span class="va">fast_dist</span><span class="op">$</span><span class="va">seconds</span>,</span>
 <span>  speedup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">base_dist</span><span class="op">$</span><span class="va">seconds</span> <span class="op">/</span> <span class="va">fast_dist</span><span class="op">$</span><span class="va">seconds</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    base blockqr speedup </span></span>
-<span><span class="co">#&gt;   5.022   0.422  11.900</span></span>
+<span><span class="co">#&gt;   5.040   0.425  11.900</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">base_dist</span><span class="op">$</span><span class="va">value</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">fast_dist</span><span class="op">$</span><span class="va">value</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 <p><code><a href="../reference/bdist.html">bdist()</a></code> can also take the data with the missing values
@@ -189,7 +182,7 @@ on complete data:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base <span class="op">=</span> <span class="va">base_dist_na</span><span class="op">$</span><span class="va">seconds</span>, blockqr <span class="op">=</span> <span class="va">fast_dist_na</span><span class="op">$</span><span class="va">seconds</span>,</span>
 <span>  speedup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">base_dist_na</span><span class="op">$</span><span class="va">seconds</span> <span class="op">/</span> <span class="va">fast_dist_na</span><span class="op">$</span><span class="va">seconds</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    base blockqr speedup </span></span>
-<span><span class="co">#&gt;   5.878   2.138   2.700</span></span>
+<span><span class="co">#&gt;   5.840   2.137   2.700</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">base_dist_na</span><span class="op">$</span><span class="va">value</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">fast_dist_na</span><span class="op">$</span><span class="va">value</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 <p>The <code>"dist"</code> object goes straight into
@@ -211,9 +204,9 @@ on complete data:</p>
 <span>    blockqr_seconds <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">fast_scaled</span><span class="op">$</span><span class="va">seconds</span>, <span class="va">fast_cor</span><span class="op">$</span><span class="va">seconds</span>, <span class="va">fast_dist</span><span class="op">$</span><span class="va">seconds</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt;            step base_seconds blockqr_seconds</span></span>
-<span><span class="co">#&gt; 1       scale()        0.450           0.063</span></span>
-<span><span class="co">#&gt; 2 cor(pairwise)        7.690           0.508</span></span>
-<span><span class="co">#&gt; 3        dist()        5.022           0.422</span></span></code></pre></div>
+<span><span class="co">#&gt; 1       scale()        0.458           0.063</span></span>
+<span><span class="co">#&gt; 2 cor(pairwise)        7.690           0.513</span></span>
+<span><span class="co">#&gt; 3        dist()        5.040           0.425</span></span></code></pre></div>
 <p>All three results match base R: <code><a href="../reference/bscale.html">bscale()</a></code> bit for bit,
 <code><a href="../reference/bcor.html">bcor()</a></code> and <code><a href="../reference/bdist.html">bdist()</a></code> to rounding error.</p>
 </div>

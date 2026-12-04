@@ -33,25 +33,18 @@
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
 <li class="nav-item"><a class="nav-link" href="../articles/blockqr.html">Get started</a></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
-<li><a class="dropdown-item" href="../articles/large-model.html">A large regression</a></li>
-    <li><a class="dropdown-item" href="../articles/large-matrix.html">Correlation and clustering on a large matrix</a></li>
-  </ul>
-</li>
-<li class="nav-item"><a class="nav-link" href="../articles/why.html">Why</a></li>
-<li class="active nav-item"><a class="nav-link" href="../articles/benchmarks.html">Benchmarks</a></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="active nav-item"><a class="nav-link" href="../articles/benchmarks.html">Benchmarks</a></li>
 <li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-more" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">More</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-more">
-<li><a class="dropdown-item" href="../articles/compatibility.html">Compatibility with base R</a></li>
-    <li><a class="dropdown-item" href="../articles/validation.html">Validation</a></li>
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
+<li><a class="dropdown-item" href="../articles/large-model.html">Example: a large regression</a></li>
+    <li><a class="dropdown-item" href="../articles/large-matrix.html">Example: correlation and clustering</a></li>
+    <li><a class="dropdown-item" href="../articles/compatibility.html">Compatibility with base R</a></li>
     <li><a class="dropdown-item" href="../articles/internals.html">How it works</a></li>
-    <li><a class="dropdown-item" href="../news/index.html">Changelog</a></li>
   </ul>
 </li>
+<li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
 <ul class="navbar-nav">
 <li class="nav-item"><form class="form-inline" role="search">
@@ -80,39 +73,16 @@
 
     
     
-<p>Timings are from an Apple Silicon Mac running R 4.5.2 with OpenBLAS
-0.3.31. Each value is the median of at least three runs. “1 thread”
-means <code>OMP_NUM_THREADS=1</code> (Homebrew’s OpenBLAS is built with
-OpenMP and ignores <code>OPENBLAS_NUM_THREADS</code>); “all cores” is
-OpenBLAS’s default. Speedup is the time for base R divided by the time
-for <code>blockqr</code>, so above 1 means <code>blockqr</code> is
-faster.</p>
-<p>The page covers the QR decomposition and model fits first, then
-correlation, distances, scaling and time series. The functions other
-than QR were timed with the same machine and R; where threads matter, “8
-threads” is a build with OpenMP (gcc-15 <code>-fopenmp</code>), because
-the default macOS toolchain builds without it.</p>
+<p>Speedup is the time for base R divided by the time for
+<code>blockqr</code> on the same machine, so above 1 means
+<code>blockqr</code> is faster. Each value is the median of at least
+three runs; run to run, timings vary by a few percent.</p>
 <div class="section level2">
-<h2 id="across-machines">Across machines<a class="anchor" aria-label="anchor" href="#across-machines"></a>
+<h2 id="at-a-glance">At a glance<a class="anchor" aria-label="anchor" href="#at-a-glance"></a>
 </h2>
-<p>The same benchmark scripts were run on three machines. Base R and
-<code>blockqr</code> are timed on the same machine, so each speedup
-compares like with like:</p>
-<ul>
-<li>
-<strong>Apple Silicon Mac</strong>: R 4.5.2 from Homebrew, OpenBLAS.
-The default macOS toolchain builds <code>blockqr</code> without OpenMP,
-so the “all cores” figures for <code><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter()</a></code> and binary
-distances come from a separate build with gcc and 8 threads.</li>
-<li>
-<strong>Google Axion (ARM)</strong>: GCP
-<code>c4a-standard-16</code>, 16 cores, Ubuntu 24.04, R 4.6.2, OpenBLAS,
-built with OpenMP.</li>
-<li>
-<strong>Intel Xeon (x86)</strong>: GCP <code>c4-standard-16</code>
-(Xeon Platinum 8581C), 16 cores, Ubuntu 24.04, R 4.6.2, OpenBLAS, built
-with OpenMP.</li>
-</ul>
+<p>Three machines, all with OpenBLAS: an Apple Silicon Mac (R 4.5.2),
+and two 16-core Linux servers on GCP (R 4.6.2), one ARM (Google Axion)
+and one x86 (Intel Xeon).</p>
 <p>Speedup over base R, one thread / all cores:</p>
 <table class="table">
 <thead><tr class="header">
@@ -184,77 +154,6 @@ with OpenMP.</li>
 </tr>
 </tbody>
 </table>
-<p>Base R’s own time for the same cases, on one thread:</p>
-<table class="table">
-<thead><tr class="header">
-<th align="left">case</th>
-<th align="right">Mac</th>
-<th align="right">ARM (Axion)</th>
-<th align="right">x86 (Xeon)</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">qr(), 100,000 x 1,000</td>
-<td align="right">30 s</td>
-<td align="right">36 s</td>
-<td align="right">42 s</td>
-</tr>
-<tr class="even">
-<td align="left">lm(), 100,000 x 200</td>
-<td align="right">1.40 s</td>
-<td align="right">1.60 s</td>
-<td align="right">1.62 s</td>
-</tr>
-<tr class="odd">
-<td align="left">glm() logistic, 100,000 x 200</td>
-<td align="right">5.55 s</td>
-<td align="right">7.01 s</td>
-<td align="right">6.32 s</td>
-</tr>
-<tr class="even">
-<td align="left">cor(), 10,000 x 500</td>
-<td align="right">1.64 s</td>
-<td align="right">70 s</td>
-<td align="right">1.22 s</td>
-</tr>
-<tr class="odd">
-<td align="left">cor(pairwise), 20,000 x 500</td>
-<td align="right">6.28 s</td>
-<td align="right">330 s</td>
-<td align="right">9.91 s</td>
-</tr>
-<tr class="even">
-<td align="left">dist(), 3,000 x 500</td>
-<td align="right">2.99 s</td>
-<td align="right">2.83 s</td>
-<td align="right">3.57 s</td>
-</tr>
-<tr class="odd">
-<td align="left">dist(binary), 3,000 x 100</td>
-<td align="right">2.56 s</td>
-<td align="right">2.52 s</td>
-<td align="right">3.44 s</td>
-</tr>
-<tr class="even">
-<td align="left">scale(), 20,000 x 500</td>
-<td align="right">0.26 s</td>
-<td align="right">0.57 s</td>
-<td align="right">0.47 s</td>
-</tr>
-<tr class="odd">
-<td align="left">acf(), n = 100,000, 1,000 lags</td>
-<td align="right">0.17 s</td>
-<td align="right">70 ms</td>
-<td align="right">81 ms</td>
-</tr>
-<tr class="even">
-<td align="left">filter(), n = 1e6, 101 terms</td>
-<td align="right">0.14 s</td>
-<td align="right">0.17 s</td>
-<td align="right">0.22 s</td>
-</tr>
-</tbody>
-</table>
 <ul>
 <li>
 <strong>Base R is very slow on ARM Linux for <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code> and
@@ -270,851 +169,15 @@ cores” gain for models is smaller there, and very tall, moderately wide
 fits (100,000 x 200) are roughly even. From 500 columns, or 10,000 rows,
 <code>blockqr</code> stays well ahead.</li>
 <li>
-<strong>Threaded distances depend on the machine.</strong> On the
-x86 server the BLAS shortcut for euclidean distances was slower than
-<code><a href="../reference/bdist.html">bdist()</a></code>’s own threaded kernel at every width up to 500
-columns once both ran 16 threads; on the ARM server it still won up to a
-few hundred columns. The defaults follow that (1,000 and 300
-columns).</li>
+<strong>The Mac’s “all cores” figures for <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> and
+<code><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter()</a></code></strong> come from a build with OpenMP (gcc, 8
+threads). The default macOS toolchain builds without it, so there those
+functions run on one thread.</li>
 </ul>
+<p>The rest of this page is from the Mac.</p>
 </div>
 <div class="section level2">
-<h2 id="how-large">How large?<a class="anchor" aria-label="anchor" href="#how-large"></a>
-</h2>
-<p>The grids above stop at about 10,000 rows. To see how far each
-function scales, both GCP machines also ran much larger cases, each in a
-fresh R process with a 25-minute limit, recording peak memory. Base R
-and <code>blockqr</code> ran separately, and their results were compared
-afterwards at 10,000 fixed positions (the “difference” column, relative
-to the largest value). The peak memory includes one extra copy of the
-result made by the benchmark script itself, for base R and
-<code>blockqr</code> alike.</p>
-<ul>
-<li>Every result that base R finished matched it. The largest, a
-<code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> of 70,000 rows (2.4 billion distances, a 20 GB long
-vector), took about a minute in base R and a few seconds in
-<code>blockqr</code>.</li>
-<li>On the ARM server base R did not finish four of the correlations in
-25 minutes (its <code>long double</code> sums are slow there, see
-above), so those rows show only a lower bound on the speedup and no
-difference. The same cases finished on x86 and matched.</li>
-<li>A binary <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> of 50,000 rows took base R 24 minutes
-on ARM (and over 25 on x86); <code>blockqr</code> took about a second on
-ARM and three on x86.</li>
-<li>Memory is the same as base R for correlations of complete data,
-distances, and QR. Pairwise-complete correlations use up to about twice
-base R’s memory (they keep the zero-filled data, its squares and its
-missingness pattern), and so does <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code> (FFT workspace).
-<code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code> uses less.</li>
-</ul>
-<div class="section level3">
-<h3 id="arm-axion-16-cores-64-gb">ARM (Axion), 16 cores, 64 GB<a class="anchor" aria-label="anchor" href="#arm-axion-16-cores-64-gb"></a>
-</h3>
-<table class="table">
-<colgroup>
-<col width="40%">
-<col width="8%">
-<col width="7%">
-<col width="7%">
-<col width="25%">
-<col width="10%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">case</th>
-<th align="right">base R</th>
-<th align="right">blockqr</th>
-<th align="right">speedup</th>
-<th align="right">peak memory, base / blockqr</th>
-<th align="right">difference</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">cor(), 100,000 x 1,000</td>
-<td align="right">&gt; 25 min</td>
-<td align="right">7.24 s</td>
-<td align="right">&gt; 207x</td>
-<td align="right">1.5 / 1.6 GB</td>
-<td align="right">-</td>
-</tr>
-<tr class="even">
-<td align="left">cor(), 1,000,000 x 200</td>
-<td align="right">17.9 min</td>
-<td align="right">15.13 s</td>
-<td align="right">71x</td>
-<td align="right">3.0 / 3.0 GB</td>
-<td align="right">1e-17</td>
-</tr>
-<tr class="odd">
-<td align="left">cor(), 20,000 x 5,000</td>
-<td align="right">&gt; 25 min</td>
-<td align="right">8.51 s</td>
-<td align="right">&gt; 176x</td>
-<td align="right">1.5 / 2.2 GB</td>
-<td align="right">-</td>
-</tr>
-<tr class="even">
-<td align="left">cor(pairwise), 100,000 x 500</td>
-<td align="right">&gt; 25 min</td>
-<td align="right">1.58 s</td>
-<td align="right">&gt; 947x</td>
-<td align="right">0.8 / 1.6 GB</td>
-<td align="right">-</td>
-</tr>
-<tr class="odd">
-<td align="left">cor(pairwise), 20,000 x 2,000</td>
-<td align="right">&gt; 25 min</td>
-<td align="right">2.48 s</td>
-<td align="right">&gt; 604x</td>
-<td align="right">0.7 / 1.5 GB</td>
-<td align="right">-</td>
-</tr>
-<tr class="even">
-<td align="left">dist(), 20,000 x 100</td>
-<td align="right">22.30 s</td>
-<td align="right">1.05 s</td>
-<td align="right">21x</td>
-<td align="right">3.8 / 3.8 GB</td>
-<td align="right">6e-16</td>
-</tr>
-<tr class="odd">
-<td align="left">dist(), 30,000 x 500</td>
-<td align="right">6.8 min</td>
-<td align="right">2.53 s</td>
-<td align="right">161x</td>
-<td align="right">8.6 / 8.6 GB</td>
-<td align="right">1e-15</td>
-</tr>
-<tr class="even">
-<td align="left">dist(), 70,000 x 20 (2.4 billion distances)</td>
-<td align="right">55.46 s</td>
-<td align="right">1.58 s</td>
-<td align="right">35x</td>
-<td align="right">45.7 / 45.7 GB</td>
-<td align="right">2e-16</td>
-</tr>
-<tr class="odd">
-<td align="left">dist(manhattan), 30,000 x 50</td>
-<td align="right">24.66 s</td>
-<td align="right">0.55 s</td>
-<td align="right">45x</td>
-<td align="right">8.5 / 8.5 GB</td>
-<td align="right">7e-16</td>
-</tr>
-<tr class="even">
-<td align="left">dist(binary), 50,000 x 200</td>
-<td align="right">24.4 min</td>
-<td align="right">1.11 s</td>
-<td align="right">1317x</td>
-<td align="right">23.4 / 23.4 GB</td>
-<td align="right">0e+00</td>
-</tr>
-<tr class="odd">
-<td align="left">scale(), 10,000,000 x 50</td>
-<td align="right">32.18 s</td>
-<td align="right">14.93 s</td>
-<td align="right">2.2x</td>
-<td align="right">16.2 / 13.1 GB</td>
-<td align="right">0e+00</td>
-</tr>
-<tr class="even">
-<td align="left">scale(), 1,000,000 x 1,000</td>
-<td align="right">1.2 min</td>
-<td align="right">29.96 s</td>
-<td align="right">2.4x</td>
-<td align="right">32.3 / 26.1 GB</td>
-<td align="right">0e+00</td>
-</tr>
-<tr class="odd">
-<td align="left">acf(), n = 100,000,000, 1,000 lags</td>
-<td align="right">1.3 min</td>
-<td align="right">25.40 s</td>
-<td align="right">3.2x</td>
-<td align="right">4.5 / 7.9 GB</td>
-<td align="right">4e-13</td>
-</tr>
-<tr class="even">
-<td align="left">acf(), n = 10,000,000, 10,000 lags</td>
-<td align="right">1.3 min</td>
-<td align="right">1.88 s</td>
-<td align="right">41x</td>
-<td align="right">0.5 / 0.8 GB</td>
-<td align="right">1e-13</td>
-</tr>
-<tr class="odd">
-<td align="left">filter(), n = 100,000,000, 101 terms</td>
-<td align="right">17.57 s</td>
-<td align="right">1.28 s</td>
-<td align="right">14x</td>
-<td align="right">2.7 / 3.4 GB</td>
-<td align="right">0e+00</td>
-</tr>
-<tr class="even">
-<td align="left">filter(), n = 10,000,000, 1,001 terms</td>
-<td align="right">17.10 s</td>
-<td align="right">0.42 s</td>
-<td align="right">41x</td>
-<td align="right">0.4 / 0.4 GB</td>
-<td align="right">0e+00</td>
-</tr>
-<tr class="odd">
-<td align="left">qr(), 100,000 x 2,000</td>
-<td align="right">26.31 s</td>
-<td align="right">3.79 s</td>
-<td align="right">6.9x</td>
-<td align="right">5.3 / 5.3 GB</td>
-<td align="right">3e-15</td>
-</tr>
-<tr class="even">
-<td align="left">.lm.fit(), 1,000,000 x 500</td>
-<td align="right">13.46 s</td>
-<td align="right">9.09 s</td>
-<td align="right">1.5x</td>
-<td align="right">7.6 / 8.3 GB</td>
-<td align="right">3e-15</td>
-</tr>
-</tbody>
-</table>
-</div>
-<div class="section level3">
-<h3 id="x86-xeon-16-cores-64-gb">x86 (Xeon), 16 cores, 64 GB<a class="anchor" aria-label="anchor" href="#x86-xeon-16-cores-64-gb"></a>
-</h3>
-<table class="table">
-<colgroup>
-<col width="40%">
-<col width="8%">
-<col width="7%">
-<col width="7%">
-<col width="25%">
-<col width="10%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">case</th>
-<th align="right">base R</th>
-<th align="right">blockqr</th>
-<th align="right">speedup</th>
-<th align="right">peak memory, base / blockqr</th>
-<th align="right">difference</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">cor(), 100,000 x 1,000</td>
-<td align="right">1.3 min</td>
-<td align="right">1.02 s</td>
-<td align="right">76x</td>
-<td align="right">1.5 / 1.6 GB</td>
-<td align="right">1e-17</td>
-</tr>
-<tr class="even">
-<td align="left">cor(), 1,000,000 x 200</td>
-<td align="right">32.84 s</td>
-<td align="right">2.27 s</td>
-<td align="right">14x</td>
-<td align="right">3.0 / 3.0 GB</td>
-<td align="right">1e-17</td>
-</tr>
-<tr class="odd">
-<td align="left">cor(), 20,000 x 5,000</td>
-<td align="right">6.4 min</td>
-<td align="right">2.04 s</td>
-<td align="right">190x</td>
-<td align="right">1.5 / 2.2 GB</td>
-<td align="right">3e-17</td>
-</tr>
-<tr class="even">
-<td align="left">cor(pairwise), 100,000 x 500</td>
-<td align="right">52.78 s</td>
-<td align="right">1.31 s</td>
-<td align="right">40x</td>
-<td align="right">0.8 / 1.6 GB</td>
-<td align="right">2e-16</td>
-</tr>
-<tr class="odd">
-<td align="left">cor(pairwise), 20,000 x 2,000</td>
-<td align="right">2.8 min</td>
-<td align="right">1.96 s</td>
-<td align="right">85x</td>
-<td align="right">0.7 / 1.5 GB</td>
-<td align="right">1e-16</td>
-</tr>
-<tr class="even">
-<td align="left">dist(), 20,000 x 100</td>
-<td align="right">29.71 s</td>
-<td align="right">6.35 s</td>
-<td align="right">4.7x</td>
-<td align="right">3.8 / 3.8 GB</td>
-<td align="right">6e-16</td>
-</tr>
-<tr class="odd">
-<td align="left">dist(), 30,000 x 500</td>
-<td align="right">6.6 min</td>
-<td align="right">17.49 s</td>
-<td align="right">23x</td>
-<td align="right">8.6 / 8.6 GB</td>
-<td align="right">1e-15</td>
-</tr>
-<tr class="even">
-<td align="left">dist(), 70,000 x 20 (2.4 billion distances)</td>
-<td align="right">1.1 min</td>
-<td align="right">2.71 s</td>
-<td align="right">24x</td>
-<td align="right">45.7 / 45.7 GB</td>
-<td align="right">2e-16</td>
-</tr>
-<tr class="odd">
-<td align="left">dist(manhattan), 30,000 x 50</td>
-<td align="right">27.81 s</td>
-<td align="right">0.95 s</td>
-<td align="right">29x</td>
-<td align="right">8.5 / 8.5 GB</td>
-<td align="right">7e-16</td>
-</tr>
-<tr class="even">
-<td align="left">dist(binary), 50,000 x 200</td>
-<td align="right">&gt; 25 min</td>
-<td align="right">3.25 s</td>
-<td align="right">&gt; 462x</td>
-<td align="right">7.1 / 23.4 GB</td>
-<td align="right">-</td>
-</tr>
-<tr class="odd">
-<td align="left">scale(), 10,000,000 x 50</td>
-<td align="right">39.66 s</td>
-<td align="right">5.97 s</td>
-<td align="right">6.6x</td>
-<td align="right">16.2 / 13.1 GB</td>
-<td align="right">0e+00</td>
-</tr>
-<tr class="even">
-<td align="left">scale(), 1,000,000 x 1,000</td>
-<td align="right">55.31 s</td>
-<td align="right">11.86 s</td>
-<td align="right">4.7x</td>
-<td align="right">32.3 / 26.1 GB</td>
-<td align="right">0e+00</td>
-</tr>
-<tr class="odd">
-<td align="left">acf(), n = 100,000,000, 1,000 lags</td>
-<td align="right">2.4 min</td>
-<td align="right">1.4 min</td>
-<td align="right">1.8x</td>
-<td align="right">4.5 / 7.9 GB</td>
-<td align="right">4e-13</td>
-</tr>
-<tr class="even">
-<td align="left">acf(), n = 10,000,000, 10,000 lags</td>
-<td align="right">1.3 min</td>
-<td align="right">2.91 s</td>
-<td align="right">28x</td>
-<td align="right">0.5 / 0.8 GB</td>
-<td align="right">1e-13</td>
-</tr>
-<tr class="odd">
-<td align="left">filter(), n = 100,000,000, 101 terms</td>
-<td align="right">22.69 s</td>
-<td align="right">2.44 s</td>
-<td align="right">9.3x</td>
-<td align="right">2.7 / 3.4 GB</td>
-<td align="right">0e+00</td>
-</tr>
-<tr class="even">
-<td align="left">filter(), n = 10,000,000, 1,001 terms</td>
-<td align="right">24.36 s</td>
-<td align="right">1.04 s</td>
-<td align="right">23x</td>
-<td align="right">0.4 / 0.4 GB</td>
-<td align="right">0e+00</td>
-</tr>
-<tr class="odd">
-<td align="left">qr(), 100,000 x 2,000</td>
-<td align="right">42.65 s</td>
-<td align="right">6.33 s</td>
-<td align="right">6.7x</td>
-<td align="right">5.3 / 5.3 GB</td>
-<td align="right">3e-15</td>
-</tr>
-<tr class="even">
-<td align="left">.lm.fit(), 1,000,000 x 500</td>
-<td align="right">25.93 s</td>
-<td align="right">13.37 s</td>
-<td align="right">1.9x</td>
-<td align="right">7.6 / 8.3 GB</td>
-<td align="right">1e-15</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
-<div class="section level2">
-<h2 id="other-packages">Other packages<a class="anchor" aria-label="anchor" href="#other-packages"></a>
-</h2>
-<p>Other packages also make these computations fast. On the x86 server,
-each at its default threading as you would call it, and with the largest
-difference from base R’s result (relative to the largest value;
-<code>differs</code> means a different <code>NA</code> pattern or a
-different column dropped as aliased):</p>
-<p><strong>cor(), 10,000 x 500</strong></p>
-<table class="table">
-<thead><tr class="header">
-<th align="left">implementation</th>
-<th align="left">seconds</th>
-<th align="left">vs base R</th>
-<th align="left">difference from base R</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">base R</td>
-<td align="left">1.236</td>
-<td align="left">1.0x</td>
-<td align="left">identical</td>
-</tr>
-<tr class="even">
-<td align="left">blockqr::bcor</td>
-<td align="left">0.068</td>
-<td align="left">18.2x</td>
-<td align="left">4e-17</td>
-</tr>
-<tr class="odd">
-<td align="left">Rfast::cora</td>
-<td align="left">0.117</td>
-<td align="left">10.6x</td>
-<td align="left">1e-14</td>
-</tr>
-<tr class="even">
-<td align="left">coop::pcor</td>
-<td align="left">0.049</td>
-<td align="left">25.2x</td>
-<td align="left">3e-17</td>
-</tr>
-</tbody>
-</table>
-<p><strong>cor(pairwise), 20,000 x 300</strong></p>
-<table class="table">
-<colgroup>
-<col width="39%">
-<col width="11%">
-<col width="14%">
-<col width="33%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">implementation</th>
-<th align="left">seconds</th>
-<th align="left">vs base R</th>
-<th align="left">difference from base R</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">base R</td>
-<td align="left">3.549</td>
-<td align="left">1.0x</td>
-<td align="left">identical</td>
-</tr>
-<tr class="even">
-<td align="left">blockqr::bcor</td>
-<td align="left">0.155</td>
-<td align="left">22.9x</td>
-<td align="left">7e-16</td>
-</tr>
-<tr class="odd">
-<td align="left">coop::pcor(use = pairwise)</td>
-<td align="left">0.379</td>
-<td align="left">9.4x</td>
-<td align="left">4e-16</td>
-</tr>
-</tbody>
-</table>
-<p><strong>cor(spearman), 20,000 x 200</strong></p>
-<table class="table">
-<thead><tr class="header">
-<th align="left">implementation</th>
-<th align="left">seconds</th>
-<th align="left">vs base R</th>
-<th align="left">difference from base R</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">base R</td>
-<td align="left">1.087</td>
-<td align="left">1.0x</td>
-<td align="left">identical</td>
-</tr>
-<tr class="even">
-<td align="left">blockqr::bcor</td>
-<td align="left">0.078</td>
-<td align="left">13.9x</td>
-<td align="left">2e-18</td>
-</tr>
-<tr class="odd">
-<td align="left">Rfast::cora(colRanks)</td>
-<td align="left">0.467</td>
-<td align="left">2.3x</td>
-<td align="left">7e-16</td>
-</tr>
-</tbody>
-</table>
-<p><strong>dist(), 3,000 x 500</strong></p>
-<table class="table">
-<thead><tr class="header">
-<th align="left">implementation</th>
-<th align="left">seconds</th>
-<th align="left">vs base R</th>
-<th align="left">difference from base R</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">base R</td>
-<td align="left">3.571</td>
-<td align="left">1.0x</td>
-<td align="left">identical</td>
-</tr>
-<tr class="even">
-<td align="left">blockqr::bdist</td>
-<td align="left">0.081</td>
-<td align="left">44.1x</td>
-<td align="left">1e-15</td>
-</tr>
-<tr class="odd">
-<td align="left">parallelDist::parDist</td>
-<td align="left">1.030</td>
-<td align="left">3.5x</td>
-<td align="left">2e-15</td>
-</tr>
-<tr class="even">
-<td align="left">Rfast::Dist</td>
-<td align="left">0.840</td>
-<td align="left">4.3x</td>
-<td align="left">2e-15</td>
-</tr>
-</tbody>
-</table>
-<p><strong>dist(), 3,000 x 100, 5% NA</strong></p>
-<table class="table">
-<thead><tr class="header">
-<th align="left">implementation</th>
-<th align="left">seconds</th>
-<th align="left">vs base R</th>
-<th align="left">difference from base R</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">base R</td>
-<td align="left">0.989</td>
-<td align="left">1.0x</td>
-<td align="left">identical</td>
-</tr>
-<tr class="even">
-<td align="left">blockqr::bdist</td>
-<td align="left">0.116</td>
-<td align="left">8.5x</td>
-<td align="left">identical</td>
-</tr>
-<tr class="odd">
-<td align="left">parallelDist::parDist</td>
-<td align="left">0.077</td>
-<td align="left">12.8x</td>
-<td align="left">differs</td>
-</tr>
-</tbody>
-</table>
-<p><strong>dist(binary), 3,000 x 100</strong></p>
-<table class="table">
-<thead><tr class="header">
-<th align="left">implementation</th>
-<th align="left">seconds</th>
-<th align="left">vs base R</th>
-<th align="left">difference from base R</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">base R</td>
-<td align="left">3.440</td>
-<td align="left">1.0x</td>
-<td align="left">identical</td>
-</tr>
-<tr class="even">
-<td align="left">blockqr::bdist</td>
-<td align="left">0.011</td>
-<td align="left">312.7x</td>
-<td align="left">identical</td>
-</tr>
-<tr class="odd">
-<td align="left">parallelDist::parDist</td>
-<td align="left">0.361</td>
-<td align="left">9.5x</td>
-<td align="left">identical</td>
-</tr>
-</tbody>
-</table>
-<p><strong>lm.fit, 100,000 x 200</strong></p>
-<table class="table">
-<thead><tr class="header">
-<th align="left">implementation</th>
-<th align="left">seconds</th>
-<th align="left">vs base R</th>
-<th align="left">difference from base R</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">base R</td>
-<td align="left">0.449</td>
-<td align="left">1.0x</td>
-<td align="left">identical</td>
-</tr>
-<tr class="even">
-<td align="left">blockqr::bqr_lm.fit</td>
-<td align="left">0.475</td>
-<td align="left">0.9x</td>
-<td align="left">3e-15</td>
-</tr>
-<tr class="odd">
-<td align="left">RcppEigen::fastLmPure(QR)</td>
-<td align="left">1.847</td>
-<td align="left">0.2x</td>
-<td align="left">6e-15</td>
-</tr>
-<tr class="even">
-<td align="left">Rfast::lmfit</td>
-<td align="left">0.141</td>
-<td align="left">3.2x</td>
-<td align="left">3e-15</td>
-</tr>
-<tr class="odd">
-<td align="left">speedglm::speedlm.fit</td>
-<td align="left">0.158</td>
-<td align="left">2.8x</td>
-<td align="left">3e-15</td>
-</tr>
-</tbody>
-</table>
-<p><strong>lm.fit, 100,000 x 201, rank-deficient</strong></p>
-<table class="table">
-<thead><tr class="header">
-<th align="left">implementation</th>
-<th align="left">seconds</th>
-<th align="left">vs base R</th>
-<th align="left">difference from base R</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">base R</td>
-<td align="left">0.442</td>
-<td align="left">1.0x</td>
-<td align="left">identical</td>
-</tr>
-<tr class="even">
-<td align="left">blockqr::bqr_lm.fit</td>
-<td align="left">0.495</td>
-<td align="left">0.9x</td>
-<td align="left">3e-15</td>
-</tr>
-<tr class="odd">
-<td align="left">RcppEigen::fastLmPure(QR)</td>
-<td align="left">1.948</td>
-<td align="left">0.2x</td>
-<td align="left">differs</td>
-</tr>
-<tr class="even">
-<td align="left">Rfast::lmfit</td>
-<td align="left"></td>
-<td align="left"></td>
-<td align="left">error</td>
-</tr>
-<tr class="odd">
-<td align="left">speedglm::speedlm.fit</td>
-<td align="left">0.168</td>
-<td align="left">2.6x</td>
-<td align="left">3e-15</td>
-</tr>
-</tbody>
-</table>
-<p><strong>glm.fit logistic, 50,000 x 100</strong></p>
-<table class="table">
-<thead><tr class="header">
-<th align="left">implementation</th>
-<th align="left">seconds</th>
-<th align="left">vs base R</th>
-<th align="left">difference from base R</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">base R</td>
-<td align="left">0.607</td>
-<td align="left">1.0x</td>
-<td align="left">identical</td>
-</tr>
-<tr class="even">
-<td align="left">blockqr::bqr_glm.fit</td>
-<td align="left">0.741</td>
-<td align="left">0.8x</td>
-<td align="left">8e-16</td>
-</tr>
-<tr class="odd">
-<td align="left">fastglm::fastglm</td>
-<td align="left">0.898</td>
-<td align="left">0.7x</td>
-<td align="left">4e-15</td>
-</tr>
-<tr class="even">
-<td align="left">speedglm::speedglm.wfit</td>
-<td align="left">0.236</td>
-<td align="left">2.6x</td>
-<td align="left">1e-15</td>
-</tr>
-</tbody>
-</table>
-<p><strong>scale(), 20,000 x 500</strong></p>
-<table class="table">
-<thead><tr class="header">
-<th align="left">implementation</th>
-<th align="left">seconds</th>
-<th align="left">vs base R</th>
-<th align="left">difference from base R</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">base R</td>
-<td align="left">0.523</td>
-<td align="left">1.0x</td>
-<td align="left">identical</td>
-</tr>
-<tr class="even">
-<td align="left">blockqr::bscale</td>
-<td align="left">0.090</td>
-<td align="left">5.8x</td>
-<td align="left">identical</td>
-</tr>
-<tr class="odd">
-<td align="left">Rfast::standardise</td>
-<td align="left">0.228</td>
-<td align="left">2.3x</td>
-<td align="left">6e-15</td>
-</tr>
-</tbody>
-</table>
-<ul>
-<li>Some packages are faster than <code>blockqr</code> for some tasks.
-<code>coop::pcor()</code> is slightly faster for complete-data
-correlations. <code>Rfast::lmfit()</code> and <code>speedglm</code>
-solve the normal equations, which squares the condition number of the
-design. On the rank-deficient design <code>Rfast::lmfit()</code> stops
-with an error and RcppEigen’s pivoted QR drops a different column;
-<code>speedglm</code> happened to agree with base R here.</li>
-<li>
-<code>parallelDist</code> gives a different result with missing
-values: it does not skip and rescale them as <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code>
-does.</li>
-<li>
-<code>blockqr</code> is for when the result must be base R’s: the
-same <code>NA</code> handling, rank decisions, warnings and
-attributes.</li>
-</ul>
-</div>
-<div class="section level2">
-<h2 id="how-much-do-timings-vary">How much do timings vary?<a class="anchor" aria-label="anchor" href="#how-much-do-timings-vary"></a>
-</h2>
-<p>The grids above report the median of a few runs per case. To see how
-stable that is, the key cases were run 15 times each on another x86
-server of the same type, alternating base R and <code>blockqr</code> so
-that a slow moment on the machine affects both (all cores):</p>
-<table class="table">
-<colgroup>
-<col width="44%">
-<col width="11%">
-<col width="10%">
-<col width="10%">
-<col width="24%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">case</th>
-<th align="left">base R</th>
-<th align="left">blockqr</th>
-<th align="left">speedup</th>
-<th align="left">range over 15 runs</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">qr(), 100,000 x 1,000</td>
-<td align="left">10.268 s</td>
-<td align="left">2.474 s</td>
-<td align="left">4.2x</td>
-<td align="left">4.1-4.2x</td>
-</tr>
-<tr class="even">
-<td align="left">lm(), 100,000 x 200</td>
-<td align="left">0.452 s</td>
-<td align="left">0.514 s</td>
-<td align="left">0.9x</td>
-<td align="left">0.9-0.9x</td>
-</tr>
-<tr class="odd">
-<td align="left">glm() logistic, 100,000 x 200</td>
-<td align="left">2.509 s</td>
-<td align="left">2.736 s</td>
-<td align="left">0.9x</td>
-<td align="left">0.9-0.9x</td>
-</tr>
-<tr class="even">
-<td align="left">cor(), 10,000 x 500</td>
-<td align="left">1.223 s</td>
-<td align="left">0.048 s</td>
-<td align="left">25.5x</td>
-<td align="left">24.0-26.1x</td>
-</tr>
-<tr class="odd">
-<td align="left">cor(pairwise), 20,000 x 500</td>
-<td align="left">9.855 s</td>
-<td align="left">0.267 s</td>
-<td align="left">37.0x</td>
-<td align="left">35.9-38.9x</td>
-</tr>
-<tr class="even">
-<td align="left">dist(), 3,000 x 500</td>
-<td align="left">3.541 s</td>
-<td align="left">0.080 s</td>
-<td align="left">44.2x</td>
-<td align="left">43.1-44.9x</td>
-</tr>
-<tr class="odd">
-<td align="left">dist(binary), 3,000 x 100</td>
-<td align="left">3.457 s</td>
-<td align="left">0.023 s</td>
-<td align="left">150.3x</td>
-<td align="left">143.8-157.6x</td>
-</tr>
-<tr class="even">
-<td align="left">scale(), 20,000 x 500</td>
-<td align="left">0.579 s</td>
-<td align="left">0.112 s</td>
-<td align="left">5.2x</td>
-<td align="left">5.1-5.3x</td>
-</tr>
-<tr class="odd">
-<td align="left">acf(), n = 100,000, 1,000 lags</td>
-<td align="left">0.080 s</td>
-<td align="left">0.007 s</td>
-<td align="left">11.4x</td>
-<td align="left">9.1-11.6x</td>
-</tr>
-<tr class="even">
-<td align="left">filter(), n = 1,000,000, 101 terms</td>
-<td align="left">0.221 s</td>
-<td align="left">0.009 s</td>
-<td align="left">24.6x</td>
-<td align="left">22.5-28.3x</td>
-</tr>
-</tbody>
-</table>
-<p>Run to run, timings on an otherwise idle server vary by a few
-percent, so the speedups in this article are stable to about that. They
-do vary between machines (above), and on a busy machine. On this 16-core
-Linux server <code><a href="https://rdrr.io/r/stats/lmfit.html" class="external-link">lm.fit()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm.fit()</a></code> at 100,000
-x 200 are slightly <em>slower</em> with <code>blockqr</code>: OpenBLAS
-starts its 16 threads for each of the many small matrix products in the
-QR panel and they spend more time synchronizing than computing. With one
-thread, or on macOS, <code>blockqr</code> is faster for the same
-fits.</p>
-</div>
-<div class="section level2">
-<h2 id="speedup-of-the-qr-decomposition">Speedup of the QR decomposition<a class="anchor" aria-label="anchor" href="#speedup-of-the-qr-decomposition"></a>
+<h2 id="qr-decomposition-and-model-fits">QR decomposition and model fits<a class="anchor" aria-label="anchor" href="#qr-decomposition-and-model-fits"></a>
 </h2>
 <p><img src="benchmarks_files/figure-html/speedup-plot-1.png" class="r-plt" alt="Two line charts of blockqr's speedup over base R's qr() against the number of columns p, on log scales, one line per row count n. With one thread, speedup rises from about 0.6x at p = 10 to 3-4x at p = 1000. With all cores, n = 100,000 rises from 1.2x to 17x, while n = 1,000 dips below 1x at p = 200 before reaching 4.4x at p = 1000." width="1152"></p>
 <ul>
@@ -1137,15 +200,10 @@ to base R unless <code>p &gt;= 64</code> and
 <code>n * p^2 &gt;= 2e8</code>. Every case in this grid that the rule
 sends to <code>blockqr</code> is faster with both thread settings, for
 both the QR and the least-squares kernel that <code><a href="../reference/blm.html">blm()</a></code> and
-<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> use. (n = 100,000, p = 50 is roughly break-even and
-stays with base R.) The chart forces the blocked path everywhere, to
+<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> use. The chart forces the blocked path everywhere, to
 show where the cutoff comes from.</li>
 </ul>
-</div>
-<div class="section level2">
-<h2 id="whole-model-fits">Whole model fits<a class="anchor" aria-label="anchor" href="#whole-model-fits"></a>
-</h2>
-<p>n = 100,000 rows, p = 200 columns:</p>
+<p>Whole model fits, n = 100,000 rows and p = 200 columns:</p>
 <table class="table">
 <colgroup>
 <col width="14%">
@@ -1189,305 +247,6 @@ show where the cutoff comes from.</li>
 <p>The whole-model gain is smaller than the QR gain, because building
 the model frame and model matrix (and the IRLS bookkeeping in
 <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>) is not sped up.</p>
-</div>
-<div class="section level2">
-<h2 id="full-table">Full table<a class="anchor" aria-label="anchor" href="#full-table"></a>
-</h2>
-<table class="table">
-<colgroup>
-<col width="12%">
-<col width="9%">
-<col width="6%">
-<col width="10%">
-<col width="12%">
-<col width="31%">
-<col width="17%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">threads</th>
-<th align="left">n</th>
-<th align="right">p</th>
-<th align="right">qr() (s)</th>
-<th align="right">bqr() (s)</th>
-<th align="right">qr(LAPACK = TRUE) speedup</th>
-<th align="right">bqr() speedup</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">1 thread</td>
-<td align="left">1,000</td>
-<td align="right">10</td>
-<td align="right">0.0001</td>
-<td align="right">0.0001</td>
-<td align="right">1.11x</td>
-<td align="right">0.58x</td>
-</tr>
-<tr class="even">
-<td align="left">1 thread</td>
-<td align="left">1,000</td>
-<td align="right">50</td>
-<td align="right">0.0007</td>
-<td align="right">0.0008</td>
-<td align="right">1.03x</td>
-<td align="right">0.90x</td>
-</tr>
-<tr class="odd">
-<td align="left">1 thread</td>
-<td align="left">1,000</td>
-<td align="right">200</td>
-<td align="right">0.0086</td>
-<td align="right">0.0047</td>
-<td align="right">1.18x</td>
-<td align="right">1.82x</td>
-</tr>
-<tr class="even">
-<td align="left">1 thread</td>
-<td align="left">1,000</td>
-<td align="right">500</td>
-<td align="right">0.0478</td>
-<td align="right">0.0174</td>
-<td align="right">1.27x</td>
-<td align="right">2.74x</td>
-</tr>
-<tr class="odd">
-<td align="left">1 thread</td>
-<td align="left">1,000</td>
-<td align="right">1000</td>
-<td align="right">0.1625</td>
-<td align="right">0.0506</td>
-<td align="right">1.38x</td>
-<td align="right">3.21x</td>
-</tr>
-<tr class="even">
-<td align="left">1 thread</td>
-<td align="left">10,000</td>
-<td align="right">10</td>
-<td align="right">0.0007</td>
-<td align="right">0.0010</td>
-<td align="right">0.97x</td>
-<td align="right">0.67x</td>
-</tr>
-<tr class="odd">
-<td align="left">1 thread</td>
-<td align="left">10,000</td>
-<td align="right">50</td>
-<td align="right">0.0085</td>
-<td align="right">0.0088</td>
-<td align="right">0.90x</td>
-<td align="right">0.97x</td>
-</tr>
-<tr class="even">
-<td align="left">1 thread</td>
-<td align="left">10,000</td>
-<td align="right">200</td>
-<td align="right">0.1115</td>
-<td align="right">0.0498</td>
-<td align="right">1.29x</td>
-<td align="right">2.24x</td>
-</tr>
-<tr class="odd">
-<td align="left">1 thread</td>
-<td align="left">10,000</td>
-<td align="right">500</td>
-<td align="right">0.7300</td>
-<td align="right">0.2100</td>
-<td align="right">1.63x</td>
-<td align="right">3.48x</td>
-</tr>
-<tr class="even">
-<td align="left">1 thread</td>
-<td align="left">10,000</td>
-<td align="right">1000</td>
-<td align="right">2.9980</td>
-<td align="right">0.7350</td>
-<td align="right">1.75x</td>
-<td align="right">4.08x</td>
-</tr>
-<tr class="odd">
-<td align="left">1 thread</td>
-<td align="left">100,000</td>
-<td align="right">10</td>
-<td align="right">0.0059</td>
-<td align="right">0.0090</td>
-<td align="right">0.92x</td>
-<td align="right">0.65x</td>
-</tr>
-<tr class="even">
-<td align="left">1 thread</td>
-<td align="left">100,000</td>
-<td align="right">50</td>
-<td align="right">0.0890</td>
-<td align="right">0.0847</td>
-<td align="right">0.93x</td>
-<td align="right">1.05x</td>
-</tr>
-<tr class="odd">
-<td align="left">1 thread</td>
-<td align="left">100,000</td>
-<td align="right">200</td>
-<td align="right">1.1050</td>
-<td align="right">0.5360</td>
-<td align="right">0.88x</td>
-<td align="right">2.06x</td>
-</tr>
-<tr class="even">
-<td align="left">1 thread</td>
-<td align="left">100,000</td>
-<td align="right">500</td>
-<td align="right">7.0530</td>
-<td align="right">2.0390</td>
-<td align="right">1.31x</td>
-<td align="right">3.46x</td>
-</tr>
-<tr class="odd">
-<td align="left">1 thread</td>
-<td align="left">100,000</td>
-<td align="right">1000</td>
-<td align="right">29.6020</td>
-<td align="right">9.3130</td>
-<td align="right">1.81x</td>
-<td align="right">3.18x</td>
-</tr>
-<tr class="even">
-<td align="left">all cores</td>
-<td align="left">1,000</td>
-<td align="right">10</td>
-<td align="right">0.0001</td>
-<td align="right">0.0001</td>
-<td align="right">0.50x</td>
-<td align="right">0.62x</td>
-</tr>
-<tr class="odd">
-<td align="left">all cores</td>
-<td align="left">1,000</td>
-<td align="right">50</td>
-<td align="right">0.0007</td>
-<td align="right">0.0008</td>
-<td align="right">0.25x</td>
-<td align="right">0.80x</td>
-</tr>
-<tr class="even">
-<td align="left">all cores</td>
-<td align="left">1,000</td>
-<td align="right">200</td>
-<td align="right">0.0084</td>
-<td align="right">0.0142</td>
-<td align="right">0.35x</td>
-<td align="right">0.60x</td>
-</tr>
-<tr class="odd">
-<td align="left">all cores</td>
-<td align="left">1,000</td>
-<td align="right">500</td>
-<td align="right">0.0458</td>
-<td align="right">0.0266</td>
-<td align="right">1.09x</td>
-<td align="right">1.72x</td>
-</tr>
-<tr class="even">
-<td align="left">all cores</td>
-<td align="left">1,000</td>
-<td align="right">1000</td>
-<td align="right">0.1500</td>
-<td align="right">0.0343</td>
-<td align="right">1.62x</td>
-<td align="right">4.37x</td>
-</tr>
-<tr class="odd">
-<td align="left">all cores</td>
-<td align="left">10,000</td>
-<td align="right">10</td>
-<td align="right">0.0006</td>
-<td align="right">0.0009</td>
-<td align="right">0.50x</td>
-<td align="right">0.64x</td>
-</tr>
-<tr class="even">
-<td align="left">all cores</td>
-<td align="left">10,000</td>
-<td align="right">50</td>
-<td align="right">0.0078</td>
-<td align="right">0.0082</td>
-<td align="right">0.84x</td>
-<td align="right">0.95x</td>
-</tr>
-<tr class="odd">
-<td align="left">all cores</td>
-<td align="left">10,000</td>
-<td align="right">200</td>
-<td align="right">0.1095</td>
-<td align="right">0.0643</td>
-<td align="right">1.42x</td>
-<td align="right">1.70x</td>
-</tr>
-<tr class="even">
-<td align="left">all cores</td>
-<td align="left">10,000</td>
-<td align="right">500</td>
-<td align="right">0.7300</td>
-<td align="right">0.3030</td>
-<td align="right">1.35x</td>
-<td align="right">2.41x</td>
-</tr>
-<tr class="odd">
-<td align="left">all cores</td>
-<td align="left">10,000</td>
-<td align="right">1000</td>
-<td align="right">2.8460</td>
-<td align="right">0.8510</td>
-<td align="right">2.63x</td>
-<td align="right">3.34x</td>
-</tr>
-<tr class="even">
-<td align="left">all cores</td>
-<td align="left">100,000</td>
-<td align="right">10</td>
-<td align="right">0.0111</td>
-<td align="right">0.0092</td>
-<td align="right">1.86x</td>
-<td align="right">1.21x</td>
-</tr>
-<tr class="odd">
-<td align="left">all cores</td>
-<td align="left">100,000</td>
-<td align="right">50</td>
-<td align="right">0.1760</td>
-<td align="right">0.0653</td>
-<td align="right">3.51x</td>
-<td align="right">2.70x</td>
-</tr>
-<tr class="even">
-<td align="left">all cores</td>
-<td align="left">100,000</td>
-<td align="right">200</td>
-<td align="right">2.6440</td>
-<td align="right">0.3280</td>
-<td align="right">5.55x</td>
-<td align="right">8.06x</td>
-</tr>
-<tr class="odd">
-<td align="left">all cores</td>
-<td align="left">100,000</td>
-<td align="right">500</td>
-<td align="right">15.0470</td>
-<td align="right">1.0990</td>
-<td align="right">7.12x</td>
-<td align="right">13.69x</td>
-</tr>
-<tr class="even">
-<td align="left">all cores</td>
-<td align="left">100,000</td>
-<td align="right">1000</td>
-<td align="right">64.4470</td>
-<td align="right">3.7320</td>
-<td align="right">9.25x</td>
-<td align="right">17.27x</td>
-</tr>
-</tbody>
-</table>
-<p><code>qr(LAPACK = TRUE)</code> is shown only for reference. It pivots
-differently and does not detect rank, so <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> cannot use
-it. <code>blockqr</code> is faster than it in almost every case.</p>
 </div>
 <div class="section level2">
 <h2 id="correlation-and-covariance">Correlation and covariance<a class="anchor" aria-label="anchor" href="#correlation-and-covariance"></a>
@@ -1591,13 +350,8 @@ limited by ranking the data, which is not sped up.</p>
 </h2>
 <p><code><a href="../reference/bdist.html">bdist()</a></code> against <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code>. “direct” is the
 cache-tiled kernel used for every method; “Gram” is the BLAS path used
-for euclidean distances on finite data. By default <code><a href="../reference/bdist.html">bdist()</a></code>
-uses the Gram path from 2 columns, or, when it runs multithreaded under
-OpenMP, from 1,000 columns (300 on Linux on ARM64). On a 16-core x86
-Linux server the threaded direct kernel beat the Gram path at every
-width up to 500 columns (the BLAS’s threads and <code><a href="../reference/bdist.html">bdist()</a></code>’s
-own threads compete); on a 16-core ARM64 server the Gram path still won
-up to about 100-300 columns.</p>
+for euclidean distances on finite data. <code><a href="../reference/bdist.html">bdist()</a></code> picks
+between them by the number of columns and threads.</p>
 <table class="table">
 <colgroup>
 <col width="12%">
@@ -2044,14 +798,233 @@ under 128 lags to <code><a href="https://rdrr.io/r/stats/acf.html" class="extern
 </ul>
 </div>
 <div class="section level2">
+<h2 id="larger-problems">Larger problems<a class="anchor" aria-label="anchor" href="#larger-problems"></a>
+</h2>
+<p>Both Linux servers also ran much larger cases, with a 25-minute
+limit. Every result that base R finished matched it.</p>
+<ul>
+<li>A <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> of 70,000 rows (2.4 billion distances, a 20 GB
+result) took about a minute in base R and a few seconds in
+<code>blockqr</code>.</li>
+<li>A binary <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> of 50,000 rows took base R 24 minutes
+on ARM; <code>blockqr</code> took about a second.</li>
+<li>Memory use is the same as base R, except pairwise-complete
+correlations and <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code>, which use up to about twice as
+much.</li>
+</ul>
+</div>
+<div class="section level2">
+<h2 id="other-packages">Other packages<a class="anchor" aria-label="anchor" href="#other-packages"></a>
+</h2>
+<p>Other packages also make these computations fast. On the x86 server,
+each at its default threading as you would call it, and with the largest
+difference from base R’s result (relative to the largest value;
+<code>differs</code> means a different <code>NA</code> pattern or a
+different column dropped as aliased):</p>
+<p><strong>cor(), 10,000 x 500</strong></p>
+<table class="table">
+<thead><tr class="header">
+<th align="left">implementation</th>
+<th align="left">seconds</th>
+<th align="left">vs base R</th>
+<th align="left">difference from base R</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">base R</td>
+<td align="left">1.236</td>
+<td align="left">1.0x</td>
+<td align="left">identical</td>
+</tr>
+<tr class="even">
+<td align="left">blockqr::bcor</td>
+<td align="left">0.068</td>
+<td align="left">18.2x</td>
+<td align="left">4e-17</td>
+</tr>
+<tr class="odd">
+<td align="left">Rfast::cora</td>
+<td align="left">0.117</td>
+<td align="left">10.6x</td>
+<td align="left">1e-14</td>
+</tr>
+<tr class="even">
+<td align="left">coop::pcor</td>
+<td align="left">0.049</td>
+<td align="left">25.2x</td>
+<td align="left">3e-17</td>
+</tr>
+</tbody>
+</table>
+<p><strong>dist(), 3,000 x 500</strong></p>
+<table class="table">
+<thead><tr class="header">
+<th align="left">implementation</th>
+<th align="left">seconds</th>
+<th align="left">vs base R</th>
+<th align="left">difference from base R</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">base R</td>
+<td align="left">3.571</td>
+<td align="left">1.0x</td>
+<td align="left">identical</td>
+</tr>
+<tr class="even">
+<td align="left">blockqr::bdist</td>
+<td align="left">0.081</td>
+<td align="left">44.1x</td>
+<td align="left">1e-15</td>
+</tr>
+<tr class="odd">
+<td align="left">parallelDist::parDist</td>
+<td align="left">1.030</td>
+<td align="left">3.5x</td>
+<td align="left">2e-15</td>
+</tr>
+<tr class="even">
+<td align="left">Rfast::Dist</td>
+<td align="left">0.840</td>
+<td align="left">4.3x</td>
+<td align="left">2e-15</td>
+</tr>
+</tbody>
+</table>
+<p><strong>dist(), 3,000 x 100, 5% NA</strong></p>
+<table class="table">
+<thead><tr class="header">
+<th align="left">implementation</th>
+<th align="left">seconds</th>
+<th align="left">vs base R</th>
+<th align="left">difference from base R</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">base R</td>
+<td align="left">0.989</td>
+<td align="left">1.0x</td>
+<td align="left">identical</td>
+</tr>
+<tr class="even">
+<td align="left">blockqr::bdist</td>
+<td align="left">0.116</td>
+<td align="left">8.5x</td>
+<td align="left">identical</td>
+</tr>
+<tr class="odd">
+<td align="left">parallelDist::parDist</td>
+<td align="left">0.077</td>
+<td align="left">12.8x</td>
+<td align="left">differs</td>
+</tr>
+</tbody>
+</table>
+<p><strong>lm.fit, 100,000 x 200</strong></p>
+<table class="table">
+<thead><tr class="header">
+<th align="left">implementation</th>
+<th align="left">seconds</th>
+<th align="left">vs base R</th>
+<th align="left">difference from base R</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">base R</td>
+<td align="left">0.449</td>
+<td align="left">1.0x</td>
+<td align="left">identical</td>
+</tr>
+<tr class="even">
+<td align="left">blockqr::bqr_lm.fit</td>
+<td align="left">0.475</td>
+<td align="left">0.9x</td>
+<td align="left">3e-15</td>
+</tr>
+<tr class="odd">
+<td align="left">RcppEigen::fastLmPure(QR)</td>
+<td align="left">1.847</td>
+<td align="left">0.2x</td>
+<td align="left">6e-15</td>
+</tr>
+<tr class="even">
+<td align="left">Rfast::lmfit</td>
+<td align="left">0.141</td>
+<td align="left">3.2x</td>
+<td align="left">3e-15</td>
+</tr>
+<tr class="odd">
+<td align="left">speedglm::speedlm.fit</td>
+<td align="left">0.158</td>
+<td align="left">2.8x</td>
+<td align="left">3e-15</td>
+</tr>
+</tbody>
+</table>
+<p><strong>lm.fit, 100,000 x 201, rank-deficient</strong></p>
+<table class="table">
+<thead><tr class="header">
+<th align="left">implementation</th>
+<th align="left">seconds</th>
+<th align="left">vs base R</th>
+<th align="left">difference from base R</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">base R</td>
+<td align="left">0.442</td>
+<td align="left">1.0x</td>
+<td align="left">identical</td>
+</tr>
+<tr class="even">
+<td align="left">blockqr::bqr_lm.fit</td>
+<td align="left">0.495</td>
+<td align="left">0.9x</td>
+<td align="left">3e-15</td>
+</tr>
+<tr class="odd">
+<td align="left">RcppEigen::fastLmPure(QR)</td>
+<td align="left">1.948</td>
+<td align="left">0.2x</td>
+<td align="left">differs</td>
+</tr>
+<tr class="even">
+<td align="left">Rfast::lmfit</td>
+<td align="left"></td>
+<td align="left"></td>
+<td align="left">error</td>
+</tr>
+<tr class="odd">
+<td align="left">speedglm::speedlm.fit</td>
+<td align="left">0.168</td>
+<td align="left">2.6x</td>
+<td align="left">3e-15</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Some packages are faster than <code>blockqr</code> for some tasks.
+<code>coop::pcor()</code> is slightly faster for complete-data
+correlations. <code>Rfast::lmfit()</code> and <code>speedglm</code>
+solve the normal equations, which squares the condition number of the
+design. On the rank-deficient design <code>Rfast::lmfit()</code> stops
+with an error and RcppEigen’s pivoted QR drops a different column;
+<code>speedglm</code> happened to agree with base R here.</li>
+<li>
+<code>parallelDist</code> gives a different result with missing
+values: it does not skip and rescale them as <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code>
+does.</li>
+<li>
+<code>blockqr</code> is for when the result must be base R’s: the
+same <code>NA</code> handling, rank decisions, warnings and
+attributes.</li>
+</ul>
+</div>
+<div class="section level2">
 <h2 id="raw-data">Raw data<a class="anchor" aria-label="anchor" href="#raw-data"></a>
 </h2>
-<p>The raw data are in <a href="https://github.com/ian-flores/blockqr/tree/main/inst/bench" class="external-link"><code>inst/bench/</code></a>:
-<code>results.csv</code> and <code>results_models.csv</code> (QR and
-models), <code>cov-*.csv</code>, <code>dist-*.csv</code> and
-<code>misc-*.csv</code>, with the scripts that produced them and
-<code>SURVEY.md</code>, the survey that chose which base R functions to
-speed up.</p>
+<p>All timings, including the cases not shown here, are in <a href="https://github.com/ian-flores/blockqr/tree/main/inst/bench" class="external-link"><code>inst/bench/</code></a>
+with the scripts that produced them.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

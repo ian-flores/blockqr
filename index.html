@@ -35,25 +35,18 @@
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
 <li class="nav-item"><a class="nav-link" href="articles/blockqr.html">Get started</a></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
-<li><a class="dropdown-item" href="articles/large-model.html">A large regression</a></li>
-    <li><a class="dropdown-item" href="articles/large-matrix.html">Correlation and clustering on a large matrix</a></li>
-  </ul>
-</li>
-<li class="nav-item"><a class="nav-link" href="articles/why.html">Why</a></li>
-<li class="nav-item"><a class="nav-link" href="articles/benchmarks.html">Benchmarks</a></li>
 <li class="nav-item"><a class="nav-link" href="reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="nav-link" href="articles/benchmarks.html">Benchmarks</a></li>
 <li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-more" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">More</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-more">
-<li><a class="dropdown-item" href="articles/compatibility.html">Compatibility with base R</a></li>
-    <li><a class="dropdown-item" href="articles/validation.html">Validation</a></li>
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
+<li><a class="dropdown-item" href="articles/large-model.html">Example: a large regression</a></li>
+    <li><a class="dropdown-item" href="articles/large-matrix.html">Example: correlation and clustering</a></li>
+    <li><a class="dropdown-item" href="articles/compatibility.html">Compatibility with base R</a></li>
     <li><a class="dropdown-item" href="articles/internals.html">How it works</a></li>
-    <li><a class="dropdown-item" href="news/index.html">Changelog</a></li>
   </ul>
 </li>
+<li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
       </ul>
 <ul class="navbar-nav">
 <li class="nav-item"><form class="form-inline" role="search">
@@ -73,18 +66,11 @@
 <!-- badges: start -->
 
 <p><strong>Faster drop-ins for base R’s number crunching: same results, often 5-50x faster.</strong></p>
-<p>A lot of base R’s numerical core still works the way it did decades ago: one column, one pair or one lag at a time. That pattern cannot use what makes modern hardware fast. Your optimized BLAS (OpenBLAS, MKL, Apple Accelerate) and your extra CPU cores barely help it. On big data, threads can even make it <em>slower</em>.</p>
-<p><code>blockqr</code> started with the QR decomposition behind <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> and now covers more of base R. Each function is a drop-in with the same arguments and the same results, including <code>NA</code> handling, attributes, errors and warnings:</p>
+<p>Much of base R’s numerical core works one column, one pair or one lag at a time, which an optimized BLAS and extra CPU cores barely help. <code>blockqr</code> does the same computations in a form modern hardware runs fast. Each function takes the same arguments as the one it replaces and returns the same result, including <code>NA</code> handling, attributes, errors and warnings:</p>
 <table class="table">
-<colgroup>
-<col width="33%">
-<col width="33%">
-<col width="33%">
-</colgroup>
 <thead><tr>
 <th>base R</th>
 <th>blockqr</th>
-<th>how</th>
 </tr></thead>
 <tbody>
 <tr>
@@ -94,7 +80,6 @@
 <td>
 <code><a href="reference/blm.html">blm()</a></code>, <code><a href="reference/bqr_glm.fit.html">bqr_glm.fit()</a></code>, <code><a href="reference/bqr.html">bqr()</a></code>
 </td>
-<td>blocked Householder QR with R’s exact pivoting rules</td>
 </tr>
 <tr>
 <td>
@@ -103,36 +88,26 @@
 <td>
 <code><a href="reference/bcor.html">bcor()</a></code>, <code><a href="reference/bcor.html">bcov()</a></code>, <code><a href="reference/bcor.html">bvar()</a></code>
 </td>
-<td>one BLAS matrix product instead of a loop over pairs</td>
 </tr>
 <tr>
 <td><code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code></td>
 <td><code><a href="reference/bdist.html">bdist()</a></code></td>
-<td>BLAS products for euclidean, cache tiling and threads for the rest, bit tricks for binary</td>
 </tr>
 <tr>
 <td><code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code></td>
 <td><code><a href="reference/bscale.html">bscale()</a></code></td>
-<td>one pass per column, bit-for-bit identical</td>
 </tr>
 <tr>
 <td><code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code></td>
 <td><code><a href="reference/bacf.html">bacf()</a></code></td>
-<td>fast Fourier transforms</td>
 </tr>
 <tr>
 <td><code><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter()</a></code></td>
 <td><code><a href="reference/bfilter.html">bfilter()</a></code></td>
-<td>vectorized, threaded convolution</td>
 </tr>
 </tbody>
 </table>
 <p>Small inputs are passed straight to base R, so they run exactly as before.</p>
-<div class="section level2">
-<h2 id="who-it-is-for">Who it is for<a class="anchor" aria-label="anchor" href="#who-it-is-for"></a>
-</h2>
-<p>For models, you will notice the difference when a model has <strong>hundreds of columns and tens of thousands of rows or more</strong>: factors with many levels, spline bases, fixed effects, or the same model refitted inside a bootstrap or simulation. For correlations and distances, gains start at a few dozen columns. For <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code>, at a hundred lags or so; for <code><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter()</a></code>, at filters of about ten terms.</p>
-</div>
 <div class="section level2">
 <h2 id="usage">Usage<a class="anchor" aria-label="anchor" href="#usage"></a>
 </h2>
@@ -142,189 +117,159 @@
 <span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ian-flores.github.io/blockqr/">blockqr</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Models: same arguments and results as lm() and glm()</span></span>
-<span><span class="va">mpg_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/blm.html">blm</a></span><span class="op">(</span><span class="va">mpg</span> <span class="op">~</span> <span class="va">wt</span> <span class="op">+</span> <span class="va">hp</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">cyl</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">mtcars</span><span class="op">)</span>     <span class="co"># lm()</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">mpg_model</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova</a></span><span class="op">(</span><span class="va">mpg_model</span><span class="op">)</span></span>
-<span><span class="va">transmission_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm</a></span><span class="op">(</span><span class="va">am</span> <span class="op">~</span> <span class="va">wt</span> <span class="op">+</span> <span class="va">hp</span>, family <span class="op">=</span> <span class="va">binomial</span>, data <span class="op">=</span> <span class="va">mtcars</span>,</span>
-<span>                          method <span class="op">=</span> <span class="st">"bqr_glm.fit"</span><span class="op">)</span>                <span class="co"># glm()</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/blm.html">blm</a></span><span class="op">(</span><span class="va">mpg</span> <span class="op">~</span> <span class="va">wt</span> <span class="op">+</span> <span class="va">hp</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">cyl</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">mtcars</span><span class="op">)</span>           <span class="co"># lm()</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm</a></span><span class="op">(</span><span class="va">am</span> <span class="op">~</span> <span class="va">wt</span> <span class="op">+</span> <span class="va">hp</span>, family <span class="op">=</span> <span class="va">binomial</span>, data <span class="op">=</span> <span class="va">mtcars</span>,</span>
+<span>           method <span class="op">=</span> <span class="st">"bqr_glm.fit"</span><span class="op">)</span>                               <span class="co"># glm()</span></span>
 <span></span>
-<span><span class="co"># A data matrix: rows are observations, columns are variables</span></span>
-<span><span class="va">measurements</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">5000</span> <span class="op">*</span> <span class="fl">200</span><span class="op">)</span>, nrow <span class="op">=</span> <span class="fl">5000</span>, ncol <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span>
-<span><span class="va">correlations</span>  <span class="op">&lt;-</span> <span class="fu"><a href="reference/bcor.html">bcor</a></span><span class="op">(</span><span class="va">measurements</span><span class="op">)</span>                              <span class="co"># cor()</span></span>
-<span><span class="va">covariances</span>   <span class="op">&lt;-</span> <span class="fu"><a href="reference/bcor.html">bcov</a></span><span class="op">(</span><span class="va">measurements</span>, use <span class="op">=</span> <span class="st">"pairwise.complete.obs"</span><span class="op">)</span>  <span class="co"># cov()</span></span>
-<span><span class="va">distances</span>     <span class="op">&lt;-</span> <span class="fu"><a href="reference/bdist.html">bdist</a></span><span class="op">(</span><span class="va">measurements</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">1000</span>, <span class="op">]</span><span class="op">)</span>                   <span class="co"># dist()</span></span>
-<span><span class="va">standardized</span>  <span class="op">&lt;-</span> <span class="fu"><a href="reference/bscale.html">bscale</a></span><span class="op">(</span><span class="va">measurements</span><span class="op">)</span>                            <span class="co"># scale()</span></span>
-<span><span class="va">decomposition</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/bqr.html">bqr</a></span><span class="op">(</span><span class="va">measurements</span><span class="op">)</span>                               <span class="co"># qr()</span></span>
-<span></span>
-<span><span class="co"># A long time series</span></span>
-<span><span class="va">signal</span>       <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/arima.sim.html" class="external-link">arima.sim</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>ar <span class="op">=</span> <span class="fl">0.7</span><span class="op">)</span>, n <span class="op">=</span> <span class="fl">1e6</span><span class="op">)</span></span>
-<span><span class="va">signal_acf</span>   <span class="op">&lt;-</span> <span class="fu"><a href="reference/bacf.html">bacf</a></span><span class="op">(</span><span class="va">signal</span>, lag.max <span class="op">=</span> <span class="fl">1000</span>, plot <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>       <span class="co"># acf()</span></span>
-<span><span class="va">moving_avg</span>   <span class="op">&lt;-</span> <span class="fu"><a href="reference/bfilter.html">bfilter</a></span><span class="op">(</span><span class="va">signal</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span> <span class="op">/</span> <span class="fl">101</span>, <span class="fl">101</span><span class="op">)</span><span class="op">)</span>               <span class="co"># filter()</span></span></code></pre></div>
+<span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">5000</span> <span class="op">*</span> <span class="fl">200</span><span class="op">)</span>, nrow <span class="op">=</span> <span class="fl">5000</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/bcor.html">bcor</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>                                                          <span class="co"># cor()</span></span>
+<span><span class="fu"><a href="reference/bdist.html">bdist</a></span><span class="op">(</span><span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">1000</span>, <span class="op">]</span><span class="op">)</span>                                               <span class="co"># dist()</span></span>
+<span><span class="fu"><a href="reference/bscale.html">bscale</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>                                                        <span class="co"># scale()</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="how-much-faster">How much faster<a class="anchor" aria-label="anchor" href="#how-much-faster"></a>
 </h2>
-<div class="section level3">
-<h3 id="linear-models">Linear models<a class="anchor" aria-label="anchor" href="#linear-models"></a>
-</h3>
-<p>Apple Silicon, OpenBLAS, n = 100,000 rows, 200 columns. Speedup is relative to base R with the same thread setting:</p>
+<p>Speedup over base R on an Apple Silicon Mac with OpenBLAS:</p>
 <table class="table">
 <thead><tr>
 <th></th>
+<th>size</th>
 <th align="right">1 thread</th>
 <th align="right">all cores</th>
 </tr></thead>
 <tbody>
 <tr>
 <td>
-<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> vs <code><a href="reference/blm.html">blm()</a></code>
+<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>
 </td>
+<td>100,000 x 200</td>
 <td align="right">1.8x</td>
-<td align="right">5.0x</td>
+<td align="right">5x</td>
 </tr>
 <tr>
-<td>
-<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> (logistic) vs <code>method = bqr_glm.fit</code>
-</td>
-<td align="right">1.7x</td>
-<td align="right">4.7x</td>
-</tr>
-<tr>
-<td>QR decomposition alone, 1,000 columns</td>
+<td><code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr()</a></code></td>
+<td>100,000 x 1,000</td>
 <td align="right">3.2x</td>
-<td align="right">17.3x</td>
+<td align="right">17x</td>
 </tr>
-</tbody>
-</table>
-<p>See <a href="https://ian-flores.github.io/blockqr/articles/benchmarks.html">Benchmarks</a> for the full grid, including where blocking does <em>not</em> pay off. Note that base R’s QR itself gets about 2x <em>slower</em> with a multithreaded BLAS, so against base R’s best setting (one thread) <code><a href="reference/blm.html">blm()</a></code> on all cores is 2.4x faster. On 16-core Linux servers (GCP, x86 and ARM) the one-thread gains are similar, but base R’s QR <em>does</em> speed up with threads there, so on all cores very tall, moderately wide fits (100,000 x 200) are roughly even with base R; from 500 columns <code>blockqr</code> is 2-4x faster again. See <a href="https://ian-flores.github.io/blockqr/articles/benchmarks.html#across-machines">Across machines</a>.</p>
-</div>
-<div class="section level3">
-<h3 id="correlation-and-covariance">Correlation and covariance<a class="anchor" aria-label="anchor" href="#correlation-and-covariance"></a>
-</h3>
-<p><code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code> and <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cov()</a></code> compute one dot product per pair of columns. <code><a href="reference/bcor.html">bcor()</a></code>, <code><a href="reference/bcor.html">bcov()</a></code> and <code><a href="reference/bcor.html">bvar()</a></code> centre the data once and get every pair from a single matrix multiplication, with the same results, <code>NA</code> handling and warnings. 20,000 rows, 500 columns:</p>
-<table class="table">
-<thead><tr>
-<th></th>
-<th align="right">1 thread</th>
-<th align="right">all cores</th>
-</tr></thead>
-<tbody>
 <tr>
 <td>
-<code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code> / <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cov()</a></code> vs <code><a href="reference/bcor.html">bcor()</a></code> / <code><a href="reference/bcor.html">bcov()</a></code>
+<code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code> and <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cov()</a></code>
 </td>
+<td>20,000 x 500</td>
 <td align="right">22x</td>
 <td align="right">34x</td>
 </tr>
 <tr>
-<td><code>cor(use = "pairwise.complete.obs")</code></td>
-<td align="right">5.3x</td>
-<td align="right">14.5x</td>
-</tr>
-<tr>
 <td>
-<code>cor(method = "spearman")</code> (ranking dominates)</td>
-<td align="right">2.1x</td>
-<td align="right">2.2x</td>
-</tr>
-</tbody>
-</table>
-</div>
-<div class="section level3">
-<h3 id="distances">Distances<a class="anchor" aria-label="anchor" href="#distances"></a>
-</h3>
-<p><code><a href="reference/bdist.html">bdist()</a></code> returns the same <code>"dist"</code> object as <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code>. 3,000 rows; “8 threads” needs a compiler with OpenMP (standard on Linux and Windows, not in the default macOS toolchain):</p>
-<table class="table">
-<thead><tr>
-<th></th>
-<th align="right">1 thread</th>
-<th align="right">8 threads</th>
-</tr></thead>
-<tbody>
-<tr>
-<td>euclidean, 100 / 500 columns</td>
-<td align="right">17x / 25x</td>
-<td align="right">40x / 72x</td>
+<code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code>, euclidean</td>
+<td>3,000 x 500</td>
+<td align="right">25x</td>
+<td align="right">72x</td>
 </tr>
 <tr>
-<td>manhattan, 100 columns</td>
-<td align="right">2.9x</td>
-<td align="right">43x</td>
+<td><code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code></td>
+<td>20,000 x 500</td>
+<td align="right">8x</td>
+<td align="right">8x</td>
 </tr>
 <tr>
-<td>maximum, 100 columns</td>
-<td align="right">7.0x</td>
-<td align="right">24x</td>
-</tr>
-<tr>
-<td>canberra / minkowski, 100 columns</td>
-<td align="right">~1x</td>
-<td align="right">7-8x</td>
-</tr>
-<tr>
-<td>binary (bit-packed, identical results), 100 columns</td>
-<td align="right">140x</td>
-<td align="right">480x</td>
-</tr>
-</tbody>
-</table>
-</div>
-<div class="section level3">
-<h3 id="scaling-and-time-series">Scaling and time series<a class="anchor" aria-label="anchor" href="#scaling-and-time-series"></a>
-</h3>
-<table class="table">
-<thead><tr>
-<th></th>
-<th align="right">1 thread</th>
-<th align="right">8 threads</th>
-</tr></thead>
-<tbody>
-<tr>
-<td>
-<code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code>, 20,000 x 500 (bit-identical)</td>
-<td align="right">8.2x</td>
-<td align="right">8.2x</td>
-</tr>
-<tr>
-<td>
-<code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code>, n = 100,000, lag.max = 1,000</td>
+<td><code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code></td>
+<td>100,000 values, 1,000 lags</td>
 <td align="right">29x</td>
 <td align="right">29x</td>
 </tr>
 <tr>
-<td>
-<code><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter()</a></code>, n = 1,000,000, 101-term moving average</td>
-<td align="right">8.3x</td>
-<td align="right">11.6x</td>
+<td><code><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter()</a></code></td>
+<td>1,000,000 values, 101 terms</td>
+<td align="right">8x</td>
+<td align="right">12x</td>
 </tr>
 </tbody>
 </table>
-</div>
+<p>The <a href="https://ian-flores.github.io/blockqr/articles/benchmarks.html">benchmarks</a> cover other sizes and machines.</p>
 </div>
 <div class="section level2">
-<h2 id="why-not-another-fast-package">Why not another fast package?<a class="anchor" aria-label="anchor" href="#why-not-another-fast-package"></a>
+<h2 id="where-it-helps">Where it helps<a class="anchor" aria-label="anchor" href="#where-it-helps"></a>
 </h2>
-<p>Other packages are fast too, but they usually change something besides speed: which columns a rank-deficient regression drops (RcppEigen, fastglm, speedglm), how missing values are handled, or the shape of the result. <code>blockqr</code> keeps base R’s exact rules and return values, so it can be swapped in without re-checking any results. See <a href="https://ian-flores.github.io/blockqr/articles/why.html">Why blockqr</a>.</p>
+<p>What matters is the shape of the data, not the field it comes from:</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr>
+<th>your problem</th>
+<th>data shape</th>
+<th>use</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Regression with fixed effects or many-level factors (stores, hospitals, counties), spline or polynomial bases, many interactions, one-hot encoded predictors</td>
+<td>a few hundred model-matrix columns, tens of thousands of rows or more</td>
+<td>
+<code><a href="reference/blm.html">blm()</a></code>, <code><a href="reference/bqr_glm.fit.html">bqr_glm.fit()</a></code>
+</td>
+</tr>
+<tr>
+<td>Refitting one large model many times: bootstrap, permutation tests, simulation studies</td>
+<td>the same, repeated</td>
+<td>
+<code><a href="reference/blm.html">blm()</a></code>, <code><a href="reference/bqr_lm_fit.html">bqr_lm_fit()</a></code>
+</td>
+</tr>
+<tr>
+<td>Correlating many variables: gene expression, asset returns, survey items, sensor channels, screening features before a model</td>
+<td>a few dozen columns or more</td>
+<td>
+<code><a href="reference/bcor.html">bcor()</a></code>, <code><a href="reference/bcor.html">bcov()</a></code>
+</td>
+</tr>
+<tr>
+<td>Rank correlation on long data</td>
+<td>thousands of rows (Kendall), any number of columns</td>
+<td><code>bcor(method = "kendall")</code></td>
+</tr>
+<tr>
+<td>Clustering, multidimensional scaling or nearest neighbours on observations</td>
+<td>a few thousand rows or more</td>
+<td><code><a href="reference/bdist.html">bdist()</a></code></td>
+</tr>
+<tr>
+<td>Presence/absence data: species by site, basket contents, binary fingerprints</td>
+<td>the same, with 0/1 values</td>
+<td><code>bdist(method = "binary")</code></td>
+</tr>
+<tr>
+<td>Standardizing a large matrix before PCA or clustering</td>
+<td>millions of cells</td>
+<td><code><a href="reference/bscale.html">bscale()</a></code></td>
+</tr>
+<tr>
+<td>Autocorrelation of long series at many lags: sensor or tick data, MCMC chains</td>
+<td>100+ lags</td>
+<td><code><a href="reference/bacf.html">bacf()</a></code></td>
+</tr>
+<tr>
+<td>Smoothing a long signal with a wide moving average or filter</td>
+<td>filters of about 10 terms or more</td>
+<td><code><a href="reference/bfilter.html">bfilter()</a></code></td>
+</tr>
+</tbody>
+</table>
+<p>It does not help with small data, with models that have many rows but only a handful of columns, or with many small models fitted in a loop. In those cases <code>blockqr</code> passes the work to base R, so nothing is lost.</p>
 </div>
 <div class="section level2">
 <h2 id="learn-more">Learn more<a class="anchor" aria-label="anchor" href="#learn-more"></a>
 </h2>
 <ul>
 <li>
-<a href="https://ian-flores.github.io/blockqr/articles/blockqr.html">Getting started</a>: every function on a small example</li>
-<li>Examples: <a href="https://ian-flores.github.io/blockqr/articles/large-model.html">a large regression</a> and <a href="https://ian-flores.github.io/blockqr/articles/large-matrix.html">correlation and clustering on a large matrix</a>
-</li>
+<a href="https://ian-flores.github.io/blockqr/articles/blockqr.html">Get started</a>: every function on a small example</li>
 <li>
-<a href="https://ian-flores.github.io/blockqr/articles/why.html">Why blockqr</a>: the problem, and why base R cannot simply switch to LAPACK</li>
+<a href="https://ian-flores.github.io/blockqr/articles/compatibility.html">Compatibility</a>: what “same results” means, the known differences, and how it is checked</li>
 <li>
-<a href="https://ian-flores.github.io/blockqr/articles/benchmarks.html">Benchmarks</a>: all functions, one and many threads</li>
-<li>
-<a href="https://ian-flores.github.io/blockqr/articles/compatibility.html">Compatibility with base R</a>: what is guaranteed and what the tests check</li>
-<li>
-<a href="https://ian-flores.github.io/blockqr/articles/validation.html">Validation</a>: random inputs, R’s own regression tests, other packages’ test suites, accuracy against exact answers, sanitizers and three BLAS libraries</li>
-<li>
-<a href="https://ian-flores.github.io/blockqr/articles/internals.html">How it works</a>: the algorithms</li>
+<a href="https://ian-flores.github.io/blockqr/articles/internals.html">How it works</a>: the algorithms, and why other fast packages are not drop-ins</li>
 </ul>
 <p>License: GPL (&gt;= 2). The argument handling of each drop-in is adapted from R’s <code>stats</code> and <code>base</code> packages.</p>
 </div>
