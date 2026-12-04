@@ -1,0 +1,207 @@
+# Example: rank correlation on long data
+
+A survey team wants Kendall’s tau between eight questionnaire items
+answered on a 1-to-5 scale by a large national sample. Rank correlation
+suits ordered answers with many ties, but `cor(method = "kendall")`
+compares every pair of respondents, so its time grows with the square of
+the sample size. This example compares it with
+[`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md),
+which gives identical results.
+
+The timings below were produced when this site was built, on a GitHub
+Actions runner (a small virtual machine), so treat them as illustrative.
+On your own machine the gap is usually larger.
+
+``` r
+
+library(blockqr)
+```
+
+## The data
+
+Simulated answers of 200,000 respondents to eight items. Each answer is
+a respondent’s general attitude plus item-specific noise, cut into five
+ordered categories, so there are many ties.
+
+``` r
+
+set.seed(3)
+n <- 200000
+attitude <- rnorm(n)
+items <- sapply(1:8, function(j) {
+    latent <- (0.4 + j / 10) * attitude + rnorm(n)
+    as.integer(cut(latent, c(-Inf, -1.2, -0.4, 0.4, 1.2, Inf)))
+})
+colnames(items) <- sprintf("q%d", 1:8)
+dim(items)
+#> [1] 200000      8
+table(items[, "q1"])
+#> 
+#>     1     2     3     4     5 
+#> 28340 44010 55578 43771 28301
+```
+
+## Kendall’s tau
+
+Base R’s Kendall is far too slow to run on all 200,000 respondents while
+this page builds, so the live comparison uses the first 2,000, 4,000 and
+8,000. Base R is timed once;
+[`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md) is
+the median of three runs.
+
+``` r
+
+sizes <- c(2000, 4000, 8000)
+kendall <- do.call(rbind, lapply(sizes, function(m) {
+    x <- items[1:m, ]
+    base <- ex_time(cor(x, method = "kendall"), times = 1)
+    fast <- ex_time(bcor(x, method = "kendall"))
+    stopifnot(identical(attr(base, "value"), attr(fast, "value")))
+    data.frame(respondents = m, base = c(base), fast = c(fast))
+}))
+kendall$speedup <- round(kendall$base / kendall$fast)
+kendall
+#>   respondents   base  fast speedup
+#> 1        2000  1.656 0.003     552
+#> 2        4000  7.283 0.005    1457
+#> 3        8000 31.031 0.009    3448
+```
+
+The results are not just close:
+[`identical()`](https://rdrr.io/r/base/identical.html) holds at every
+size, because
+[`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md)
+counts concordant and discordant pairs exactly (as integers) and then
+does the same final arithmetic as base R, including the tie correction.
+
+``` r
+
+ex_speedup_chart(
+    data.frame(x = kendall$respondents, speedup = kendall$base / kendall$fast,
+               group = "Kendall, 8 items"),
+    xlab = "respondents (rows)",
+    title = "Kendall's tau, bcor() vs cor(), live run when this page was built")
+```
+
+![Line chart of the speedup of bcor(method = 'kendall') over cor(method
+= 'kendall') against the number of respondents (2,000, 4,000 and 8,000)
+for eight items. The speedup rises steeply with the number of
+respondents, far above the dashed 1x
+line.](ex-rank-correlation_files/figure-html/kendall-growth-1.png)
+
+The speedup keeps growing with the number of rows. Base R compares every
+pair of respondents, about `n^2 / 2` comparisons per pair of items;
+[`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md) sorts
+the data and counts inversions, about `n log n` steps. Doubling the
+sample roughly quadruples the base R time but only doubles the
+[`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md) time.
+
+### The full sample
+
+[`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md)
+handles all 200,000 respondents directly:
+
+``` r
+
+t_full <- ex_time(tau <- bcor(items, method = "kendall"), times = 1)
+ex_fmt_s(c(t_full))
+#> [1] "0.33 s"
+round(tau[1:4, 1:4], 3)
+#>       q1    q2    q3    q4
+#> q1 1.000 0.167 0.188 0.207
+#> q2 0.167 1.000 0.218 0.236
+#> q3 0.188 0.218 1.000 0.265
+#> q4 0.207 0.236 0.265 1.000
+```
+
+Base R was not run at this size. Its time grows with the square of the
+number of rows, so the 8,000-row run above gives an estimate (an
+extrapolation, not a measurement):
+
+``` r
+
+base_est <- kendall$base[3] * (n / 8000)^2
+c(estimated_minutes = round(base_est / 60))
+#> estimated_minutes 
+#>               323
+```
+
+So a job estimated to take base R about 323 minutes takes
+[`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md) 0.33
+s.
+
+## Spearman’s rho
+
+Spearman’s rho ranks each column and then computes a Pearson correlation
+of the ranks. With complete data the ranking dominates the time, and
+[`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md) ranks
+exactly as base R does, so the gain on long, narrow data is modest:
+
+``` r
+
+base_sp <- ex_time(cor(items, method = "spearman"))
+fast_sp <- ex_time(bcor(items, method = "spearman"))
+all.equal(attr(base_sp, "value"), attr(fast_sp, "value"))
+#> [1] TRUE
+c(base = c(base_sp), blockqr = c(fast_sp),
+  speedup = round(c(base_sp) / c(fast_sp), 1))
+#>    base blockqr speedup 
+#>   0.309   0.062   5.000
+```
+
+Skipped questions are where Spearman gets slow. With
+`use = "pairwise.complete.obs"`, base R loops over every pair of items
+in R and re-ranks the respondents both items have in common. Here is a
+longer questionnaire, 40 items answered by 20,000 respondents, each
+skipping about 5% of the items:
+
+``` r
+
+m <- 20000
+att <- rnorm(m)
+long_form <- sapply(1:40, function(j)
+    as.integer(cut(0.6 * att + rnorm(m), c(-Inf, -1.2, -0.4, 0.4, 1.2, Inf))))
+long_form[sample(length(long_form), length(long_form) %/% 20)] <- NA
+base_pw <- ex_time(cor(long_form, method = "spearman",
+                       use = "pairwise.complete.obs"), times = 1)
+fast_pw <- ex_time(bcor(long_form, method = "spearman",
+                        use = "pairwise.complete.obs"))
+all.equal(attr(base_pw, "value"), attr(fast_pw, "value"))
+#> [1] TRUE
+c(base = c(base_pw), blockqr = c(fast_pw),
+  speedup = round(c(base_pw) / c(fast_pw), 1))
+#>    base blockqr speedup 
+#>   3.931   0.106  37.100
+```
+
+[`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md) sorts
+each column once and reads off each pair’s ranks in a single pass in C.
+
+``` r
+
+ex_time_chart(data.frame(
+    case = c("complete, 200,000 x 8", "pairwise, 20,000 x 40"),
+    base = c(c(base_sp), c(base_pw)),
+    fast = c(c(fast_sp), c(fast_pw))),
+    title = "Spearman's rho, live run",
+    fast_label = "bcor()", base_label = "cor()")
+```
+
+![Paired horizontal bar chart of seconds for Spearman's rho: complete
+data with 200,000 rows and 8 items, where the gain is modest, and
+pairwise-complete data with 20,000 rows, 40 items and skipped answers,
+where bcor() is much faster. Each pair is labelled with its
+speedup.](ex-rank-correlation_files/figure-html/spearman-1.png)
+
+## When it does not help
+
+Spearman’s rho on complete data gains little, because both versions
+spend most of their time ranking; the gain there comes only from the
+correlation step, which matters once there are many columns. Kendall’s
+tau on short data (a few hundred rows) is already fast in base R, and
+[`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md) hands
+small problems to [`cor()`](https://rdrr.io/r/stats/cor.html) when the
+work (rows squared times pairs of columns, for Kendall) is below
+`getOption("blockqr.cov_work_min", 1e5)`. For pairwise Spearman with
+only a handful of columns, the R loop in base R has few pairs to visit,
+so there is less to gain.

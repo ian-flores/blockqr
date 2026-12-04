@@ -38,8 +38,19 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/large-model.html">Example: a large regression</a></li>
-    <li><a class="dropdown-item" href="../articles/large-matrix.html">Example: correlation and clustering</a></li>
+<li><h6 class="dropdown-header" data-toc-skip>Examples</h6></li>
+    <li><a class="dropdown-item" href="../articles/large-model.html">Regression with many-level factors</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-bootstrap.html">Refitting a model many times</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-correlation.html">Correlating many variables</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-rank-correlation.html">Rank correlation on long data</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-clustering.html">Clustering and nearest neighbours</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-binary.html">Presence/absence data</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-scale.html">Standardizing before PCA</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-acf.html">Autocorrelation at many lags</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-filter.html">Smoothing a long signal</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Guides</h6></li>
+    <li><a class="dropdown-item" href="../articles/blas-openmp.html">OpenBLAS and OpenMP, for newcomers</a></li>
     <li><a class="dropdown-item" href="../articles/compatibility.html">Compatibility with base R</a></li>
     <li><a class="dropdown-item" href="../articles/internals.html">How it works</a></li>
   </ul>
@@ -73,10 +84,12 @@
 
     
     
-<p>This example fits the kind of model where <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> gets
-slow: many rows, a factor with hundreds of levels, and a smooth trend.
-It compares <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> with <code><a href="../reference/blm.html">blm()</a></code> and checks that
-the answers are the same.</p>
+<p>A retail analyst models daily sales with a fixed effect for each of
+300 stores, a smooth seasonal trend and a price effect that differs by
+weekday. This is the kind of model where <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> gets slow:
+many rows and a few hundred model-matrix columns. This example compares
+<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> with <code><a href="../reference/blm.html">blm()</a></code> and checks that the answers
+are the same.</p>
 <p>The timings below were produced when this site was built, on a GitHub
 Actions runner (a small virtual machine), so treat them as illustrative.
 On your own machine, especially with an optimized multithreaded BLAS,
@@ -89,29 +102,33 @@ the gap is usually larger.</p>
 <div class="section level2">
 <h2 id="the-data">The data<a class="anchor" aria-label="anchor" href="#the-data"></a>
 </h2>
-<p>Simulated daily sales for 300 stores over a year: a store effect, a
-smooth seasonal trend, a price effect that differs by weekday, and
-noise.</p>
+<p>Simulated daily sales for 300 stores over a year, 100,000 store-days:
+a store effect, a smooth seasonal trend, a price effect that differs by
+weekday, and noise.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
-<span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">60000</span></span>
-<span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>    store   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"s%03d"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">300</span><span class="op">)</span>, <span class="va">n</span>, replace <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>    day     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">365</span>, <span class="va">n</span>, replace <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
-<span>    weekday <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Mon"</span>, <span class="st">"Tue"</span>, <span class="st">"Wed"</span>, <span class="st">"Thu"</span>, <span class="st">"Fri"</span>, <span class="st">"Sat"</span>, <span class="st">"Sun"</span><span class="op">)</span>,</span>
-<span>                            <span class="va">n</span>, replace <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>    price   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="va">n</span>, <span class="fl">1</span>, <span class="fl">10</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">store_eff</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">300</span>, sd <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
-<span><span class="va">d</span><span class="op">$</span><span class="va">sales</span> <span class="op">&lt;-</span> <span class="fl">50</span> <span class="op">+</span> <span class="va">store_eff</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">store</span><span class="op">)</span><span class="op">]</span> <span class="op">+</span></span>
-<span>    <span class="fl">5</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="fl">2</span> <span class="op">*</span> <span class="va">pi</span> <span class="op">*</span> <span class="va">d</span><span class="op">$</span><span class="va">day</span> <span class="op">/</span> <span class="fl">365</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1.5</span> <span class="op">*</span> <span class="va">d</span><span class="op">$</span><span class="va">price</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span>, sd <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">make_sales</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">n</span>, <span class="va">n_stores</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>        store   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"s%03d"</span>, <span class="fl">1</span><span class="op">:</span><span class="va">n_stores</span><span class="op">)</span>, <span class="va">n</span>, replace <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>        day     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">365</span>, <span class="va">n</span>, replace <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
+<span>        weekday <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Mon"</span>, <span class="st">"Tue"</span>, <span class="st">"Wed"</span>, <span class="st">"Thu"</span>, <span class="st">"Fri"</span>, <span class="st">"Sat"</span>, <span class="st">"Sun"</span><span class="op">)</span>,</span>
+<span>                                <span class="va">n</span>, replace <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>        price   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="va">n</span>, <span class="fl">1</span>, <span class="fl">10</span><span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
+<span>    <span class="va">store_eff</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n_stores</span>, sd <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span>    <span class="va">d</span><span class="op">$</span><span class="va">sales</span> <span class="op">&lt;-</span> <span class="fl">50</span> <span class="op">+</span> <span class="va">store_eff</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">store</span><span class="op">)</span><span class="op">]</span> <span class="op">+</span></span>
+<span>        <span class="fl">5</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="fl">2</span> <span class="op">*</span> <span class="va">pi</span> <span class="op">*</span> <span class="va">d</span><span class="op">$</span><span class="va">day</span> <span class="op">/</span> <span class="fl">365</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1.5</span> <span class="op">*</span> <span class="va">d</span><span class="op">$</span><span class="va">price</span> <span class="op">+</span></span>
+<span>        <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span>, sd <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
+<span>    <span class="va">d</span></span>
+<span><span class="op">}</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
+<span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">100000</span></span>
+<span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu">make_sales</span><span class="op">(</span><span class="va">n</span>, <span class="fl">300</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">form</span> <span class="op">&lt;-</span> <span class="va">sales</span> <span class="op">~</span> <span class="va">store</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/splines/ns.html" class="external-link">ns</a></span><span class="op">(</span><span class="va">day</span>, df <span class="op">=</span> <span class="fl">12</span><span class="op">)</span> <span class="op">+</span> <span class="va">weekday</span> <span class="op">*</span> <span class="va">price</span></span>
 <span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">model.matrix</a></span><span class="op">(</span><span class="va">form</span>, <span class="va">d</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>rows <span class="op">=</span> <span class="va">n</span>, columns <span class="op">=</span> <span class="va">p</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    rows columns </span></span>
-<span><span class="co">#&gt;   60000     325</span></span>
+<span><span class="co">#&gt;  100000     325</span></span>
 <span><span class="fu"><a href="../reference/bqr_use_blocked.html">bqr_use_blocked</a></span><span class="op">(</span><span class="va">n</span>, <span class="va">p</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 <p>With about 320 columns, the automatic rule sends this model to the
@@ -121,22 +138,24 @@ blocked algorithm.</p>
 <h2 id="fitting">Fitting<a class="anchor" aria-label="anchor" href="#fitting"></a>
 </h2>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">t_lm</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">fit_lm</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">form</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span><span class="op">)</span><span class="op">[[</span><span class="st">"elapsed"</span><span class="op">]</span><span class="op">]</span></span>
-<span><span class="va">t_blm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">fit_blm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/blm.html">blm</a></span><span class="op">(</span><span class="va">form</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span><span class="op">)</span><span class="op">[[</span><span class="st">"elapsed"</span><span class="op">]</span><span class="op">]</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>lm <span class="op">=</span> <span class="va">t_lm</span>, blm <span class="op">=</span> <span class="va">t_blm</span>, speedup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">t_lm</span> <span class="op">/</span> <span class="va">t_blm</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">t_lm</span>  <span class="op">&lt;-</span> <span class="fu">ex_time</span><span class="op">(</span><span class="va">fit_lm</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">form</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span>, times <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">t_blm</span> <span class="op">&lt;-</span> <span class="fu">ex_time</span><span class="op">(</span><span class="va">fit_blm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/blm.html">blm</a></span><span class="op">(</span><span class="va">form</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span>, times <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>lm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t_lm</span><span class="op">)</span>, blm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t_blm</span><span class="op">)</span>, speedup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">t_lm</span> <span class="op">/</span> <span class="va">t_blm</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      lm     blm speedup </span></span>
-<span><span class="co">#&gt;   1.462   0.692   2.110</span></span></code></pre></div>
+<span><span class="co">#&gt;   3.063   1.159   2.640</span></span></code></pre></div>
 <p>Part of the time in both fits is spent building the model matrix,
 which <code>blockqr</code> does not change. The QR step alone shows the
 difference more clearly:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">model.matrix</a></span><span class="op">(</span><span class="va">form</span>, <span class="va">d</span><span class="op">)</span></span>
 <span><span class="va">y</span> <span class="op">&lt;-</span> <span class="va">d</span><span class="op">$</span><span class="va">sales</span></span>
-<span><span class="va">t_base</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">f1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lmfit.html" class="external-link">.lm.fit</a></span><span class="op">(</span><span class="va">X</span>, <span class="va">y</span><span class="op">)</span><span class="op">)</span><span class="op">[[</span><span class="st">"elapsed"</span><span class="op">]</span><span class="op">]</span></span>
-<span><span class="va">t_bqr</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">f2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bqr_lm_fit.html">bqr_lm_fit</a></span><span class="op">(</span><span class="va">X</span>, <span class="va">y</span><span class="op">)</span><span class="op">)</span><span class="op">[[</span><span class="st">"elapsed"</span><span class="op">]</span><span class="op">]</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base <span class="op">=</span> <span class="va">t_base</span>, blockqr <span class="op">=</span> <span class="va">t_bqr</span>, speedup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">t_base</span> <span class="op">/</span> <span class="va">t_bqr</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">t_base</span> <span class="op">&lt;-</span> <span class="fu">ex_time</span><span class="op">(</span><span class="va">f1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lmfit.html" class="external-link">.lm.fit</a></span><span class="op">(</span><span class="va">X</span>, <span class="va">y</span><span class="op">)</span>, times <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">t_bqr</span>  <span class="op">&lt;-</span> <span class="fu">ex_time</span><span class="op">(</span><span class="va">f2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bqr_lm_fit.html">bqr_lm_fit</a></span><span class="op">(</span><span class="va">X</span>, <span class="va">y</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t_base</span><span class="op">)</span>, blockqr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t_bqr</span><span class="op">)</span>, speedup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">t_base</span> <span class="op">/</span> <span class="va">t_bqr</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    base blockqr speedup </span></span>
-<span><span class="co">#&gt;   2.457   0.542   4.530</span></span></code></pre></div>
+<span><span class="co">#&gt;   2.801   0.935   3.000</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">f1</span><span class="op">$</span><span class="va">coefficients</span>, <span class="va">f2</span><span class="op">$</span><span class="va">coefficients</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="same-answers">Same answers<a class="anchor" aria-label="anchor" href="#same-answers"></a>
@@ -150,20 +169,51 @@ difference more clearly:</p>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 </div>
 <div class="section level2">
+<h2 id="more-columns-bigger-gain">More columns, bigger gain<a class="anchor" aria-label="anchor" href="#more-columns-bigger-gain"></a>
+</h2>
+<p>The gain depends mostly on the number of model-matrix columns. The
+same QR step with 100 and 200 stores (the 300-store run is the one
+above), still with 100,000 rows:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">by_stores</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">100</span>, <span class="fl">200</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">ds</span> <span class="op">&lt;-</span> <span class="fu">make_sales</span><span class="op">(</span><span class="va">n</span>, <span class="va">s</span><span class="op">)</span></span>
+<span>    <span class="va">Xs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">model.matrix</a></span><span class="op">(</span><span class="va">form</span>, <span class="va">ds</span><span class="op">)</span></span>
+<span>    <span class="va">tb</span> <span class="op">&lt;-</span> <span class="fu">ex_time</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/lmfit.html" class="external-link">.lm.fit</a></span><span class="op">(</span><span class="va">Xs</span>, <span class="va">ds</span><span class="op">$</span><span class="va">sales</span><span class="op">)</span>, times <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span>    <span class="va">tf</span> <span class="op">&lt;-</span> <span class="fu">ex_time</span><span class="op">(</span><span class="fu"><a href="../reference/bqr_lm_fit.html">bqr_lm_fit</a></span><span class="op">(</span><span class="va">Xs</span>, <span class="va">ds</span><span class="op">$</span><span class="va">sales</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>columns <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="va">Xs</span><span class="op">)</span>, base <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">tb</span><span class="op">)</span>, fast <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">tf</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">by_stores</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="va">by_stores</span>, <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>columns <span class="op">=</span> <span class="va">p</span>, base <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t_base</span><span class="op">)</span>,</span>
+<span>                                         fast <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t_bqr</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">by_stores</span><span class="op">$</span><span class="va">speedup</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">by_stores</span><span class="op">$</span><span class="va">base</span> <span class="op">/</span> <span class="va">by_stores</span><span class="op">$</span><span class="va">fast</span>, <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">by_stores</span></span>
+<span><span class="co">#&gt;   columns  base  fast speedup</span></span>
+<span><span class="co">#&gt; 1     125 0.504 0.305     1.7</span></span>
+<span><span class="co">#&gt; 2     225 2.854 0.566     5.0</span></span>
+<span><span class="co">#&gt; 3     325 2.801 0.935     3.0</span></span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">ex_time_chart</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>case <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">by_stores</span><span class="op">$</span><span class="va">columns</span>, <span class="st">"columns"</span><span class="op">)</span>,</span>
+<span>                         base <span class="op">=</span> <span class="va">by_stores</span><span class="op">$</span><span class="va">base</span>, fast <span class="op">=</span> <span class="va">by_stores</span><span class="op">$</span><span class="va">fast</span><span class="op">)</span>,</span>
+<span>              title <span class="op">=</span> <span class="st">"QR step, 100,000 rows, live run"</span>,</span>
+<span>              fast_label <span class="op">=</span> <span class="st">"bqr_lm_fit()"</span>, base_label <span class="op">=</span> <span class="st">".lm.fit()"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="large-model_files/figure-html/by-stores-1.png" class="r-plt" alt="Paired horizontal bar chart of seconds for the least-squares QR step with 100,000 rows and about 120, 220 and 320 columns, .lm.fit() against bqr_lm_fit(). Base R time grows quickly with the number of columns and the gap widens; each pair is labelled with its speedup." width="1152"></p>
+</div>
+<div class="section level2">
 <h2 id="a-rank-deficient-version">A rank-deficient version<a class="anchor" aria-label="anchor" href="#a-rank-deficient-version"></a>
 </h2>
 <p>Real models often contain redundant columns. Here <code>promo</code>
 is defined so that it is fully determined by the store, so it is aliased
 with the store dummies. <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> drops it and reports
 <code>NA</code>, and <code><a href="../reference/blm.html">blm()</a></code> does the same because it uses
-the same pivoting rule:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+the same pivoting rule. (This check uses the first 30,000 rows to keep
+the build short; the pivoting does not depend on the size.)</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">promo_store</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="fl">300</span>, <span class="fl">1</span>, <span class="fl">0.3</span><span class="op">)</span></span>
 <span><span class="va">d</span><span class="op">$</span><span class="va">promo</span> <span class="op">&lt;-</span> <span class="va">promo_store</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">store</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">form2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">form</span>, <span class="va">.</span> <span class="op">~</span> <span class="va">.</span> <span class="op">+</span> <span class="va">promo</span><span class="op">)</span></span>
+<span><span class="va">d30</span> <span class="op">&lt;-</span> <span class="va">d</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">30000</span>, <span class="op">]</span></span>
 <span></span>
-<span><span class="va">c_lm</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">form2</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">c_blm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="fu"><a href="../reference/blm.html">blm</a></span><span class="op">(</span><span class="va">form2</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">c_lm</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">form2</span>, data <span class="op">=</span> <span class="va">d30</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">c_blm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="fu"><a href="../reference/blm.html">blm</a></span><span class="op">(</span><span class="va">form2</span>, data <span class="op">=</span> <span class="va">d30</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">c_lm</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">c_lm</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt; promo </span></span>
 <span><span class="co">#&gt;    NA</span></span>
@@ -177,25 +227,80 @@ the same pivoting rule:</p>
 </h2>
 <p>The same applies to <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>. Here is a model for whether a
 day is a high sales day, fitted by iteratively reweighted least squares.
-Each iteration is a weighted QR, so the gain repeats every
-iteration.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+Each iteration is a weighted QR, so the gain repeats every iteration.
+(This fit uses the first 50,000 rows, because base R needs several QR
+fits here and the site has a build-time budget.)</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">d</span><span class="op">$</span><span class="va">high</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">sales</span> <span class="op">&gt;</span> <span class="fu"><a href="https://rdrr.io/r/stats/median.html" class="external-link">median</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">sales</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">t_glm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span></span>
-<span>    <span class="va">g1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm</a></span><span class="op">(</span><span class="va">high</span> <span class="op">~</span> <span class="va">store</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/splines/ns.html" class="external-link">ns</a></span><span class="op">(</span><span class="va">day</span>, df <span class="op">=</span> <span class="fl">12</span><span class="op">)</span> <span class="op">+</span> <span class="va">price</span>, <span class="va">binomial</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span></span>
-<span><span class="op">)</span><span class="op">[[</span><span class="st">"elapsed"</span><span class="op">]</span><span class="op">]</span></span>
-<span><span class="va">t_bqr</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span></span>
-<span>    <span class="va">g2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm</a></span><span class="op">(</span><span class="va">high</span> <span class="op">~</span> <span class="va">store</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/splines/ns.html" class="external-link">ns</a></span><span class="op">(</span><span class="va">day</span>, df <span class="op">=</span> <span class="fl">12</span><span class="op">)</span> <span class="op">+</span> <span class="va">price</span>, <span class="va">binomial</span>, data <span class="op">=</span> <span class="va">d</span>,</span>
-<span>              method <span class="op">=</span> <span class="st">"bqr_glm.fit"</span><span class="op">)</span></span>
-<span><span class="op">)</span><span class="op">[[</span><span class="st">"elapsed"</span><span class="op">]</span><span class="op">]</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>glm <span class="op">=</span> <span class="va">t_glm</span>, blockqr <span class="op">=</span> <span class="va">t_bqr</span>, speedup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">t_glm</span> <span class="op">/</span> <span class="va">t_bqr</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">d50</span> <span class="op">&lt;-</span> <span class="va">d</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">50000</span>, <span class="op">]</span></span>
+<span><span class="va">t_glm</span> <span class="op">&lt;-</span> <span class="fu">ex_time</span><span class="op">(</span></span>
+<span>    <span class="va">g1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm</a></span><span class="op">(</span><span class="va">high</span> <span class="op">~</span> <span class="va">store</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/splines/ns.html" class="external-link">ns</a></span><span class="op">(</span><span class="va">day</span>, df <span class="op">=</span> <span class="fl">12</span><span class="op">)</span> <span class="op">+</span> <span class="va">price</span>, <span class="va">binomial</span>, data <span class="op">=</span> <span class="va">d50</span><span class="op">)</span>,</span>
+<span>    times <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">t_bglm</span> <span class="op">&lt;-</span> <span class="fu">ex_time</span><span class="op">(</span></span>
+<span>    <span class="va">g2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm</a></span><span class="op">(</span><span class="va">high</span> <span class="op">~</span> <span class="va">store</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/splines/ns.html" class="external-link">ns</a></span><span class="op">(</span><span class="va">day</span>, df <span class="op">=</span> <span class="fl">12</span><span class="op">)</span> <span class="op">+</span> <span class="va">price</span>, <span class="va">binomial</span>, data <span class="op">=</span> <span class="va">d50</span>,</span>
+<span>              method <span class="op">=</span> <span class="st">"bqr_glm.fit"</span><span class="op">)</span>,</span>
+<span>    times <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>glm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t_glm</span><span class="op">)</span>, blockqr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t_bglm</span><span class="op">)</span>, speedup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">t_glm</span> <span class="op">/</span> <span class="va">t_bglm</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;     glm blockqr speedup </span></span>
-<span><span class="co">#&gt;   8.483   4.250   2.000</span></span>
+<span><span class="co">#&gt;   7.440   3.664   2.030</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">g1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">g2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base <span class="op">=</span> <span class="va">g1</span><span class="op">$</span><span class="va">iter</span>, blockqr <span class="op">=</span> <span class="va">g2</span><span class="op">$</span><span class="va">iter</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    base blockqr </span></span>
 <span><span class="co">#&gt;       6       6</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="summary">Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
+</h2>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">ex_time_chart</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>    case <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"QR step only"</span>, <span class="st">"lm() vs blm()"</span>, <span class="st">"logistic glm(), 50,000 rows"</span><span class="op">)</span>,</span>
+<span>    base <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t_base</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t_lm</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t_glm</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    fast <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t_bqr</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t_blm</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t_bglm</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    title <span class="op">=</span> <span class="st">"300 stores, live run"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="large-model_files/figure-html/summary-1.png" class="r-plt" alt="Paired horizontal bar chart of seconds for three fits of the 300-store model: lm() against blm() and the QR step alone on 100,000 rows, and logistic glm() against glm with method bqr_glm.fit on 50,000 rows. blockqr is faster in each case, by the most in the QR step; each pair is labelled with its speedup." width="1152"></p>
+<p>The full-model gain is smaller than the QR gain because building the
+model frame and model matrix (and, for <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>, the
+bookkeeping between iterations) is not accelerated.</p>
+</div>
+<div class="section level2">
+<h2 id="larger-problems-stored-results">Larger problems (stored results)<a class="anchor" aria-label="anchor" href="#larger-problems-stored-results"></a>
+</h2>
+<p>Sizes too slow to run while the site builds, from the package
+benchmarks on two 16-core Google Cloud machines (OpenBLAS, all cores),
+one run per case:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">st</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>x86 <span class="op">=</span> <span class="st">"x86"</span>, arm <span class="op">=</span> <span class="st">"arm"</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">m</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"bench"</span>, <span class="st">"gcp"</span>, <span class="va">m</span>, <span class="st">"scale.csv"</span>,</span>
+<span>                              package <span class="op">=</span> <span class="st">"blockqr"</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="va">s</span> <span class="op">&lt;-</span> <span class="va">s</span><span class="op">[</span><span class="va">s</span><span class="op">$</span><span class="va">case</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"qr_1e5_2000"</span>, <span class="st">"lm_1e6_500"</span><span class="op">)</span>, <span class="op">]</span></span>
+<span>    <span class="va">s</span><span class="op">$</span><span class="va">machine</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="va">m</span> <span class="op">==</span> <span class="st">"x86"</span><span class="op">)</span> <span class="st">"Xeon"</span> <span class="kw">else</span> <span class="st">"ARM"</span></span>
+<span>    <span class="va">s</span></span>
+<span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">st</span><span class="op">$</span><span class="va">label</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">st</span><span class="op">$</span><span class="va">case</span> <span class="op">==</span> <span class="st">"qr_1e5_2000"</span>,</span>
+<span>                          <span class="st">"qr(), 100,000 x 2,000"</span>, <span class="st">"lm(), 1,000,000 x 500"</span><span class="op">)</span>,</span>
+<span>                   <span class="st">" ("</span>, <span class="va">st</span><span class="op">$</span><span class="va">machine</span>, <span class="st">")"</span><span class="op">)</span></span>
+<span><span class="fu">ex_time_chart</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>case <span class="op">=</span> <span class="va">st</span><span class="op">$</span><span class="va">label</span>, base <span class="op">=</span> <span class="va">st</span><span class="op">$</span><span class="va">base_sec</span>,</span>
+<span>                         fast <span class="op">=</span> <span class="va">st</span><span class="op">$</span><span class="va">blockqr_sec</span><span class="op">)</span>,</span>
+<span>              title <span class="op">=</span> <span class="st">"Stored: 16-core machines"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="large-model_files/figure-html/stored-1.png" class="r-plt" alt="Paired horizontal bar chart of seconds from stored benchmarks on a 16-core Intel Xeon and a 16-core ARM Neoverse-V2: qr() of a 100,000 by 2,000 matrix, about 7x faster with blockqr on both machines, and lm() with 1,000,000 rows and 500 columns, about 1.5x to 2x faster." width="1152"></p>
+<p>On a million rows and 500 columns, <code><a href="../reference/blm.html">blm()</a></code> saves 4 to 13
+seconds per fit, but much of the remaining time is model-matrix
+construction, so the whole-model speedup stays near 2x. The QR itself,
+with 2,000 columns, is about 7x faster.</p>
+</div>
+<div class="section level2">
+<h2 id="when-it-does-not-help">When it does not help<a class="anchor" aria-label="anchor" href="#when-it-does-not-help"></a>
+</h2>
+<p>Models with many rows but only a handful of columns (say, 10 numeric
+predictors) gain nothing: the blocked QR is slower there, so
+<code><a href="../reference/blm.html">blm()</a></code> hands them to <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>’s own code (see
+<code><a href="../reference/bqr_use_blocked.html">?bqr_use_blocked</a></code>: the blocked path is used when there are
+at least 64 columns and rows times columns squared is at least
+<code>2e8</code>). When most of the time goes into
+<code><a href="https://rdrr.io/r/stats/model.frame.html" class="external-link">model.frame()</a></code> and <code><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">model.matrix()</a></code>, for example
+with many character columns converted to factors on every call,
+<code><a href="../reference/blm.html">blm()</a></code> cannot help with that part.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

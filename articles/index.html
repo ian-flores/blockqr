@@ -20,8 +20,19 @@
 <li class="nav-item"><a class="nav-link" href="../articles/benchmarks.html">Benchmarks</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/large-model.html">Example: a large regression</a></li>
-    <li><a class="dropdown-item" href="../articles/large-matrix.html">Example: correlation and clustering</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><h6 class="dropdown-header" data-toc-skip>Examples</h6></li>
+    <li><a class="dropdown-item" href="../articles/large-model.html">Regression with many-level factors</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-bootstrap.html">Refitting a model many times</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-correlation.html">Correlating many variables</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-rank-correlation.html">Rank correlation on long data</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-clustering.html">Clustering and nearest neighbours</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-binary.html">Presence/absence data</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-scale.html">Standardizing before PCA</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-acf.html">Autocorrelation at many lags</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-filter.html">Smoothing a long signal</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Guides</h6></li>
+    <li><a class="dropdown-item" href="../articles/blas-openmp.html">OpenBLAS and OpenMP, for newcomers</a></li>
     <li><a class="dropdown-item" href="../articles/compatibility.html">Compatibility with base R</a></li>
     <li><a class="dropdown-item" href="../articles/internals.html">How it works</a></li>
   </ul></li>
@@ -41,21 +52,43 @@
     </div>
 
     <div class="section ">
-      <h3>Articles</h3>
+      <h3>Examples</h3>
       <div class="section-desc"></div>
 
       <dl><dt><a href="large-model.html">Example: a large regression</a></dt>
         <dd>
-        </dd><dt><a href="large-matrix.html">Example: correlation and clustering on a large matrix</a></dt>
+        </dd><dt><a href="ex-bootstrap.html">Example: bootstrapping a large regression</a></dt>
         <dd>
-        </dd><dt><a href="benchmarks.html">Benchmarks</a></dt>
+        </dd><dt><a href="ex-correlation.html">Example: correlating many variables</a></dt>
+        <dd>
+        </dd><dt><a href="ex-rank-correlation.html">Example: rank correlation on long data</a></dt>
+        <dd>
+        </dd><dt><a href="ex-clustering.html">Example: clustering and nearest neighbours on many observations</a></dt>
+        <dd>
+        </dd><dt><a href="ex-binary.html">Example: comparing sites by which species they contain</a></dt>
+        <dd>
+        </dd><dt><a href="ex-scale.html">Example: standardizing a large matrix before PCA</a></dt>
+        <dd>
+        </dd><dt><a href="ex-acf.html">Example: autocorrelation of long MCMC chains</a></dt>
+        <dd>
+        </dd><dt><a href="ex-filter.html">Example: smoothing a long sensor signal with a wide moving average</a></dt>
+        <dd>
+      </dd></dl></div>
+    <div class="section ">
+      <h3>Guides</h3>
+      <div class="section-desc"></div>
+
+      <dl><dt><a href="benchmarks.html">Benchmarks</a></dt>
+        <dd>
+        </dd><dt><a href="blas-openmp.html">OpenBLAS and OpenMP, for newcomers</a></dt>
         <dd>
         </dd><dt><a href="compatibility.html">Compatibility with base R</a></dt>
         <dd>
         </dd><dt><a href="internals.html">How it works</a></dt>
         <dd>
       </dd></dl></div>
-  </main></div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">

@@ -38,8 +38,19 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/large-model.html">Example: a large regression</a></li>
-    <li><a class="dropdown-item" href="../articles/large-matrix.html">Example: correlation and clustering</a></li>
+<li><h6 class="dropdown-header" data-toc-skip>Examples</h6></li>
+    <li><a class="dropdown-item" href="../articles/large-model.html">Regression with many-level factors</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-bootstrap.html">Refitting a model many times</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-correlation.html">Correlating many variables</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-rank-correlation.html">Rank correlation on long data</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-clustering.html">Clustering and nearest neighbours</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-binary.html">Presence/absence data</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-scale.html">Standardizing before PCA</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-acf.html">Autocorrelation at many lags</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-filter.html">Smoothing a long signal</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Guides</h6></li>
+    <li><a class="dropdown-item" href="../articles/blas-openmp.html">OpenBLAS and OpenMP, for newcomers</a></li>
     <li><a class="dropdown-item" href="../articles/compatibility.html">Compatibility with base R</a></li>
     <li><a class="dropdown-item" href="../articles/internals.html">How it works</a></li>
   </ul>
@@ -76,15 +87,19 @@
 <p>Speedup is the time for base R divided by the time for
 <code>blockqr</code> on the same machine, so above 1 means
 <code>blockqr</code> is faster. Each value is the median of at least
-three runs; run to run, timings vary by a few percent.</p>
+three runs; run to run, timings vary by a few percent. In every chart a
+hollow point is one thread and a filled point is all cores, unless the
+legend says otherwise.</p>
 <div class="section level2">
 <h2 id="at-a-glance">At a glance<a class="anchor" aria-label="anchor" href="#at-a-glance"></a>
 </h2>
 <p>Three machines, all with OpenBLAS: an Apple Silicon Mac (R 4.5.2),
 and two 16-core Linux servers on GCP (R 4.6.2), one ARM (Google Axion)
 and one x86 (Intel Xeon).</p>
-<p>Speedup over base R, one thread / all cores:</p>
-<table class="table">
+<p><img src="benchmarks_files/figure-html/glance-plot-1.png" class="r-plt" alt="Dot plot of blockqr's speedup over base R for ten common tasks on three machines (Mac, ARM and x86 Linux servers), on a log scale, with a hollow point for one thread joined to a filled point for all cores. Only whole-model fits on the Linux servers with all cores are near the 1x line: glm() is just below it (0.95x-0.97x) and lm() just above (1.15x-1.25x). Every other point is faster than base R. The largest gains are cor() on the ARM server (157x on one thread; pairwise 997x with all cores) and binary dist() (229x-478x with all cores)." width="1152"></p>
+<details><summary>
+Table: speedup over base R, one thread / all cores
+</summary><table class="table">
 <thead><tr class="header">
 <th align="left">case</th>
 <th align="right">Mac</th>
@@ -153,8 +168,7 @@ and one x86 (Intel Xeon).</p>
 <td align="right">3.2x / 12x</td>
 </tr>
 </tbody>
-</table>
-<ul>
+</table></details><ul>
 <li>
 <strong>Base R is very slow on ARM Linux for <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code> and
 <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cov()</a></code>.</strong> Base R accumulates these sums in
@@ -174,7 +188,8 @@ fits (100,000 x 200) are roughly even. From 500 columns, or 10,000 rows,
 threads). The default macOS toolchain builds without it, so there those
 functions run on one thread.</li>
 </ul>
-<p>The rest of this page is from the Mac.</p>
+<p>The rest of this page is from the Mac, except where a chart says
+otherwise.</p>
 </div>
 <div class="section level2">
 <h2 id="qr-decomposition-and-model-fits">QR decomposition and model fits<a class="anchor" aria-label="anchor" href="#qr-decomposition-and-model-fits"></a>
@@ -204,7 +219,13 @@ both the QR and the least-squares kernel that <code><a href="../reference/blm.ht
 show where the cutoff comes from.</li>
 </ul>
 <p>Whole model fits, n = 100,000 rows and p = 200 columns:</p>
-<table class="table">
+<p><img src="benchmarks_files/figure-html/models-plot-1.png" class="r-plt" alt="Horizontal bar chart of the time for whole model fits, 100,000 rows by 200 columns, base R against blockqr. lm() takes 1.40 s and blm() 0.78 s on one thread (1.8x); with all cores lm() slows to 2.90 s while blm() takes 0.58 s (5.0x). glm() logistic takes 5.55 s and bqr_glm.fit 3.19 s on one thread (1.7x), and 10.70 s against 2.29 s with all cores (4.7x)." width="1152"></p>
+<p>The whole-model gain is smaller than the QR gain, because building
+the model frame and model matrix (and the IRLS bookkeeping in
+<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>) is not sped up.</p>
+<details><summary>
+Table
+</summary><table class="table">
 <colgroup>
 <col width="14%">
 <col width="10%">
@@ -243,10 +264,7 @@ show where the cutoff comes from.</li>
 <td align="right">4.7x</td>
 </tr>
 </tbody>
-</table>
-<p>The whole-model gain is smaller than the QR gain, because building
-the model frame and model matrix (and the IRLS bookkeeping in
-<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>) is not sped up.</p>
+</table></details>
 </div>
 <div class="section level2">
 <h2 id="correlation-and-covariance">Correlation and covariance<a class="anchor" aria-label="anchor" href="#correlation-and-covariance"></a>
@@ -260,7 +278,14 @@ in any cell: 1e-14.</p>
 pair of columns is a full pass over the data while the BLAS product
 reuses each column from cache. (The n = 100,000 line stops at 100
 columns; larger sizes were not run.) Other cases:</p>
-<table class="table">
+<p><img src="benchmarks_files/figure-html/cor-other-plot-1.png" class="r-plt" alt="Dot plot of the speedup of bcor() and bcov() over base R for other cases, one thread (hollow) and all cores (filled), log scale. cov(), cor(x, y) and complete.obs are 16x-19x on one thread; pairwise-complete Pearson is about 5.0x; Spearman without missing values 2.9x (ranking is not sped up), pairwise Spearman 14x; Kendall is 30x to 183x because it uses an n log n algorithm." width="1152"></p>
+<p><code>cor(x, y)</code> has 200 columns in <code>y</code>. Kendall and
+pairwise Spearman were run on one thread only. Pairwise-complete data
+have 2% of values missing at random. Spearman is limited by ranking the
+data, which is not sped up.</p>
+<details><summary>
+Table
+</summary><table class="table">
 <colgroup>
 <col width="44%">
 <col width="18%">
@@ -340,10 +365,7 @@ columns; larger sizes were not run.) Other cases:</p>
 <td align="right">NAx</td>
 </tr>
 </tbody>
-</table>
-<p><code>cor(x, y)</code> has 200 columns in <code>y</code>.
-Pairwise-complete data have 2% of values missing at random. Spearman is
-limited by ranking the data, which is not sped up.</p>
+</table></details>
 </div>
 <div class="section level2">
 <h2 id="distances">Distances<a class="anchor" aria-label="anchor" href="#distances"></a>
@@ -351,8 +373,19 @@ limited by ranking the data, which is not sped up.</p>
 <p><code><a href="../reference/bdist.html">bdist()</a></code> against <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code>. “direct” is the
 cache-tiled kernel used for every method; “Gram” is the BLAS path used
 for euclidean distances on finite data. <code><a href="../reference/bdist.html">bdist()</a></code> picks
-between them by the number of columns and threads.</p>
-<table class="table">
+between them by the number of columns and threads. The 8-thread runs are
+from a build with OpenMP (gcc).</p>
+<p><img src="benchmarks_files/figure-html/dist-plot-1.png" class="r-plt" alt="Two charts of bdist()'s speedup over dist(), log scales. Left: euclidean distances on 3,000 rows against the number of columns (2 to 500). On one thread the Gram (BLAS) path rises from 1.9x to 25x and the direct kernel from 1.0x to 5.2x; with 8 threads the direct kernel reaches 37x and the Gram path 72x at 500 columns. Right: other methods on 3,000 rows with 4 and 100 columns, direct kernel; one thread gives 0.9x to 7.0x, 8 threads 5.8x to 43x." width="1152"></p>
+<p>On the left, the timings at 2-8 columns are a few milliseconds and
+noisy. With one thread the Gram path wins from 2 columns; with 8 threads
+the threaded direct kernel is as fast or faster up to about 100 columns,
+which is why <code><a href="../reference/bdist.html">bdist()</a></code> switches path by thread count. Binary
+distances are left out here and shown separately below, because they use
+a different algorithm. Largest relative difference from
+<code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code>: 2e-15.</p>
+<details><summary>
+Table
+</summary><table class="table">
 <colgroup>
 <col width="12%">
 <col width="15%">
@@ -608,14 +641,35 @@ between them by the number of columns and threads.</p>
 </tr>
 </tbody>
 </table>
-<p>Largest relative difference from <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code>: 2e-15. Very
-small timings (a few milliseconds) are noisy. Binary distances are
-compared separately below, because they use a different algorithm.</p>
+<p>The <code>binary</code> rows in this table are the direct kernel, not
+the bit-based algorithm <code><a href="../reference/bdist.html">bdist()</a></code> uses for binary distances;
+see the next section.</p>
+</details>
 </div>
 <div class="section level2">
 <h2 id="scaling-time-series-and-binary-distances">Scaling, time series and binary distances<a class="anchor" aria-label="anchor" href="#scaling-time-series-and-binary-distances"></a>
 </h2>
-<table class="table">
+<p><img src="benchmarks_files/figure-html/misc-plot-1.png" class="r-plt" alt="Four small charts of speedup over base R, log scales. Top left, acf() on 100,000 points against the number of lags, one thread: bacf() is slower than acf() at 8 lags (0.5x on the Mac) and crosses 1x between 16 and 32 lags on the Mac and between 64 and 128 lags on the Linux servers, reaching 110x (Mac) at 5,000 lags. Top right, filter() on a million points against filter length: 0.9x at 3 terms, 9.9x on one thread and 21x on 8 threads at 501 terms. Bottom left, scale(), one thread: 6.0x to 8.2x on the Mac. Bottom right, binary dist() on 3,000 rows against columns: 41x to 329x on one thread and 130x to 960x on 8 threads." width="1152"></p>
+<ul>
+<li>
+<code><a href="../reference/bscale.html">bscale()</a></code> and binary <code><a href="../reference/bdist.html">bdist()</a></code> are
+bit-for-bit identical to base R.</li>
+<li>
+<code><a href="../reference/bacf.html">bacf()</a></code> is slower than <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code> below about 32
+lags on this machine (about 128 lags on the Linux servers), because the
+FFT has a fixed cost. With <code>path = "auto"</code> it hands anything
+under 128 lags to <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code>.</li>
+<li>
+<code><a href="../reference/bfilter.html">bfilter()</a></code> with a 3-term filter is break-even, so
+<code>path = "auto"</code> keeps filters shorter than 8 terms in
+<code><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter()</a></code>.</li>
+<li>
+<code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code> and <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code> are not threaded, so
+only one-thread results are shown for them.</li>
+</ul>
+<details><summary>
+Table
+</summary><table class="table">
 <colgroup>
 <col width="24%">
 <col width="23%">
@@ -778,30 +832,15 @@ compared separately below, because they use a different algorithm.</p>
 <td align="left">identical</td>
 </tr>
 </tbody>
-</table>
-<ul>
-<li>
-<code><a href="../reference/bscale.html">bscale()</a></code> and binary <code><a href="../reference/bdist.html">bdist()</a></code> are
-bit-for-bit identical to base R.</li>
-<li>
-<code><a href="../reference/bacf.html">bacf()</a></code> is slower than <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code> below about 32
-lags on this machine (about 128 lags on a Linux x86 server), because the
-FFT has a fixed cost. With <code>path = "auto"</code> it hands anything
-under 128 lags to <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code>.</li>
-<li>
-<code><a href="../reference/bfilter.html">bfilter()</a></code> with a 3-term filter is break-even, so
-<code>path = "auto"</code> keeps filters shorter than 8 terms in
-<code><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter()</a></code>.</li>
-<li>
-<code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code> and <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code> are not threaded
-(“same”).</li>
-</ul>
+</table></details>
 </div>
 <div class="section level2">
 <h2 id="larger-problems">Larger problems<a class="anchor" aria-label="anchor" href="#larger-problems"></a>
 </h2>
 <p>Both Linux servers also ran much larger cases, with a 25-minute
-limit. Every result that base R finished matched it.</p>
+limit, all cores and <code>path = "blocked"</code>. Every result that
+base R finished matched it.</p>
+<p><img src="benchmarks_files/figure-html/scale-plot-1.png" class="r-plt" alt="Two dot plots, ARM and x86 servers, of the time in seconds (log scale) for 18 large problems, base R (gold) against blockqr (red). blockqr finishes every case in under 83 seconds. Base R did not finish 4 cases on ARM and 1 on x86 within 25 minutes, including binary dist() of 50,000 rows on x86; on ARM that case took base R 1464 s and blockqr 1.1 s. A dist() of 70,000 rows took base R 55 s (ARM) and 64 s (x86) against 1.6 s and 2.7 s." width="1152"></p>
 <ul>
 <li>A <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> of 70,000 rows (2.4 billion distances, a 20 GB
 result) took about a minute in base R and a few seconds in
@@ -810,18 +849,40 @@ result) took about a minute in base R and a few seconds in
 on ARM; <code>blockqr</code> took about a second.</li>
 <li>Memory use is the same as base R, except pairwise-complete
 correlations and <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code>, which use up to about twice as
-much.</li>
+much, and a very wide correlation (5,000 columns), which uses about 1.4
+times as much.</li>
 </ul>
 </div>
 <div class="section level2">
 <h2 id="other-packages">Other packages<a class="anchor" aria-label="anchor" href="#other-packages"></a>
 </h2>
 <p>Other packages also make these computations fast. On the x86 server,
-each at its default threading as you would call it, and with the largest
-difference from base R’s result (relative to the largest value;
-<code>differs</code> means a different <code>NA</code> pattern or a
-different column dropped as aliased):</p>
-<p><strong>cor(), 10,000 x 500</strong></p>
+each at its default threading as you would call it. Red bars are
+<code>blockqr</code>; an outlined, unfilled bar is a package whose
+result differs from base R’s (a different <code>NA</code> pattern or a
+different column dropped as aliased).</p>
+<p><img src="benchmarks_files/figure-html/alt-plot-1.png" class="r-plt" alt="Horizontal bar chart of speed relative to base R (log scale, 1x = base R) for other packages on the x86 server, grouped by task. cor(): blockqr 18x, coop::pcor 25x, Rfast::cora 11x. dist(): blockqr 44x, Rfast 4.3x, parallelDist 3.5x. dist() with 5% missing values: blockqr 8.5x and parallelDist 13x, but parallelDist's result differs from base R. lm.fit: blockqr 0.95x, Rfast::lmfit 3.2x, speedglm 2.8x, RcppEigen 0.24x; on the rank-deficient design Rfast::lmfit errors and RcppEigen drops a different column." width="1152"></p>
+<ul>
+<li>Some packages are faster than <code>blockqr</code> for some tasks.
+<code>coop::pcor()</code> is slightly faster for complete-data
+correlations. <code>Rfast::lmfit()</code> and <code>speedglm</code>
+solve the normal equations, which squares the condition number of the
+design. On the rank-deficient design <code>Rfast::lmfit()</code> stops
+with an error and RcppEigen’s pivoted QR drops a different column;
+<code>speedglm</code> happened to agree with base R here.</li>
+<li>
+<code>parallelDist</code> gives a different result with missing
+values: it does not skip and rescale them as <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code>
+does.</li>
+<li>
+<code>blockqr</code> is for when the result must be base R’s: the
+same <code>NA</code> handling, rank decisions, warnings and
+attributes.</li>
+</ul>
+<details><summary>
+Tables, with the largest difference from base R’s result (relative to
+the largest value)
+</summary><p><strong>cor(), 10,000 x 500</strong></p>
 <table class="table">
 <thead><tr class="header">
 <th align="left">implementation</th>
@@ -1001,24 +1062,7 @@ different column dropped as aliased):</p>
 <td align="left">3e-15</td>
 </tr>
 </tbody>
-</table>
-<ul>
-<li>Some packages are faster than <code>blockqr</code> for some tasks.
-<code>coop::pcor()</code> is slightly faster for complete-data
-correlations. <code>Rfast::lmfit()</code> and <code>speedglm</code>
-solve the normal equations, which squares the condition number of the
-design. On the rank-deficient design <code>Rfast::lmfit()</code> stops
-with an error and RcppEigen’s pivoted QR drops a different column;
-<code>speedglm</code> happened to agree with base R here.</li>
-<li>
-<code>parallelDist</code> gives a different result with missing
-values: it does not skip and rescale them as <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code>
-does.</li>
-<li>
-<code>blockqr</code> is for when the result must be base R’s: the
-same <code>NA</code> handling, rank decisions, warnings and
-attributes.</li>
-</ul>
+</table></details>
 </div>
 <div class="section level2">
 <h2 id="raw-data">Raw data<a class="anchor" aria-label="anchor" href="#raw-data"></a>
