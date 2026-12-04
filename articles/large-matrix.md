@@ -55,7 +55,7 @@ base_scaled  <- timed(scale(expression))
 fast_scaled  <- timed(bscale(expression))
 c(base = base_scaled$seconds, blockqr = fast_scaled$seconds)
 #>    base blockqr 
-#>   0.450   0.063
+#>   0.458   0.063
 identical(base_scaled$value, fast_scaled$value)
 #> [1] TRUE
 ```
@@ -72,7 +72,7 @@ fast_cor <- timed(bcor(expression, use = "pairwise.complete.obs"))
 c(base = base_cor$seconds, blockqr = fast_cor$seconds,
   speedup = round(base_cor$seconds / fast_cor$seconds, 1))
 #>    base blockqr speedup 
-#>   7.690   0.508  15.100
+#>   7.690   0.513  15.000
 all.equal(base_cor$value, fast_cor$value)
 #> [1] TRUE
 ```
@@ -111,7 +111,7 @@ fast_dist <- timed(bdist(cells, threads = 2))
 c(base = base_dist$seconds, blockqr = fast_dist$seconds,
   speedup = round(base_dist$seconds / fast_dist$seconds, 1))
 #>    base blockqr speedup 
-#>   5.022   0.422  11.900
+#>   5.040   0.425  11.900
 all.equal(as.numeric(base_dist$value), as.numeric(fast_dist$value))
 #> [1] TRUE
 ```
@@ -132,7 +132,7 @@ fast_dist_na <- timed(bdist(cells_with_na, threads = 2))
 c(base = base_dist_na$seconds, blockqr = fast_dist_na$seconds,
   speedup = round(base_dist_na$seconds / fast_dist_na$seconds, 1))
 #>    base blockqr speedup 
-#>   5.878   2.138   2.700
+#>   5.840   2.137   2.700
 all.equal(as.numeric(base_dist_na$value), as.numeric(fast_dist_na$value))
 #> [1] TRUE
 ```
@@ -159,9 +159,9 @@ data.frame(
     blockqr_seconds = c(fast_scaled$seconds, fast_cor$seconds, fast_dist$seconds)
 )
 #>            step base_seconds blockqr_seconds
-#> 1       scale()        0.450           0.063
-#> 2 cor(pairwise)        7.690           0.508
-#> 3        dist()        5.022           0.422
+#> 1       scale()        0.458           0.063
+#> 2 cor(pairwise)        7.690           0.513
+#> 3        dist()        5.040           0.425
 ```
 
 All three results match base R:

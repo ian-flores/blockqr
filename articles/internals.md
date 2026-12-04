@@ -1,34 +1,67 @@
 # How it works
 
-This page is for readers who want the algorithms. Most of it is about
-the QR decomposition (`src/bqr.c`); the last sections cover the other
-functions.
+Base R’s numerical core is exact and simple, but much of it works
+through the data one small piece at a time. Modern hardware rewards the
+opposite: a lot of arithmetic on data that is already in cache, in wide
+vector instructions, on several cores. Each `blockqr` function does the
+same computation in that form:
 
-## Overview
-
-| function | replaces | notes |
+| function | base R | `blockqr` |
 |----|----|----|
-| `bqr(x, tol, nb, path)` | `qr(x, tol, LAPACK = FALSE)` | `"qr"` object; base `qr.*` work on it |
-| `bqr_qty`, `bqr_qy`, `bqr_coef` | `qr.qty`, `qr.qy`, `qr.coef` | blocked; helps with many right-hand sides |
-| `bqr_lm_fit(x, y, tol)` | `.lm.fit` (`Cdqrls`) | same return list |
-| `bqr_lm.fit`, `bqr_lm.wfit` | `lm.fit`, `lm.wfit` | R’s code with only the `Cdqrls` call swapped |
-| `blm(formula, data, ...)` | `lm(...)` | same signature, returns `"lm"` / `"mlm"` |
-| `bqr_glm.fit` | `glm.fit` | `glm(..., method = bqr_glm.fit)` |
-| `bcor`, `bcov`, `bvar` | `cor`, `cov`, `var` | `src/bcov.c` |
-| `bdist` | `dist` | `src/bdist.c` |
-| `bscale` | `scale` | `src/bscale.c` |
-| `bacf` | `acf` | `R/bacf.R` (FFT) |
-| `bfilter` | `filter` | `src/bfilter.c` |
+| [`qr()`](https://rdrr.io/r/base/qr.html), [`lm()`](https://rdrr.io/r/stats/lm.html), [`glm()`](https://rdrr.io/r/stats/glm.html) | one column at a time (LINPACK `dqrdc2`) | 32 columns at a time, so most work is matrix multiplication |
+| [`cor()`](https://rdrr.io/r/stats/cor.html), [`cov()`](https://rdrr.io/r/stats/cor.html), [`var()`](https://rdrr.io/r/stats/cor.html) | one pair of columns at a time | centre once, then every pair in one matrix multiplication |
+| [`dist()`](https://rdrr.io/r/stats/dist.html) | one pair of rows at a time, jumping through memory | contiguous rows in cache-sized tiles; matrix multiplication for euclidean, bit operations for binary |
+| [`acf()`](https://rdrr.io/r/stats/acf.html) | one lag at a time | every lag at once with fast Fourier transforms |
+| [`filter()`](https://rdrr.io/r/stats/filter.html) | one output at a time | 256 outputs at a time in vector instructions |
+| [`scale()`](https://rdrr.io/r/base/scale.html) | [`sweep()`](https://rdrr.io/r/base/sweep.html), [`apply()`](https://rdrr.io/r/base/apply.html), [`sweep()`](https://rdrr.io/r/base/sweep.html), each copying the data | one pass per column, no copies |
+
+Because base R’s code makes many tiny operations, an optimized BLAS and
+extra cores barely help it. Multithreaded OpenBLAS even made
+[`qr()`](https://rdrr.io/r/base/qr.html) about 2x slower at 100,000 rows
+in our
+[benchmarks](https://ian-flores.github.io/blockqr/articles/benchmarks.md).
+
+## Why `lm()` cannot simply use LAPACK
+
+R already has a LAPACK QR (`qr(x, LAPACK = TRUE)`), but
+[`lm()`](https://rdrr.io/r/stats/lm.html) cannot use it, because it
+decides which columns to drop differently.
+
+- **LAPACK (`dgeqp3`) uses full column pivoting.** At every step it
+  picks the remaining column with the largest norm. Columns get
+  reordered even when the design has full rank, and the routine does not
+  report a rank.
+- **R (`dqrdc2`) uses limited pivoting.** Columns stay in formula order.
+  A column is moved to the end only if, after removing everything before
+  it, less than `tol` (1e-7) of its original norm is left. `dqrdc2` is
+  Ross Ihaka’s 1995 modification of the LINPACK routine `dqrdc` (dated
+  1978 in its source header), with fixes to its norm updates added in
+  1999.
+
+Several [`lm()`](https://rdrr.io/r/stats/lm.html) behaviors depend on
+that rule:
+
+- An aliased term gets an `NA` coefficient, and it is always the *later*
+  of two collinear terms that is dropped.
+- `effects` are in formula order, which is what makes the sequential
+  sums of squares in [`anova()`](https://rdrr.io/r/stats/anova.html)
+  correct.
+- The `qr` object uses LINPACK’s storage layout, which
+  [`qr.coef()`](https://rdrr.io/r/base/qr.html),
+  [`qr.qty()`](https://rdrr.io/r/base/qr.html),
+  [`qr.resid()`](https://rdrr.io/r/base/qr.html) and many packages read
+  directly.
+
+So [`bqr()`](https://ian-flores.github.io/blockqr/reference/bqr.md) is
+blocked **and** makes exactly the same pivoting decisions. The same
+constraint applies to the other functions: each keeps base R’s handling
+of missing values, its warnings and its return value, and recomputes
+directly any result where a fast formula would lose accuracy. The
+[compatibility
+page](https://ian-flores.github.io/blockqr/articles/compatibility.md)
+lists what is guaranteed.
 
 ## The QR decomposition
-
-Used by
-[`bqr()`](https://ian-flores.github.io/blockqr/reference/bqr.md),
-[`blm()`](https://ian-flores.github.io/blockqr/reference/blm.md),
-[`bqr_glm.fit()`](https://ian-flores.github.io/blockqr/reference/bqr_glm.fit.md)
-and the `bqr_lm*` functions.
-
-### The idea
 
 A Householder QR applies one reflector `H_j = I - v_j v_j^T / v1_j` per
 column. LINPACK applies each reflector to all remaining columns right
@@ -44,7 +77,7 @@ current panel have not received the panel’s reflectors yet, so their
 norms are not up to date. `blockqr` handles this with a left-looking
 panel.
 
-### The panel loop
+The panel loop, step by step
 
 `bqr(x, tol, nb)` processes columns in panels of `nb`:
 
@@ -87,8 +120,6 @@ and
 apply `Q^T` and `Q` blockwise with the same compact-WY kernel. Following
 `dqrsl`, they use only reflectors `1..min(rank, n - 1)` and skip any
 with `qraux[j] == 0`.
-
-### When the blocked path is used
 
 With `path = "auto"` (the default), the blocked code runs only when
 `p >= 64` and `n * p^2 >= 2e8`. Otherwise the call goes to base R. Both
@@ -202,3 +233,32 @@ eight outputs in registers across the whole filter, which gcc compiles
 to faster code on x86 and ARM Linux (1.1-1.9x); Apple clang does better
 with the plain loop. Both forms add the terms of each output in the same
 order.
+
+## Other fast packages
+
+Several packages fit models faster than base R, but as far as we know
+none reproduces `dqrdc2`’s limited pivoting. Their rank-deficient fits
+can therefore differ from [`lm()`](https://rdrr.io/r/stats/lm.html) and
+[`glm()`](https://rdrr.io/r/stats/glm.html):
+
+| package | method | difference from [`lm()`](https://rdrr.io/r/stats/lm.html) |
+|----|----|----|
+| RcppEigen `fastLm()` | Eigen column-pivoted QR (also LLT, LDLT, SVD) | full pivoting by norm; its documentation notes rank-deficient handling differs |
+| RcppArmadillo `fastLm()` | Armadillo [`solve()`](https://rdrr.io/r/base/solve.html) | no [`lm()`](https://rdrr.io/r/stats/lm.html)-style rank detection |
+| fastglm | IRLS with Eigen decompositions | full pivoting by default |
+| speedglm | Cholesky or QR of `X'WX` | squares the condition number; its own rank test |
+| fastQR | LAPACK-style QR and updates | LAPACK conventions, no limited pivoting |
+
+On full-rank, well-conditioned problems they give the same answers as
+[`lm()`](https://rdrr.io/r/stats/lm.html), and some are faster than
+`blockqr`, especially the cross-product methods.
+
+Fast correlation and distance functions also exist in other packages
+(for example Rfast, coop, parallelDist and WGCNA). Each has its own
+interface, options and conventions, and they are not designed as
+replacements with base R’s exact `NA` handling, warnings and return
+values. Check one against base R on your own data before swapping it in.
+
+`blockqr` is for when you need base R’s exact results: the same `NA`s,
+the same [`anova()`](https://rdrr.io/r/stats/anova.html), the same
+`"dist"` and `"acf"` objects, only faster.
