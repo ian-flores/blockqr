@@ -47,6 +47,12 @@ bfilter <- function(x, filter, method = c("convolution", "recursive"),
             stats::filter(x, filter, method = method, sides = sides,
                           circular = circular, init = init), call)
     if (method == "recursive" || path == "base") return(to_base())
+    # Decide the auto hand-off before copying the input.
+    if (path == "auto" &&
+        (length(filter) < getOption("blockqr.filter_min_len", 8) ||
+         as.double(NROW(x)) * length(filter) <
+             getOption("blockqr.filter_work_min", 1e5)))
+        return(to_base())
     .filter_sum_mode()
     xo <- x
     x <- as.ts(x)
