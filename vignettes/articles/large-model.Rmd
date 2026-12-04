@@ -210,6 +210,7 @@ Models with many rows but only a handful of columns (say, 10 numeric
 predictors) gain nothing: the blocked QR is slower there, so `blm()`
 hands them to `lm()`'s own code (see `?bqr_use_blocked`: the blocked path
 is used when there are at least 64 columns and rows times columns squared
-is at least `2e8`). When most of the time goes into `model.frame()` and
+is at least `2e8`, and, on Linux with a multithreaded BLAS, at least 300
+columns or at most 300 rows per column). When most of the time goes into `model.frame()` and
 `model.matrix()`, for example with many character columns converted to
 factors on every call, `blm()` cannot help with that part.

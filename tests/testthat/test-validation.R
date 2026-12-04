@@ -56,8 +56,11 @@ test_that("malformed qr objects are rejected before reaching C", {
 
 test_that("fallback thresholds: options are validated, defaults exclude p = 50", {
     expect_false(bqr_use_blocked(1e5, 50))
-    expect_true(bqr_use_blocked(1e5, 200))
+    expect_true(bqr_use_blocked(1e5, 200, tall_max = Inf))
     expect_true(bqr_use_blocked(1e3, 500))
+    expect_error(bqr_use_blocked(1e5, 200, tall_max = NA), "tall_max")
+    expect_error(bqr_use_blocked(1e5, 200, tall_max = c(1, 2)), "tall_max")
+    expect_error(bqr_use_blocked(1e5, 200, tall_p_min = "a"), "tall_p_min")
     old <- options(blockqr.p_min = "a")
     expect_error(bqr_use_blocked(1e5, 200), "blockqr")
     options(blockqr.p_min = NULL, blockqr.work_min = NA)

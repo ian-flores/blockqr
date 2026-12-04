@@ -1,4 +1,7 @@
 test_that("bqr_use_blocked implements the documented rule", {
+    # the tall-matrix condition depends on the BLAS; tested separately
+    old0 <- options(blockqr.tall_max = Inf)
+    on.exit(options(old0), add = TRUE)
     expect_false(bqr_use_blocked(1000, 10))
     expect_false(bqr_use_blocked(1e5, 20))       # p < p_min
     expect_false(bqr_use_blocked(1e5, 50))       # p < p_min (64)
@@ -8,8 +11,65 @@ test_that("bqr_use_blocked implements the documented rule", {
     expect_false(bqr_use_blocked(10, 1e4))       # n < p_min
     expect_true(bqr_use_blocked(1e4, 100, work_min = 1e7))
     old <- options(blockqr.p_min = 5, blockqr.work_min = 1)
-    on.exit(options(old))
+    on.exit(options(old), add = TRUE)
     expect_true(bqr_use_blocked(10, 5))
+})
+
+test_that("bqr_use_blocked: tall_max limits n / p", {
+    # explicit arguments: independent of the machine's BLAS
+    expect_true(bqr_use_blocked(1e5, 200, tall_max = Inf))
+    expect_true(bqr_use_blocked(1e5, 200, tall_max = 500))    # n / p == 500
+    expect_false(bqr_use_blocked(1e5, 200, tall_max = 499))
+    expect_false(bqr_use_blocked(1e6, 200, tall_max = 300))
+    expect_true(bqr_use_blocked(6e4, 200, tall_max = 300))
+    # from tall_p_min columns the height does not matter
+    expect_true(bqr_use_blocked(1e6, 300, tall_max = 300))
+    expect_true(bqr_use_blocked(1e6, 299, tall_max = 300, tall_p_min = 299))
+    expect_false(bqr_use_blocked(1e6, 299, tall_max = 300))
+    expect_false(bqr_use_blocked(1e6, 500, tall_max = 300, tall_p_min = Inf))
+    # the other conditions still apply
+    expect_false(bqr_use_blocked(1e4, 50, tall_max = Inf))
+    old <- options(blockqr.tall_max = 100)
+    on.exit(options(old))
+    expect_false(bqr_use_blocked(1e5, 200))
+    expect_true(bqr_use_blocked(2e4, 200))
+    expect_true(bqr_use_blocked(1e7, 300))
+    options(blockqr.tall_p_min = 400)
+    expect_false(bqr_use_blocked(1e7, 300))
+    options(blockqr.tall_max = Inf)
+    expect_true(bqr_use_blocked(1e7, 200))
+})
+
+test_that("tall_max default depends on the OS and the BLAS thread count", {
+    d <- blockqr:::.tall_max_default()
+    expect_length(d, 1L)
+    if (startsWith(R.version$os, "linux") && blockqr:::.blas_threads() > 1L)
+        expect_true(is.finite(d))
+    else
+        expect_identical(d, Inf)
+})
+
+test_that("the BLAS thread query returns a single integer, >= 1 or -1", {
+    b <- blockqr:::.blas_threads()
+    expect_type(b, "integer")
+    expect_length(b, 1L)
+    expect_true(b >= 1L || b == -1L)
+    expect_identical(blockqr:::.blas_threads(), b)   # stable between calls
+})
+
+test_that("auto path follows tall_max in bqr, bqr_lm_fit and bqr_lm.fit", {
+    x <- matrix(rnorm(400 * 40), 400, 40)
+    y <- rnorm(400)
+    old <- options(blockqr.path = "auto", blockqr.work_min = 1,
+                   blockqr.p_min = 32, blockqr.tall_max = 5,
+                   blockqr.tall_p_min = Inf)            # n / p = 10 > 5: base
+    on.exit(options(old))
+    expect_identical(bqr(x), qr(x))
+    expect_identical(bqr_lm_fit(x, y), .lm.fit(x, y))
+    expect_identical(bqr_lm.fit(x, y), lm.fit(x, y))
+    options(blockqr.tall_max = 10)                   # n / p = 10: blocked
+    expect_identical(bqr(x), bqr(x, path = "blocked"))
+    expect_identical(bqr_lm_fit(x, y), bqr_lm_fit(x, y, path = "blocked"))
 })
 
 test_that("path = 'base' and small 'auto' problems return base::qr exactly", {

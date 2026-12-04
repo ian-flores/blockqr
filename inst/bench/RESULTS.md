@@ -31,6 +31,9 @@ The `bqr*` columns force the blocked path (no small-problem fallback).
   stays with base R.)
   Every grid cell that rule sends to the blocked path is a win in both
   thread configurations, for both the QR and the least-squares kernel.
+* On Linux with a multithreaded BLAS, very tall matrices need one more
+  condition (`p >= 300` or `n / p <= 300`, options `blockqr.tall_max` and
+  `blockqr.tall_p_min`); see "Tall matrices with BLAS threads on Linux".
 * Rank-deficient ("aliased") designs show the same pattern as random ones.
 
 ## Full model fits (n = 1e5, p = 200)
@@ -42,6 +45,98 @@ The `bqr*` columns force the blocked path (no small-problem fallback).
 
 The full-model gain is smaller than the kernel gain because `model.frame`
 and `model.matrix` (and IRLS bookkeeping for glm) are not accelerated.
+
+## Tall matrices with BLAS threads on Linux (`bench_tall.R`)
+
+GCP c4a-standard-16 (ARM, Axion) and c4-standard-16 (x86, Xeon), Ubuntu
+24.04, R 4.6.2, OpenBLAS pthread with its default 16 threads; median of 3
+runs. Raw data: `gcp/{arm,x86}/tall-qr-default.csv` (and
+`tall-qr-extra-default.csv` on x86), 1 thread in `tall-qr-1.csv`;
+`run_cutoffs.sh` runs everything. Speedups are base time / blocked time
+(`qr()` vs `bqr(path = "blocked")`, `.lm.fit()` vs
+`bqr_lm_fit(path = "blocked")`); "auto" is the new rule's choice.
+
+On Linux, OpenBLAS's threads make base R's `dqrdc2` and `Cdqrls` faster
+(on the Mac they make them slower), while the blocked panels' many level-2
+BLAS calls gain less. Least squares is the tighter of the two kernels.
+With fewer than 300 columns the blocked fit wins up to n / p = 300
+(1.02-1.29x on x86), is about even at 400 and loses above that (down to
+0.59x); from 300 columns it wins at every height measured (1.18-3.81x, up
+to n / p = 3,333). Hence, when `openblas_get_num_threads()` (or the
+FlexiBLAS/MKL/BLIS equivalent) reports more than one thread on Linux,
+`path = "auto"` also requires `p >= 300` or `n / p <= 300`. Every case
+below that the rule sends to the blocked path is a win; the rest now run
+base R's code (1.00x).
+
+x86, 16 BLAS threads:
+
+| n | p | n/p | qr() | bqr | .lm.fit() | blocked LS | auto |
+|---|---|---|---|---|---|---|---|
+| 20,000 | 100 | 200 | 0.055 s | 1.25x | 0.043 s | 1.16x | blocked |
+| 30,000 | 100 | 300 | 0.067 s | 1.14x | 0.051 s | 1.02x | blocked |
+| 40,000 | 100 | 400 | 0.053 s | 1.13x | 0.061 s | 0.90x | base |
+| 100,000 | 100 | 1,000 | 0.180 s | 0.87x | 0.165 s | 0.62x | base |
+| 300,000 | 100 | 3,000 | 0.524 s | 0.87x | 0.472 s | 0.60x | base |
+| 30,000 | 150 | 200 | 0.131 s | 1.44x | 0.117 s | 1.26x | blocked |
+| 45,000 | 150 | 300 | 0.169 s | 1.25x | 0.161 s | 1.05x | blocked |
+| 60,000 | 150 | 400 | 0.213 s | 1.17x | 0.193 s | 0.95x | base |
+| 100,000 | 150 | 666 | 0.307 s | 0.98x | 0.280 s | 0.75x | base |
+| 300,000 | 150 | 2,000 | 0.977 s | 1.06x | 0.870 s | 0.78x | base |
+| 40,000 | 200 | 200 | 0.245 s | 1.57x | 0.224 s | 1.29x | blocked |
+| 60,000 | 200 | 300 | 0.317 s | 1.37x | 0.296 s | 1.13x | blocked |
+| 80,000 | 200 | 400 | 0.387 s | 1.26x | 0.357 s | 1.01x | base |
+| 100,000 | 200 | 500 | 0.498 s | 1.20x | 0.446 s | 0.90x | base |
+| 300,000 | 200 | 1,500 | 1.546 s | 1.25x | 1.399 s | 0.97x | base |
+| 50,000 | 250 | 200 | 0.397 s | 1.66x | 0.372 s | 1.28x | blocked |
+| 75,000 | 250 | 300 | 0.532 s | 1.45x | 0.496 s | 1.11x | blocked |
+| 100,000 | 250 | 400 | 0.691 s | 1.36x | 0.633 s | 1.05x | base |
+| 100,000 | 300 | 333 | 0.974 s | 1.59x | 0.906 s | 1.25x | blocked |
+| 300,000 | 300 | 1,000 | 3.044 s | 1.64x | 2.855 s | 1.33x | blocked |
+| 1,000,000 | 300 | 3,333 | 11.105 s | 1.72x | 10.421 s | 1.37x | blocked |
+| 100,000 | 400 | 250 | 1.689 s | 2.03x | 1.614 s | 1.67x | blocked |
+| 300,000 | 400 | 750 | 5.056 s | 2.01x | 4.879 s | 1.68x | blocked |
+| 100,000 | 500 | 200 | 2.613 s | 2.47x | 2.490 s | 2.01x | blocked |
+| 300,000 | 500 | 600 | 7.771 s | 2.40x | 7.366 s | 1.99x | blocked |
+| 1,000,000 | 500 | 2,000 | 27.104 s | 2.40x | 26.018 s | 1.94x | blocked |
+| 100,000 | 1000 | 100 | 10.540 s | 4.42x | 10.310 s | 3.81x | blocked |
+| 300,000 | 1000 | 300 | 28.309 s | 3.85x | 27.871 s | 3.39x | blocked |
+
+ARM, 16 BLAS threads:
+
+| n | p | n/p | qr() | bqr | .lm.fit() | blocked LS | auto |
+|---|---|---|---|---|---|---|---|
+| 100,000 | 100 | 1,000 | 0.098 s | 0.82x | 0.104 s | 0.62x | base |
+| 300,000 | 100 | 3,000 | 0.286 s | 0.78x | 0.309 s | 0.59x | base |
+| 100,000 | 150 | 666 | 0.197 s | 1.03x | 0.206 s | 0.81x | base |
+| 300,000 | 150 | 2,000 | 0.563 s | 0.99x | 0.566 s | 0.72x | base |
+| 100,000 | 200 | 500 | 0.346 s | 1.37x | 0.346 s | 1.03x | base |
+| 300,000 | 200 | 1,500 | 0.887 s | 1.18x | 0.912 s | 0.89x | base |
+| 100,000 | 300 | 333 | 0.715 s | 1.89x | 0.717 s | 1.42x | blocked |
+| 300,000 | 300 | 1,000 | 1.796 s | 1.58x | 1.827 s | 1.18x | blocked |
+| 100,000 | 400 | 250 | 1.211 s | 2.34x | 1.221 s | 1.79x | blocked |
+| 300,000 | 400 | 750 | 3.080 s | 1.95x | 3.084 s | 1.45x | blocked |
+| 100,000 | 500 | 200 | 1.827 s | 2.74x | 1.841 s | 2.09x | blocked |
+| 300,000 | 500 | 600 | 4.685 s | 2.28x | 4.608 s | 1.69x | blocked |
+| 100,000 | 1000 | 100 | 7.121 s | 4.62x | 6.899 s | 3.52x | blocked |
+| 300,000 | 1000 | 300 | 17.357 s | 3.71x | 17.087 s | 2.81x | blocked |
+
+With one BLAS thread the blocked least squares wins at every one of these
+shapes tried (n = 1e5 with p = 100-500, n = 3e5 with p = 100-200:
+1.09-3.15x on ARM, 1.09-3.87x on x86), so the condition is not applied
+there.
+
+Whole models at 100,000 x 200 (16 BLAS threads), blocked code forced
+("before", the old rule) and `path = "auto"` with the new rule ("after"):
+
+| machine | lm() | blm() before | blm() after | glm() | bqr_glm.fit before | after |
+|---|---:|---:|---:|---:|---:|---:|
+| ARM | 0.454 s | 0.97x | 1.00x | 1.545 s | 1.01x | 1.01x |
+| x86 | 0.613 s | 0.89x | 1.00x | 2.063 s | 0.95x | 1.01x |
+
+BLAS thread detection (`gcp/*/blas-threads.txt`): the helper returned 16
+by default on both servers, 1 under `OPENBLAS_NUM_THREADS=1`, and 1 and 4
+after `RhpcBLASctl::blas_set_num_threads(1)` and `(4)` in a running
+session; `tall_max` was then 300 by default and `Inf` with one thread.
 
 ## Covariance and correlation (`bench_cov.R`)
 
@@ -95,6 +190,29 @@ kernel beat the Gram path at every width up to 500 columns (e.g. 26x vs
 still won from about 100 columns, and on a 16-core ARM64 server (GCP
 c4a-standard-16) it won up to about 100-300 columns (33x vs 20x at
 3000 x 100, 49x vs 66x at 3000 x 500); hence 300 on Linux/ARM64.
+
+A larger grid (`bench_dist_paths.R`, `gcp/*/dist-paths-16.csv`: 5,000,
+10,000 and 20,000 rows by 4-500 columns, 16 threads) confirms both
+cutoffs; Gram time / direct time:
+
+| machine | n | p = 4 | 16 | 64 | 100 | 200 | 300 | 500 |
+|---|---|---|---|---|---|---|---|---|
+| arm | 5,000 | 0.55 | 0.83 | 0.58 | 0.91 | 0.84 | 0.66 | 0.66 |
+| arm | 10,000 | 2.72 | 2.14 | 1.40 | 0.93 | 1.44 | 0.70 | 0.48 |
+| arm | 20,000 | 4.01 | 3.60 | 2.26 | 1.68 | 1.10 | 0.78 | 0.54 |
+| x86 | 5,000 | 7.15 | 8.33 | 5.42 | 4.83 | 2.74 | 4.07 | 1.46 |
+| x86 | 10,000 | 19.45 | 11.47 | 9.18 | 6.34 | 3.85 | 2.03 | 1.38 |
+| x86 | 20,000 | 27.76 | 22.48 | 13.64 | 7.27 | 4.22 | 2.92 | 1.95 |
+
+On ARM the Gram path is ahead at 5,000 rows at most widths, but by a few
+hundredths of a second; from 10,000 rows the direct kernel wins below
+200-300 columns and the Gram path from 300. On x86 the threaded Gram path
+loses everywhere (the BLAS's 16 threads and `bdist()`'s 16 compete), so
+1,000 stays. Single-threaded (`dist-paths-1.csv`, 10,000 rows) the Gram
+path wins from 16 columns (0.13-0.74 of the direct time) and is even at 4
+(1.09-1.11), so the cutoff of 2 without threads stays. A range (Gram
+below some width, direct above) is not needed: no grid showed the direct
+kernel ahead at large widths with the Gram path ahead below.
 
 ## Scaling, time series and binary distance (`bench_misc.R`)
 
