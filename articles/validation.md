@@ -18,8 +18,8 @@ folder.
 | R’s own tests | R’s regression tests and help examples, run with `blockqr` in place of base R | 79 of 90 files identical; the rest differ only by rounding |
 | Other packages | tests and examples of 13 packages, run with `blockqr` in place of base R | 162 of 171 scripts identical; the rest differ only by rounding |
 | Threads | every threaded kernel at 1, 2, 3 and 8 threads | bit-identical |
-| BLAS libraries | the test suite with reference BLAS, OpenBLAS and Intel MKL | see below |
-| Memory checkers | AddressSanitizer and UndefinedBehaviorSanitizer (gcc and clang), valgrind, rchk | see below |
+| BLAS libraries | the test suite with reference BLAS, OpenBLAS and Intel MKL | all pass |
+| Memory checkers | AddressSanitizer and UndefinedBehaviorSanitizer (gcc and clang), valgrind, rchk | no reports |
 | Accuracy | error against a 256-bit reference on hard inputs | as accurate as base R or more, except some ill-conditioned regressions (below) |
 | Coverage | lines of R and C code run by the tests | 94% overall, 97% of the C code |
 
@@ -172,6 +172,18 @@ by default). This also found that
 ignored the `blockqr.threads` option; fixed.
 
 ## BLAS libraries and memory checkers
+
+On x86-64 Linux (Ubuntu 24.04, R 4.6.2; the sanitizers use R-devel):
+
+| check | tool | result |
+|:---|:---|:---|
+| Test suite (1000 random cases per function) | reference BLAS and LAPACK | 34,095 checks, 0 failures |
+| Test suite (1000 random cases per function) | OpenBLAS | 34,095 checks, 0 failures |
+| Test suite (1000 random cases per function) | Intel MKL | 34,095 checks, 0 failures |
+| Memory and undefined behaviour | gcc ASan + UBSan (rocker/r-devel-san) | 21,847 checks pass, no reports |
+| Memory and undefined behaviour | clang ASan + UBSan (wch1/r-debug) | 21,847 checks pass, no reports |
+| Memory | valgrind | 0 errors |
+| PROTECT errors | rchk | none |
 
 The Pearson correlation, the euclidean distances with the Gram shortcut,
 and the blocked QR get their sums from BLAS, so their last bits depend

@@ -127,13 +127,13 @@ place of base R</td>
 <tr class="odd">
 <td>BLAS libraries</td>
 <td>the test suite with reference BLAS, OpenBLAS and Intel MKL</td>
-<td>see below</td>
+<td>all pass</td>
 </tr>
 <tr class="even">
 <td>Memory checkers</td>
 <td>AddressSanitizer and UndefinedBehaviorSanitizer (gcc and clang),
 valgrind, rchk</td>
-<td>see below</td>
+<td>no reports</td>
 </tr>
 <tr class="odd">
 <td>Accuracy</td>
@@ -417,6 +417,57 @@ it by default). This also found that <code><a href="../reference/bcor.html">bcor
 <div class="section level2">
 <h2 id="blas-libraries-and-memory-checkers">BLAS libraries and memory checkers<a class="anchor" aria-label="anchor" href="#blas-libraries-and-memory-checkers"></a>
 </h2>
+<p>On x86-64 Linux (Ubuntu 24.04, R 4.6.2; the sanitizers use
+R-devel):</p>
+<table class="table">
+<colgroup>
+<col width="38%">
+<col width="33%">
+<col width="27%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">check</th>
+<th align="left">tool</th>
+<th align="left">result</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Test suite (1000 random cases per function)</td>
+<td align="left">reference BLAS and LAPACK</td>
+<td align="left">34,095 checks, 0 failures</td>
+</tr>
+<tr class="even">
+<td align="left">Test suite (1000 random cases per function)</td>
+<td align="left">OpenBLAS</td>
+<td align="left">34,095 checks, 0 failures</td>
+</tr>
+<tr class="odd">
+<td align="left">Test suite (1000 random cases per function)</td>
+<td align="left">Intel MKL</td>
+<td align="left">34,095 checks, 0 failures</td>
+</tr>
+<tr class="even">
+<td align="left">Memory and undefined behaviour</td>
+<td align="left">gcc ASan + UBSan (rocker/r-devel-san)</td>
+<td align="left">21,847 checks pass, no reports</td>
+</tr>
+<tr class="odd">
+<td align="left">Memory and undefined behaviour</td>
+<td align="left">clang ASan + UBSan (wch1/r-debug)</td>
+<td align="left">21,847 checks pass, no reports</td>
+</tr>
+<tr class="even">
+<td align="left">Memory</td>
+<td align="left">valgrind</td>
+<td align="left">0 errors</td>
+</tr>
+<tr class="odd">
+<td align="left">PROTECT errors</td>
+<td align="left">rchk</td>
+<td align="left">none</td>
+</tr>
+</tbody>
+</table>
 <p>The Pearson correlation, the euclidean distances with the Gram
 shortcut, and the blocked QR get their sums from BLAS, so their last
 bits depend on the BLAS library. The test suite, with 1,000 random
