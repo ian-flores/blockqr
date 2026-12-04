@@ -72,7 +72,20 @@ bqr <- function(x, tol = 1e-07, nb = 32L,
 #' `p >= p_min` (default 64), `n * p^2 >= work_min` (default 2e8), and
 #' either `n / p <= tall_max` or `p >= tall_p_min` (default 300);
 #' otherwise they forward to the unblocked base R code (`qr()`,
-#' `.lm.fit()`), which is as fast or faster there.
+#' `.lm.fit()`), which is as fast or faster there. They also forward
+#' everything when `fast_blas` is `FALSE`.
+#'
+#' The blocked algorithm does most of its work in level-3 BLAS calls, so it
+#' needs an optimized BLAS. With R's reference BLAS (the default on Windows
+#' and in CRAN's macOS build, and Debian/Ubuntu's `libblas3`) those calls
+#' are plain loops, and in the package benchmarks the blocked QR was
+#' 0.6-0.9x the speed of base R and the least-squares fit 0.45-0.8x, at
+#' every size tried. `fast_blas` defaults to `FALSE` when the loaded BLAS
+#' looks like the reference one: R's `Rblas` or a netlib `libblas` that
+#' reports no threads, and on Windows any BLAS, since there it cannot be
+#' identified. If you replaced `Rblas.dll` with an optimized build, set
+#' `options(blockqr.fast_blas = TRUE)`. [bcor()], [bdist()] and the other
+#' functions do not depend on this and stay fast with the reference BLAS.
 #'
 #' The `tall_max` condition matters only on Linux with a multithreaded
 #' BLAS. There the BLAS speeds up base R's column-at-a-time code, while the
@@ -93,10 +106,11 @@ bqr <- function(x, tol = 1e-07, nb = 32L,
 #' The defaults come from the package benchmarks
 #' (`system.file("bench", "RESULTS.md", package = "blockqr")`) and can be
 #' changed with `options(blockqr.p_min = , blockqr.work_min = ,
-#' blockqr.tall_max = , blockqr.tall_p_min = )`.
+#' blockqr.tall_max = , blockqr.tall_p_min = , blockqr.fast_blas = )`.
 #'
 #' @param n,p number of rows and columns.
 #' @param p_min,work_min,tall_max,tall_p_min thresholds, see Details.
+#' @param fast_blas `TRUE` if the BLAS is an optimized one; see Details.
 #' @return `TRUE` or `FALSE`.
 #' @examples
 #' bqr_use_blocked(100, 5)
@@ -109,14 +123,18 @@ bqr_use_blocked <- function(n, p,
                             work_min = getOption("blockqr.work_min", 2e8),
                             tall_max = getOption("blockqr.tall_max",
                                                  .tall_max_default()),
-                            tall_p_min = getOption("blockqr.tall_p_min", 300))
+                            tall_p_min = getOption("blockqr.tall_p_min", 300),
+                            fast_blas = getOption("blockqr.fast_blas",
+                                                  !.blas_is_reference()))
 {
     one <- function(v) is.numeric(v) && length(v) == 1L && !is.na(v)
     if (!one(p_min) || !one(work_min))
         stop("'blockqr.p_min' and 'blockqr.work_min' must be single numbers")
     if (!one(tall_max) || !one(tall_p_min))
         stop("'blockqr.tall_max' and 'blockqr.tall_p_min' must be single numbers")
-    p >= p_min && n >= p_min && (as.double(n) * p * p) >= work_min &&
+    if (!is.logical(fast_blas) || length(fast_blas) != 1L || is.na(fast_blas))
+        stop("'blockqr.fast_blas' must be TRUE or FALSE")
+    fast_blas && p >= p_min && n >= p_min && (as.double(n) * p * p) >= work_min &&
         (p >= tall_p_min || as.double(n) <= tall_max * p)
 }
 
@@ -126,6 +144,34 @@ bqr_use_blocked <- function(n, p,
 {
     if (startsWith(R.version$os, "linux") && .blas_threads() > 1L)
         300 else Inf
+}
+
+# Is the BLAS R's reference (netlib) BLAS? Its level-3 routines are plain
+# loops, and the blocked QR then loses to base R's level-1 code (0.6-0.9x
+# for QR, down to 0.45x for least squares, inst/bench/RESULTS.md). Judged
+# from the library R loaded: R's own Rblas (the default on Windows and in
+# CRAN's macOS build) or the Debian/Ubuntu netlib libblas. A BLAS that
+# reports threads (OpenBLAS, FlexiBLAS, MKL, BLIS) or is named as an
+# optimized one (Accelerate/vecLib, ATLAS, ...) is not. On Windows the
+# BLAS cannot be identified, so Rblas.dll is assumed; anyone who replaced
+# it sets options(blockqr.fast_blas = TRUE).
+.blas_is_reference <- function(path = .blas_path(),
+                               windows = .Platform$OS.type == "windows")
+{
+    if (.blas_threads() > 0L) return(FALSE)
+    p <- tolower(path)
+    if (grepl("veclib|accelerate|openblas|mkl|blis|atlas|flexiblas|armpl|goto",
+              p)) return(FALSE)
+    if (windows) return(TRUE)
+    grepl("rblas", basename(p), fixed = TRUE) ||
+        grepl("/blas/libblas", p, fixed = TRUE) ||
+        grepl("/libblas\\.(so|dylib)", p)
+}
+
+.blas_path <- function()
+{
+    p <- tryCatch(extSoftVersion()[["BLAS"]], error = function(e) "")
+    if (is.null(p) || is.na(p)) "" else p
 }
 
 # Threads the BLAS will use: openblas_get_num_threads(),

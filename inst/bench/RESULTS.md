@@ -138,6 +138,44 @@ by default on both servers, 1 under `OPENBLAS_NUM_THREADS=1`, and 1 and 4
 after `RhpcBLASctl::blas_set_num_threads(1)` and `(4)` in a running
 session; `tall_max` was then 300 by default and `Inf` with one thread.
 
+## Reference BLAS (`bench_refblas.R`)
+
+Speed of the blocked algorithm relative to base R (`qr()` and `.lm.fit()`;
+above 1x means blockqr is faster), with `path = "blocked"`, on one core
+of a Debian container (R from `r-base`, ARM64, Apple M-series host).
+The two columns of each pair differ only in the BLAS, switched with
+`update-alternatives`: OpenBLAS with one thread, or the netlib reference
+BLAS (`libblas3`). Data in `refblas/`.
+
+| n | p | QR, OpenBLAS | QR, reference | least squares, OpenBLAS | least squares, reference |
+|---:|---:|---:|---:|---:|---:|
+| 5,000 | 64 | 1.00x | 0.63x | 0.91x | 0.43x |
+| 5,000 | 100 | 1.41x | 0.69x | 1.10x | 0.51x |
+| 5,000 | 150 | 1.94x | 0.76x | 1.66x | 0.62x |
+| 5,000 | 200 | 2.24x | 0.77x | 2.06x | 0.65x |
+| 5,000 | 300 | 2.87x | 0.78x | 2.66x | 0.72x |
+| 5,000 | 500 | 3.86x | 0.87x | 3.67x | 0.73x |
+| 20,000 | 64 | 0.93x | 0.67x | 0.84x | 0.45x |
+| 20,000 | 100 | 1.38x | 0.73x | 1.20x | 0.51x |
+| 20,000 | 150 | 1.85x | 0.83x | 1.68x | 0.60x |
+| 20,000 | 200 | 2.30x | 0.83x | 2.03x | 0.69x |
+| 20,000 | 300 | 2.89x | 0.86x | 2.62x | 0.76x |
+| 20,000 | 500 | 3.85x | 0.86x | 3.48x | 0.83x |
+| 100,000 | 64 | 0.92x | 0.68x | 0.83x | 0.44x |
+| 100,000 | 100 | 1.29x | 0.73x | 1.13x | 0.56x |
+| 100,000 | 150 | 1.91x | 0.73x | 1.69x | 0.58x |
+| 100,000 | 200 | 2.24x | 0.79x | 1.99x | 0.69x |
+
+With the reference BLAS the blocked code is slower at every size: its
+`dgemm`/`dtrmm` calls are plain loops, so blocking buys nothing and the
+extra work of forming the block reflectors is pure cost. Base R does not
+slow down as much, because `dqrdc2` uses only level-1 BLAS. Since
+0.1.0 `path = "auto"` therefore leaves QR and model fits to base R when
+the reference BLAS is detected (`blockqr.fast_blas`). The other kernels
+keep their speed in the same container: `bcor()` 38-47x (n = 2,000-100,000,
+p = 50-1,000) and euclidean `bdist()` 3.3-10x, manhattan 3.2-19x.
+
+
 ## Covariance and correlation (`bench_cov.R`)
 
 Raw data: `cov-1.csv`, `cov-default.csv`. `bcor()`/`bcov()` with
