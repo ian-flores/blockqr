@@ -1,4 +1,7 @@
 test_that("bqr_use_blocked implements the documented rule", {
+    # the tall-matrix condition depends on the BLAS; tested separately
+    old0 <- options(blockqr.tall_max = Inf)
+    on.exit(options(old0), add = TRUE)
     expect_false(bqr_use_blocked(1000, 10))
     expect_false(bqr_use_blocked(1e5, 20))       # p < p_min
     expect_false(bqr_use_blocked(1e5, 50))       # p < p_min (64)
@@ -8,7 +11,7 @@ test_that("bqr_use_blocked implements the documented rule", {
     expect_false(bqr_use_blocked(10, 1e4))       # n < p_min
     expect_true(bqr_use_blocked(1e4, 100, work_min = 1e7))
     old <- options(blockqr.p_min = 5, blockqr.work_min = 1)
-    on.exit(options(old))
+    on.exit(options(old), add = TRUE)
     expect_true(bqr_use_blocked(10, 5))
 })
 
