@@ -1,11 +1,19 @@
 <urlset xmlns = 'http://www.sitemaps.org/schemas/sitemap/0.9'>
 <url><loc>https://ian-flores.github.io/blockqr/404.html</loc></url>
 <url><loc>https://ian-flores.github.io/blockqr/articles/benchmarks.html</loc></url>
+<url><loc>https://ian-flores.github.io/blockqr/articles/blas-openmp.html</loc></url>
 <url><loc>https://ian-flores.github.io/blockqr/articles/blockqr.html</loc></url>
 <url><loc>https://ian-flores.github.io/blockqr/articles/compatibility.html</loc></url>
+<url><loc>https://ian-flores.github.io/blockqr/articles/ex-acf.html</loc></url>
+<url><loc>https://ian-flores.github.io/blockqr/articles/ex-binary.html</loc></url>
+<url><loc>https://ian-flores.github.io/blockqr/articles/ex-bootstrap.html</loc></url>
+<url><loc>https://ian-flores.github.io/blockqr/articles/ex-clustering.html</loc></url>
+<url><loc>https://ian-flores.github.io/blockqr/articles/ex-correlation.html</loc></url>
+<url><loc>https://ian-flores.github.io/blockqr/articles/ex-filter.html</loc></url>
+<url><loc>https://ian-flores.github.io/blockqr/articles/ex-rank-correlation.html</loc></url>
+<url><loc>https://ian-flores.github.io/blockqr/articles/ex-scale.html</loc></url>
 <url><loc>https://ian-flores.github.io/blockqr/articles/index.html</loc></url>
 <url><loc>https://ian-flores.github.io/blockqr/articles/internals.html</loc></url>
-<url><loc>https://ian-flores.github.io/blockqr/articles/large-matrix.html</loc></url>
 <url><loc>https://ian-flores.github.io/blockqr/articles/large-model.html</loc></url>
 <url><loc>https://ian-flores.github.io/blockqr/authors.html</loc></url>
 <url><loc>https://ian-flores.github.io/blockqr/index.html</loc></url>

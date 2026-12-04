@@ -63,17 +63,17 @@ cover other sizes and machines.
 
 What matters is the shape of the data, not the field it comes from:
 
-| your problem | data shape | use |
-|----|----|----|
-| Regression with fixed effects or many-level factors (stores, hospitals, counties), spline or polynomial bases, many interactions, one-hot encoded predictors | a few hundred model-matrix columns, tens of thousands of rows or more | [`blm()`](https://ian-flores.github.io/blockqr/reference/blm.md), [`bqr_glm.fit()`](https://ian-flores.github.io/blockqr/reference/bqr_glm.fit.md) |
-| Refitting one large model many times: bootstrap, permutation tests, simulation studies | the same, repeated | [`blm()`](https://ian-flores.github.io/blockqr/reference/blm.md), [`bqr_lm_fit()`](https://ian-flores.github.io/blockqr/reference/bqr_lm_fit.md) |
-| Correlating many variables: gene expression, asset returns, survey items, sensor channels, screening features before a model | a few dozen columns or more | [`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md), [`bcov()`](https://ian-flores.github.io/blockqr/reference/bcor.md) |
-| Rank correlation on long data | thousands of rows (Kendall), any number of columns | `bcor(method = "kendall")` |
-| Clustering, multidimensional scaling or nearest neighbours on observations | a few thousand rows or more | [`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md) |
-| Presence/absence data: species by site, basket contents, binary fingerprints | the same, with 0/1 values | `bdist(method = "binary")` |
-| Standardizing a large matrix before PCA or clustering | millions of cells | [`bscale()`](https://ian-flores.github.io/blockqr/reference/bscale.md) |
-| Autocorrelation of long series at many lags: sensor or tick data, MCMC chains | 100+ lags | [`bacf()`](https://ian-flores.github.io/blockqr/reference/bacf.md) |
-| Smoothing a long signal with a wide moving average or filter | filters of about 10 terms or more | [`bfilter()`](https://ian-flores.github.io/blockqr/reference/bfilter.md) |
+| your problem | data shape | use | worked example |
+|----|----|----|----|
+| Regression with fixed effects or many-level factors (stores, hospitals, counties), spline or polynomial bases, many interactions, one-hot encoded predictors | a few hundred model-matrix columns, tens of thousands of rows or more | [`blm()`](https://ian-flores.github.io/blockqr/reference/blm.md), [`bqr_glm.fit()`](https://ian-flores.github.io/blockqr/reference/bqr_glm.fit.md) | [example](https://ian-flores.github.io/blockqr/articles/large-model.html) |
+| Refitting one large model many times: bootstrap, permutation tests, simulation studies | the same, repeated | [`blm()`](https://ian-flores.github.io/blockqr/reference/blm.md), [`bqr_lm_fit()`](https://ian-flores.github.io/blockqr/reference/bqr_lm_fit.md) | [example](https://ian-flores.github.io/blockqr/articles/ex-bootstrap.html) |
+| Correlating many variables: gene expression, asset returns, survey items, sensor channels, screening features before a model | a few dozen columns or more | [`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md), [`bcov()`](https://ian-flores.github.io/blockqr/reference/bcor.md) | [example](https://ian-flores.github.io/blockqr/articles/ex-correlation.html) |
+| Rank correlation on long data | thousands of rows (Kendall), any number of columns | `bcor(method = "kendall")` | [example](https://ian-flores.github.io/blockqr/articles/ex-rank-correlation.html) |
+| Clustering, multidimensional scaling or nearest neighbours on observations | a few thousand rows or more | [`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md) | [example](https://ian-flores.github.io/blockqr/articles/ex-clustering.html) |
+| Presence/absence data: species by site, basket contents, binary fingerprints | the same, with 0/1 values | `bdist(method = "binary")` | [example](https://ian-flores.github.io/blockqr/articles/ex-binary.html) |
+| Standardizing a large matrix before PCA or clustering | millions of cells | [`bscale()`](https://ian-flores.github.io/blockqr/reference/bscale.md) | [example](https://ian-flores.github.io/blockqr/articles/ex-scale.html) |
+| Autocorrelation of long series at many lags: sensor or tick data, MCMC chains | 100+ lags | [`bacf()`](https://ian-flores.github.io/blockqr/reference/bacf.md) | [example](https://ian-flores.github.io/blockqr/articles/ex-acf.html) |
+| Smoothing a long signal with a wide moving average or filter | filters of about 10 terms or more | [`bfilter()`](https://ian-flores.github.io/blockqr/reference/bfilter.md) | [example](https://ian-flores.github.io/blockqr/articles/ex-filter.html) |
 
 It does not help with small data, with models that have many rows but
 only a handful of columns, or with many small models fitted in a loop.
@@ -84,6 +84,9 @@ In those cases `blockqr` passes the work to base R, so nothing is lost.
 - [Get
   started](https://ian-flores.github.io/blockqr/articles/blockqr.html):
   every function on a small example
+- [OpenBLAS and OpenMP, for
+  newcomers](https://ian-flores.github.io/blockqr/articles/blas-openmp.html):
+  what they are, how to get them, and how `blockqr` uses them
 - [Compatibility](https://ian-flores.github.io/blockqr/articles/compatibility.html):
   what “same results” means, the known differences, and how it is
   checked

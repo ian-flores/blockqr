@@ -20,8 +20,19 @@
 <li class="nav-item"><a class="nav-link" href="../articles/benchmarks.html">Benchmarks</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/large-model.html">Example: a large regression</a></li>
-    <li><a class="dropdown-item" href="../articles/large-matrix.html">Example: correlation and clustering</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><h6 class="dropdown-header" data-toc-skip>Examples</h6></li>
+    <li><a class="dropdown-item" href="../articles/large-model.html">Regression with many-level factors</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-bootstrap.html">Refitting a model many times</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-correlation.html">Correlating many variables</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-rank-correlation.html">Rank correlation on long data</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-clustering.html">Clustering and nearest neighbours</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-binary.html">Presence/absence data</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-scale.html">Standardizing before PCA</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-acf.html">Autocorrelation at many lags</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-filter.html">Smoothing a long signal</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Guides</h6></li>
+    <li><a class="dropdown-item" href="../articles/blas-openmp.html">OpenBLAS and OpenMP, for newcomers</a></li>
     <li><a class="dropdown-item" href="../articles/compatibility.html">Compatibility with base R</a></li>
     <li><a class="dropdown-item" href="../articles/internals.html">How it works</a></li>
   </ul></li>
@@ -74,6 +85,8 @@
 <li>Errors and warnings from <code><a href="../reference/bcor.html">bcor()</a></code>, <code><a href="../reference/bcor.html">bcov()</a></code>, <code><a href="../reference/bdist.html">bdist()</a></code> and <code><a href="../reference/bfilter.html">bfilter()</a></code> could name an internal call instead of the user’s.</li>
 <li>
 <code><a href="../reference/bcor.html">bcor()</a></code>’s Kendall and Spearman kernels ignored the <code>blockqr.threads</code> option.</li>
+<li>
+<code><a href="../reference/bacf.html">bacf()</a></code> and <code><a href="../reference/bfilter.html">bfilter()</a></code> with <code>path = "auto"</code> copied the input before handing small problems to <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code> / <code><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter()</a></code>, which made the hand-off up to 50% slower than calling base R directly. The decision now comes first.</li>
 <li>
 <code><a href="../reference/blm.html">blm()</a></code> and <code><a href="../reference/bqr_lm.fit.html">bqr_lm.fit()</a></code> with several responses gave last-bit differences from fitting each response alone (base R gives identical results, and forecast’s tests rely on it); each response is now processed on its own.</li>
 <li>

@@ -82,6 +82,14 @@
     could name an internal call instead of the user’s.
   - [`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md)’s
     Kendall and Spearman kernels ignored the `blockqr.threads` option.
+  - [`bacf()`](https://ian-flores.github.io/blockqr/reference/bacf.md)
+    and
+    [`bfilter()`](https://ian-flores.github.io/blockqr/reference/bfilter.md)
+    with `path = "auto"` copied the input before handing small problems
+    to [`acf()`](https://rdrr.io/r/stats/acf.html) /
+    [`filter()`](https://rdrr.io/r/stats/filter.html), which made the
+    hand-off up to 50% slower than calling base R directly. The decision
+    now comes first.
   - [`blm()`](https://ian-flores.github.io/blockqr/reference/blm.md) and
     [`bqr_lm.fit()`](https://ian-flores.github.io/blockqr/reference/bqr_lm.fit.md)
     with several responses gave last-bit differences from fitting each
