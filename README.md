@@ -6,36 +6,22 @@
 
 **Faster drop-ins for base R's number crunching: same results, often 5-50x faster.**
 
-A lot of base R's numerical core still works the way it did decades ago:
-one column, one pair or one lag at a time. That pattern cannot use what
-makes modern hardware fast. Your optimized BLAS (OpenBLAS, MKL, Apple
-Accelerate) and your extra CPU cores barely help it. On big data, threads
-can even make it *slower*.
+Much of base R's numerical core works one column, one pair or one lag at
+a time, which an optimized BLAS and extra CPU cores barely help. `blockqr`
+does the same computations in a form modern hardware runs fast. Each
+function takes the same arguments as the one it replaces and returns the
+same result, including `NA` handling, attributes, errors and warnings:
 
-`blockqr` started with the QR decomposition behind `lm()` and `glm()` and
-now covers more of base R. Each function is a drop-in with the same
-arguments and the same results, including `NA` handling, attributes,
-errors and warnings:
-
-| base R | blockqr | how |
-|---|---|---|
-| `lm()`, `glm.fit()`, `qr()` | `blm()`, `bqr_glm.fit()`, `bqr()` | blocked Householder QR with R's exact pivoting rules |
-| `cor()`, `cov()`, `var()` | `bcor()`, `bcov()`, `bvar()` | one BLAS matrix product instead of a loop over pairs |
-| `dist()` | `bdist()` | BLAS products for euclidean, cache tiling and threads for the rest, bit tricks for binary |
-| `scale()` | `bscale()` | one pass per column, bit-for-bit identical |
-| `acf()` | `bacf()` | fast Fourier transforms |
-| `filter()` | `bfilter()` | vectorized, threaded convolution |
+| base R | blockqr |
+|---|---|
+| `lm()`, `glm.fit()`, `qr()` | `blm()`, `bqr_glm.fit()`, `bqr()` |
+| `cor()`, `cov()`, `var()` | `bcor()`, `bcov()`, `bvar()` |
+| `dist()` | `bdist()` |
+| `scale()` | `bscale()` |
+| `acf()` | `bacf()` |
+| `filter()` | `bfilter()` |
 
 Small inputs are passed straight to base R, so they run exactly as before.
-
-## Who it is for
-
-For models, you will notice the difference when a model has **hundreds of
-columns and tens of thousands of rows or more**: factors with many levels,
-spline bases, fixed effects, or the same model refitted inside a bootstrap
-or simulation. For correlations and distances, gains start at a few dozen
-columns. For `acf()`, at a hundred lags or so; for `filter()`, at filters
-of about ten terms.
 
 ## Usage
 
@@ -45,102 +31,58 @@ remotes::install_github("ian-flores/blockqr")
 
 library(blockqr)
 
-# Models: same arguments and results as lm() and glm()
-mpg_model <- blm(mpg ~ wt + hp + factor(cyl), data = mtcars)     # lm()
-summary(mpg_model)
-anova(mpg_model)
-transmission_model <- glm(am ~ wt + hp, family = binomial, data = mtcars,
-                          method = "bqr_glm.fit")                # glm()
+fit <- blm(mpg ~ wt + hp + factor(cyl), data = mtcars)           # lm()
+fit <- glm(am ~ wt + hp, family = binomial, data = mtcars,
+           method = "bqr_glm.fit")                               # glm()
 
-# A data matrix: rows are observations, columns are variables
-measurements <- matrix(rnorm(5000 * 200), nrow = 5000, ncol = 200)
-correlations  <- bcor(measurements)                              # cor()
-covariances   <- bcov(measurements, use = "pairwise.complete.obs")  # cov()
-distances     <- bdist(measurements[1:1000, ])                   # dist()
-standardized  <- bscale(measurements)                            # scale()
-decomposition <- bqr(measurements)                               # qr()
-
-# A long time series
-signal       <- arima.sim(list(ar = 0.7), n = 1e6)
-signal_acf   <- bacf(signal, lag.max = 1000, plot = FALSE)       # acf()
-moving_avg   <- bfilter(signal, rep(1 / 101, 101))               # filter()
+x <- matrix(rnorm(5000 * 200), nrow = 5000)
+bcor(x)                                                          # cor()
+bdist(x[1:1000, ])                                               # dist()
+bscale(x)                                                        # scale()
 ```
 
 ## How much faster
 
-### Linear models
+Speedup over base R on an Apple Silicon Mac with OpenBLAS:
 
-Apple Silicon, OpenBLAS, n = 100,000 rows, 200 columns. Speedup is relative to base R with the same thread setting:
+| | size | 1 thread | all cores |
+|---|---|---:|---:|
+| `lm()` and `glm()` | 100,000 x 200 | 1.8x | 5x |
+| `qr()` | 100,000 x 1,000 | 3.2x | 17x |
+| `cor()` and `cov()` | 20,000 x 500 | 22x | 34x |
+| `dist()`, euclidean | 3,000 x 500 | 25x | 72x |
+| `scale()` | 20,000 x 500 | 8x | 8x |
+| `acf()` | 100,000 values, 1,000 lags | 29x | 29x |
+| `filter()` | 1,000,000 values, 101 terms | 8x | 12x |
 
-| | 1 thread | all cores |
-|---|---:|---:|
-| `lm()` vs `blm()` | 1.8x | 5.0x |
-| `glm()` (logistic) vs `method = bqr_glm.fit` | 1.7x | 4.7x |
-| QR decomposition alone, 1,000 columns | 3.2x | 17.3x |
+The [benchmarks](https://ian-flores.github.io/blockqr/articles/benchmarks.html)
+cover other sizes and machines.
 
-See [Benchmarks](https://ian-flores.github.io/blockqr/articles/benchmarks.html)
-for the full grid, including where blocking does *not* pay off.
-Note that base R's QR itself gets about 2x *slower* with a multithreaded BLAS,
-so against base R's best setting (one thread) `blm()` on all cores is 2.4x faster.
-On 16-core Linux servers (GCP, x86 and ARM) the one-thread gains are similar,
-but base R's QR *does* speed up with threads there, so on all cores very tall,
-moderately wide fits (100,000 x 200) are roughly even with base R; from 500
-columns `blockqr` is 2-4x faster again. See
-[Across machines](https://ian-flores.github.io/blockqr/articles/benchmarks.html#across-machines).
+## Where it helps
 
-### Correlation and covariance
+What matters is the shape of the data, not the field it comes from:
 
-`cor()` and `cov()` compute one dot product per pair of columns. `bcor()`,
-`bcov()` and `bvar()` centre the data once and get every pair from a single
-matrix multiplication, with the same results, `NA` handling and warnings.
-20,000 rows, 500 columns:
+| your problem | data shape | use |
+|---|---|---|
+| Regression with fixed effects or many-level factors (stores, hospitals, counties), spline or polynomial bases, many interactions, one-hot encoded predictors | a few hundred model-matrix columns, tens of thousands of rows or more | `blm()`, `bqr_glm.fit()` |
+| Refitting one large model many times: bootstrap, permutation tests, simulation studies | the same, repeated | `blm()`, `bqr_lm_fit()` |
+| Correlating many variables: gene expression, asset returns, survey items, sensor channels, screening features before a model | a few dozen columns or more | `bcor()`, `bcov()` |
+| Rank correlation on long data | thousands of rows (Kendall), any number of columns | `bcor(method = "kendall")` |
+| Clustering, multidimensional scaling or nearest neighbours on observations | a few thousand rows or more | `bdist()` |
+| Presence/absence data: species by site, basket contents, binary fingerprints | the same, with 0/1 values | `bdist(method = "binary")` |
+| Standardizing a large matrix before PCA or clustering | millions of cells | `bscale()` |
+| Autocorrelation of long series at many lags: sensor or tick data, MCMC chains | 100+ lags | `bacf()` |
+| Smoothing a long signal with a wide moving average or filter | filters of about 10 terms or more | `bfilter()` |
 
-| | 1 thread | all cores |
-|---|---:|---:|
-| `cor()` / `cov()` vs `bcor()` / `bcov()` | 22x | 34x |
-| `cor(use = "pairwise.complete.obs")` | 5.3x | 14.5x |
-| `cor(method = "spearman")` (ranking dominates) | 2.1x | 2.2x |
-
-### Distances
-
-`bdist()` returns the same `"dist"` object as `dist()`. 3,000 rows; "8
-threads" needs a compiler with OpenMP (standard on Linux and Windows, not
-in the default macOS toolchain):
-
-| | 1 thread | 8 threads |
-|---|---:|---:|
-| euclidean, 100 / 500 columns | 17x / 25x | 40x / 72x |
-| manhattan, 100 columns | 2.9x | 43x |
-| maximum, 100 columns | 7.0x | 24x |
-| canberra / minkowski, 100 columns | ~1x | 7-8x |
-| binary (bit-packed, identical results), 100 columns | 140x | 480x |
-
-### Scaling and time series
-
-| | 1 thread | 8 threads |
-|---|---:|---:|
-| `scale()`, 20,000 x 500 (bit-identical) | 8.2x | 8.2x |
-| `acf()`, n = 100,000, lag.max = 1,000 | 29x | 29x |
-| `filter()`, n = 1,000,000, 101-term moving average | 8.3x | 11.6x |
-
-## Why not another fast package?
-
-Other packages are fast too, but they usually change something besides
-speed: which columns a rank-deficient regression drops (RcppEigen,
-fastglm, speedglm), how missing values are handled, or the shape of the
-result. `blockqr` keeps base R's exact rules and return values, so it can
-be swapped in without re-checking any results. See
-[Why blockqr](https://ian-flores.github.io/blockqr/articles/why.html).
+It does not help with small data, with models that have many rows but
+only a handful of columns, or with many small models fitted in a loop. In
+those cases `blockqr` passes the work to base R, so nothing is lost.
 
 ## Learn more
 
-* [Getting started](https://ian-flores.github.io/blockqr/articles/blockqr.html): every function on a small example
-* Examples: [a large regression](https://ian-flores.github.io/blockqr/articles/large-model.html) and [correlation and clustering on a large matrix](https://ian-flores.github.io/blockqr/articles/large-matrix.html)
-* [Why blockqr](https://ian-flores.github.io/blockqr/articles/why.html): the problem, and why base R cannot simply switch to LAPACK
-* [Benchmarks](https://ian-flores.github.io/blockqr/articles/benchmarks.html): all functions, one and many threads
-* [Compatibility with base R](https://ian-flores.github.io/blockqr/articles/compatibility.html): what is guaranteed and what the tests check
-* [Validation](https://ian-flores.github.io/blockqr/articles/validation.html): random inputs, R's own regression tests, other packages' test suites, accuracy against exact answers, sanitizers and three BLAS libraries
-* [How it works](https://ian-flores.github.io/blockqr/articles/internals.html): the algorithms
+* [Get started](https://ian-flores.github.io/blockqr/articles/blockqr.html): every function on a small example
+* [Compatibility](https://ian-flores.github.io/blockqr/articles/compatibility.html): what "same results" means, the known differences, and how it is checked
+* [How it works](https://ian-flores.github.io/blockqr/articles/internals.html): the algorithms, and why other fast packages are not drop-ins
 
 License: GPL (>= 2). The argument handling of each drop-in is adapted from
 R's `stats` and `base` packages.

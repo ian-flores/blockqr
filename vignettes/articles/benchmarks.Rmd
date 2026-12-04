@@ -59,33 +59,15 @@ speedup_chart <- function(d, threads, xat, yat, ylim, ylab) {
 }
 ```
 
-Timings are from an Apple Silicon Mac running R 4.5.2 with OpenBLAS 0.3.31.
-Each value is the median of at least three runs. "1 thread" means
-`OMP_NUM_THREADS=1` (Homebrew's OpenBLAS is built with OpenMP and ignores
-`OPENBLAS_NUM_THREADS`); "all cores" is OpenBLAS's default. Speedup is
-the time for base R divided by the time for `blockqr`, so above 1 means
-`blockqr` is faster.
+Speedup is the time for base R divided by the time for `blockqr` on the
+same machine, so above 1 means `blockqr` is faster. Each value is the
+median of at least three runs; run to run, timings vary by a few percent.
 
-The page covers the QR decomposition and model fits first, then
-correlation, distances, scaling and time series. The functions other than
-QR were timed with the same machine and R; where threads matter, "8
-threads" is a build with OpenMP (gcc-15 `-fopenmp`), because the default
-macOS toolchain builds without it.
+## At a glance
 
-## Across machines
-
-The same benchmark scripts were run on three machines. Base R and
-`blockqr` are timed on the same machine, so each speedup compares like
-with like:
-
-* **Apple Silicon Mac**: R 4.5.2 from Homebrew, OpenBLAS. The default
-  macOS toolchain builds `blockqr` without OpenMP, so the "all cores"
-  figures for `filter()` and binary distances come from a separate build
-  with gcc and 8 threads.
-* **Google Axion (ARM)**: GCP `c4a-standard-16`, 16 cores, Ubuntu 24.04,
-  R 4.6.2, OpenBLAS, built with OpenMP.
-* **Intel Xeon (x86)**: GCP `c4-standard-16` (Xeon Platinum 8581C), 16
-  cores, Ubuntu 24.04, R 4.6.2, OpenBLAS, built with OpenMP.
+Three machines, all with OpenBLAS: an Apple Silicon Mac (R 4.5.2), and two
+16-core Linux servers on GCP (R 4.6.2), one ARM (Google Axion) and one x86
+(Intel Xeon).
 
 ```{r machines}
 gcp_dir <- function(m) system.file("bench", "gcp", m, package = "blockqr")
@@ -156,12 +138,6 @@ Speedup over base R, one thread / all cores:
 knitr::kable(speed, align = c("l", rep("r", ncol(speed) - 1)))
 ```
 
-Base R's own time for the same cases, on one thread:
-
-```{r machines-base}
-knitr::kable(base_t, align = c("l", rep("r", ncol(base_t) - 1)))
-```
-
 * **Base R is very slow on ARM Linux for `cor()` and `cov()`.** Base R
   accumulates these sums in `long double`, which on Linux for ARM64 is a
   128-bit type computed in software. `blockqr` uses compensated
@@ -172,145 +148,13 @@ knitr::kable(base_t, align = c("l", rep("r", ncol(base_t) - 1)))
   smaller there, and very tall, moderately wide fits (100,000 x 200) are
   roughly even. From 500 columns, or 10,000 rows, `blockqr` stays well
   ahead.
-* **Threaded distances depend on the machine.** On the x86 server the
-  BLAS shortcut for euclidean distances was slower than `bdist()`'s own
-  threaded kernel at every width up to 500 columns once both ran 16
-  threads; on the ARM server it still won up to a few hundred columns. The
-  defaults follow that (1,000 and 300 columns).
+* **The Mac's "all cores" figures for `dist()` and `filter()`** come from
+  a build with OpenMP (gcc, 8 threads). The default macOS toolchain builds
+  without it, so there those functions run on one thread.
 
-## How large?
+The rest of this page is from the Mac.
 
-The grids above stop at about 10,000 rows. To see how far each function
-scales, both GCP machines also ran much larger cases, each in a fresh R
-process with a 25-minute limit, recording peak memory. Base R and
-`blockqr` ran separately, and their results were compared afterwards at
-10,000 fixed positions (the "difference" column, relative to the largest
-value). The peak memory includes one extra copy of the result made by the
-benchmark script itself, for base R and `blockqr` alike.
-
-* Every result that base R finished matched it. The largest, a `dist()`
-  of 70,000 rows (2.4 billion distances, a 20 GB long vector), took about
-  a minute in base R and a few seconds in `blockqr`.
-* On the ARM server base R did not finish four of the correlations in 25
-  minutes (its `long double` sums are slow there, see above), so those
-  rows show only a lower bound on the speedup and no difference. The
-  same cases finished on x86 and matched.
-* A binary `dist()` of 50,000 rows took base R 24 minutes on ARM (and
-  over 25 on x86); `blockqr` took about a second on ARM and three on x86.
-* Memory is the same as base R for correlations of complete data,
-  distances, and QR. Pairwise-complete correlations use up to about twice
-  base R's memory (they keep the zero-filled data, its squares and its
-  missingness pattern), and so does `acf()` (FFT workspace). `scale()`
-  uses less.
-
-```{r how-large, results = "asis"}
-case_label <- c(
-    cor_1e5_1000 = "cor(), 100,000 x 1,000", cor_1e6_200 = "cor(), 1,000,000 x 200",
-    cor_2e4_5000 = "cor(), 20,000 x 5,000", pcor_1e5_500 = "cor(pairwise), 100,000 x 500",
-    pcor_2e4_2000 = "cor(pairwise), 20,000 x 2,000", dist_2e4_100 = "dist(), 20,000 x 100",
-    dist_3e4_500 = "dist(), 30,000 x 500", dist_7e4_20 = "dist(), 70,000 x 20 (2.4 billion distances)",
-    mdist_3e4_50 = "dist(manhattan), 30,000 x 50", bdist_5e4_200 = "dist(binary), 50,000 x 200",
-    scale_1e7_50 = "scale(), 10,000,000 x 50", scale_1e6_1000 = "scale(), 1,000,000 x 1,000",
-    acf_1e8_1000 = "acf(), n = 100,000,000, 1,000 lags", acf_1e7_10000 = "acf(), n = 10,000,000, 10,000 lags",
-    filter_1e8_101 = "filter(), n = 100,000,000, 101 terms", filter_1e7_1001 = "filter(), n = 10,000,000, 1,001 terms",
-    qr_1e5_2000 = "qr(), 100,000 x 2,000", lm_1e6_500 = ".lm.fit(), 1,000,000 x 500")
-fmt_t <- function(sec, exit) ifelse(!is.na(exit) & exit == 124, "> 25 min",
-          ifelse(is.na(sec), "failed", ifelse(sec >= 60, sprintf("%.1f min", sec / 60),
-                 sprintf("%.2f s", sec))))
-for (m in c("arm", "x86")) {
-    f <- file.path(gcp_dir(m), "scale.csv")
-    if (!nzchar(gcp_dir(m)) || !file.exists(f)) next
-    sc <- read.csv(f)
-    sp <- ifelse(sc$base_exit %in% 124 & !is.na(sc$blockqr_sec),
-                 sprintf("> %.0fx", 1500 / sc$blockqr_sec),
-                 ifelse(is.na(sc$speedup), "-", fmt_x(sc$speedup)))
-    tab <- data.frame(
-        case = ifelse(sc$case %in% names(case_label), case_label[sc$case], sc$case),
-        `base R` = fmt_t(sc$base_sec, sc$base_exit),
-        blockqr = fmt_t(sc$blockqr_sec, sc$blockqr_exit),
-        speedup = sp,
-        `peak memory, base / blockqr` = paste(
-            ifelse(is.na(sc$base_rss_gb), "-", sprintf("%.1f", sc$base_rss_gb)), "/",
-            ifelse(is.na(sc$blockqr_rss_gb), "-", sprintf("%.1f GB", sc$blockqr_rss_gb))),
-        difference = ifelse(is.na(sc$err_rel_to_max), "-", sprintf("%.0e", sc$err_rel_to_max)),
-        check.names = FALSE)
-    cat("\n\n### ", c(arm = "ARM (Axion), 16 cores, 64 GB", x86 = "x86 (Xeon), 16 cores, 64 GB")[[m]], "\n\n", sep = "")
-    print(knitr::kable(tab, row.names = FALSE, align = "lrrrrr"))
-}
-```
-
-## Other packages
-
-Other packages also make these computations fast. On the x86 server,
-each at its default threading as you would call it, and with the largest
-difference from base R's result (relative to the largest value;
-`differs` means a different `NA` pattern or a different column dropped
-as aliased):
-
-```{r alternatives, results = "asis"}
-af <- file.path(gcp_dir("x86"), "alternatives.csv")
-if (nzchar(gcp_dir("x86")) && file.exists(af)) {
-    a <- read.csv(af)
-    for (tk in unique(a$task)) {
-        r <- a[a$task == tk, ]
-        diff <- ifelse(is.na(r$sec), "error",
-                ifelse(is.infinite(r$diff), "differs",
-                ifelse(r$diff == 0, "identical", formatC(r$diff, format = "e", digits = 0))))
-        cat("\n\n**", tk, "**\n\n", sep = "")
-        print(knitr::kable(data.frame(
-            implementation = r$impl,
-            seconds = ifelse(is.na(r$sec), "", formatC(r$sec, format = "f", digits = 3)),
-            `vs base R` = ifelse(is.na(r$sec), "", sprintf("%.1fx", r$sec[1] / r$sec)),
-            `difference from base R` = diff, check.names = FALSE)))
-    }
-}
-```
-
-* Some packages are faster than `blockqr` for some tasks. `coop::pcor()`
-  is slightly faster for complete-data correlations. `Rfast::lmfit()` and
-  `speedglm` solve the normal equations, which squares the condition
-  number of the design. On the rank-deficient design `Rfast::lmfit()`
-  stops with an error and RcppEigen's pivoted QR drops a different
-  column; `speedglm` happened to agree with base R here.
-* `parallelDist` gives a different result with missing values: it does
-  not skip and rescale them as `dist()` does.
-* `blockqr` is for when the result must be base R's: the same `NA`
-  handling, rank decisions, warnings and attributes.
-
-## How much do timings vary?
-
-The grids above report the median of a few runs per case. To see how
-stable that is, the key cases were run 15 times each on another x86
-server of the same type, alternating base R and `blockqr` so that a slow
-moment on the machine affects both (all cores):
-
-```{r variance}
-vf <- file.path(gcp_dir("x86"), "variance.csv")
-if (nzchar(gcp_dir("x86")) && file.exists(vf)) {
-    v <- read.csv(vf)
-    v$case <- factor(v$case, unique(v$case))
-    knitr::kable(do.call(rbind, lapply(split(v, v$case), function(d) {
-        sp <- d$base_sec / d$blockqr_sec
-        data.frame(case = as.character(d$case[1]),
-                   `base R` = sprintf("%.3f s", median(d$base_sec)),
-                   blockqr = sprintf("%.3f s", median(d$blockqr_sec)),
-                   speedup = sprintf("%.1fx", median(sp)),
-                   `range over 15 runs` = sprintf("%.1f-%.1fx", min(sp), max(sp)),
-                   check.names = FALSE)
-    })), row.names = FALSE)
-}
-```
-
-Run to run, timings on an otherwise idle server vary by a few percent,
-so the speedups in this article are stable to about that. They do vary
-between machines (above), and on a busy machine. On this 16-core Linux
-server `lm.fit()` and `glm.fit()` at 100,000 x 200 are slightly *slower*
-with `blockqr`: OpenBLAS starts its 16 threads for each of the many small
-matrix products in the QR panel and they spend more time synchronizing
-than computing. With one thread, or on macOS, `blockqr` is faster for the
-same fits.
-
-## Speedup of the QR decomposition
+## QR decomposition and model fits
 
 ```{r speedup-plot, fig.alt = "Two line charts of blockqr's speedup over base R's qr() against the number of columns p, on log scales, one line per row count n. With one thread, speedup rises from about 0.6x at p = 10 to 3-4x at p = 1000. With all cores, n = 100,000 rises from 1.2x to 17x, while n = 1,000 dips below 1x at p = 200 before reaching 4.4x at p = 1000."}
 speedup_chart(w, threads = c("1", "default"),
@@ -330,13 +174,10 @@ speedup_chart(w, threads = c("1", "default"),
   That is why `path = "auto"` sends a problem to base R unless `p >= 64`
   and `n * p^2 >= 2e8`. Every case in this grid that the rule sends to
   `blockqr` is faster with both thread settings, for both the QR and the
-  least-squares kernel that `blm()` and `glm()` use. (n = 100,000, p = 50
-  is roughly break-even and stays with base R.) The chart forces the
+  least-squares kernel that `blm()` and `glm()` use. The chart forces the
   blocked path everywhere, to show where the cutoff comes from.
 
-## Whole model fits
-
-n = 100,000 rows, p = 200 columns:
+Whole model fits, n = 100,000 rows and p = 200 columns:
 
 ```{r models}
 m <- reshape(mod[, c("threads", "method", "median_sec")], idvar = "threads",
@@ -356,25 +197,6 @@ knitr::kable(tab, align = "lrrrrrr")
 The whole-model gain is smaller than the QR gain, because building the
 model frame and model matrix (and the IRLS bookkeeping in `glm()`) is not
 sped up.
-
-## Full table
-
-```{r table}
-tab <- w[, c("threads", "n", "p", "qr_dqrdc2", "bqr_nb32", "qr_dgeqp3", "speedup")]
-tab$threads <- ifelse(tab$threads == "1", "1 thread", "all cores")
-tab$n <- format(tab$n, big.mark = ",", scientific = FALSE, trim = TRUE)
-tab$qr_dgeqp3 <- sprintf("%.2fx", tab$qr_dqrdc2 / tab$qr_dgeqp3)
-tab$qr_dqrdc2 <- sprintf("%.4f", tab$qr_dqrdc2)
-tab$bqr_nb32 <- sprintf("%.4f", tab$bqr_nb32)
-tab$speedup <- sprintf("%.2fx", tab$speedup)
-names(tab) <- c("threads", "n", "p", "qr() (s)", "bqr() (s)",
-                "qr(LAPACK = TRUE) speedup", "bqr() speedup")
-knitr::kable(tab, row.names = FALSE, align = "llrrrrr")
-```
-
-`qr(LAPACK = TRUE)` is shown only for reference. It pivots differently and
-does not detect rank, so `lm()` cannot use it. `blockqr` is faster than it
-in almost every case.
 
 ## Correlation and covariance
 
@@ -418,12 +240,8 @@ is not sped up.
 
 `bdist()` against `dist()`. "direct" is the cache-tiled kernel used for
 every method; "Gram" is the BLAS path used for euclidean distances on
-finite data. By default `bdist()` uses the Gram path from 2 columns, or,
-when it runs multithreaded under OpenMP, from 1,000 columns (300 on Linux
-on ARM64). On a 16-core x86 Linux server the threaded direct kernel beat
-the Gram path at every width up to 500 columns (the BLAS's threads and
-`bdist()`'s own threads compete); on a 16-core ARM64 server the Gram path
-still won up to about 100-300 columns.
+finite data. `bdist()` picks between them by the number of columns and
+threads.
 
 ```{r dist-table}
 d1 <- bench("dist-noomp-1.csv"); d8 <- bench("dist-omp-8.csv")
@@ -477,10 +295,59 @@ knitr::kable(tab, row.names = FALSE, align = "llrrrl")
   filters shorter than 8 terms in `filter()`.
 * `scale()` and `acf()` are not threaded ("same").
 
+## Larger problems
+
+Both Linux servers also ran much larger cases, with a 25-minute limit.
+Every result that base R finished matched it.
+
+* A `dist()` of 70,000 rows (2.4 billion distances, a 20 GB result) took
+  about a minute in base R and a few seconds in `blockqr`.
+* A binary `dist()` of 50,000 rows took base R 24 minutes on ARM;
+  `blockqr` took about a second.
+* Memory use is the same as base R, except pairwise-complete correlations
+  and `acf()`, which use up to about twice as much.
+
+## Other packages
+
+Other packages also make these computations fast. On the x86 server,
+each at its default threading as you would call it, and with the largest
+difference from base R's result (relative to the largest value;
+`differs` means a different `NA` pattern or a different column dropped
+as aliased):
+
+```{r alternatives, results = "asis"}
+af <- file.path(gcp_dir("x86"), "alternatives.csv")
+if (nzchar(gcp_dir("x86")) && file.exists(af)) {
+    a <- read.csv(af)
+    show <- grepl("^(lm\\.fit|cor\\(\\)|dist\\(\\))", a$task)
+    for (tk in unique(a$task[show])) {
+        r <- a[a$task == tk, ]
+        diff <- ifelse(is.na(r$sec), "error",
+                ifelse(is.infinite(r$diff), "differs",
+                ifelse(r$diff == 0, "identical", formatC(r$diff, format = "e", digits = 0))))
+        cat("\n\n**", tk, "**\n\n", sep = "")
+        print(knitr::kable(data.frame(
+            implementation = r$impl,
+            seconds = ifelse(is.na(r$sec), "", formatC(r$sec, format = "f", digits = 3)),
+            `vs base R` = ifelse(is.na(r$sec), "", sprintf("%.1fx", r$sec[1] / r$sec)),
+            `difference from base R` = diff, check.names = FALSE)))
+    }
+}
+```
+
+* Some packages are faster than `blockqr` for some tasks. `coop::pcor()`
+  is slightly faster for complete-data correlations. `Rfast::lmfit()` and
+  `speedglm` solve the normal equations, which squares the condition
+  number of the design. On the rank-deficient design `Rfast::lmfit()`
+  stops with an error and RcppEigen's pivoted QR drops a different
+  column; `speedglm` happened to agree with base R here.
+* `parallelDist` gives a different result with missing values: it does
+  not skip and rescale them as `dist()` does.
+* `blockqr` is for when the result must be base R's: the same `NA`
+  handling, rank decisions, warnings and attributes.
+
 ## Raw data
 
-The raw data are in
-[`inst/bench/`](https://github.com/ian-flores/blockqr/tree/main/inst/bench):
-`results.csv` and `results_models.csv` (QR and models), `cov-*.csv`,
-`dist-*.csv` and `misc-*.csv`, with the scripts that produced them and
-`SURVEY.md`, the survey that chose which base R functions to speed up.
+All timings, including the cases not shown here, are in
+[`inst/bench/`](https://github.com/ian-flores/blockqr/tree/main/inst/bench)
+with the scripts that produced them.
