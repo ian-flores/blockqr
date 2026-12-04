@@ -24,6 +24,7 @@ gap is usually larger.
 ```{r}
 library(blockqr)
 library(splines)
+library(tibble)
 sessionInfo()$BLAS
 ```
 
@@ -37,21 +38,21 @@ a smooth age effect, admission type, a severity score and skewed
 set.seed(2024)
 n <- 20000
 make_stays <- function(n, n_hosp) {
-    d <- data.frame(
+    hospital_effect <- rnorm(n_hosp, sd = 0.3)
+    tibble(
         hospital  = factor(sample(sprintf("h%03d", 1:n_hosp), n, replace = TRUE)),
         age       = runif(n, 18, 95),
         admission = factor(sample(c("elective", "urgent", "emergency"), n,
                                   replace = TRUE, prob = c(0.5, 0.3, 0.2))),
-        severity  = rpois(n, 3)
+        severity  = rpois(n, 3),
+        los       = exp(1 + hospital_effect[as.integer(hospital)] +
+                        0.01 * (age - 50) + 0.1 * severity +
+                        0.3 * (admission == "emergency") + rnorm(n, sd = 0.6))
     )
-    hosp_eff <- rnorm(n_hosp, sd = 0.3)
-    d$los <- exp(1 + hosp_eff[as.integer(d$hospital)] + 0.01 * (d$age - 50) +
-                 0.1 * d$severity + 0.3 * (d$admission == "emergency") +
-                 rnorm(n, sd = 0.6))
-    d
 }
 form <- los ~ hospital + ns(age, df = 8) + admission * severity
 d <- make_stays(n, 300)
+d
 X <- model.matrix(form, d)
 y <- d$los
 dim(X)
@@ -109,8 +110,9 @@ bootstrap estimate, of course):
 ```{r}
 fit <- blm(form, data = d)
 keep <- c("severity", "admissionemergency", "admissionurgent:severity")
-cbind(model_se = summary(fit)$coefficients[keep, "Std. Error"],
-      bootstrap_se = se_fast[match(keep, colnames(X))])
+tibble(term         = keep,
+       model_se     = summary(fit)$coefficients[keep, "Std. Error"],
+       bootstrap_se = se_fast[match(keep, colnames(X))])
 ```
 
 ## Larger models gain more
@@ -120,21 +122,22 @@ bootstrap with 100, 200 and 300 hospitals (5 replicates each, so this
 chunk stays short):
 
 ```{r}
-by_size <- do.call(rbind, lapply(c(100, 200, 300), function(h) {
-    dd <- make_stays(n, h)
+time_boot <- function(n_hosp) {
+    dd <- make_stays(n, n_hosp)
     Xh <- model.matrix(form, dd)
     ih <- idx[1:5]
-    tb <- ex_time(boot_coef(.lm.fit, Xh, dd$los, ih), times = 1)
-    tf <- ex_time(boot_coef(bqr_lm_fit, Xh, dd$los, ih), times = 1)
-    data.frame(columns = ncol(Xh), base = c(tb), fast = c(tf))
-}))
-by_size$speedup <- round(by_size$base / by_size$fast, 1)
+    tibble(columns = ncol(Xh),
+           base    = c(ex_time(boot_coef(.lm.fit, Xh, dd$los, ih), times = 1)),
+           fast    = c(ex_time(boot_coef(bqr_lm_fit, Xh, dd$los, ih), times = 1)),
+           speedup = round(base / fast, 1))
+}
+by_size <- rbind(time_boot(100), time_boot(200), time_boot(300))
 by_size
 ```
 
 ```{r by-size, fig.alt = "Paired horizontal bar chart of seconds for five bootstrap refits with about 110, 210 and 310 model columns, .lm.fit() against bqr_lm_fit(). The gap between the bars widens as the number of columns grows, and each pair is labelled with its speedup."}
-ex_time_chart(data.frame(case = paste(by_size$columns, "columns"),
-                         base = by_size$base, fast = by_size$fast),
+ex_time_chart(tibble(case = paste(by_size$columns, "columns"),
+                     base = by_size$base, fast = by_size$fast),
               title = "5 bootstrap refits, 20,000 rows, live run",
               fast_label = "bqr_lm_fit()", base_label = ".lm.fit()")
 ```
@@ -162,9 +165,9 @@ base_q <- q[q$method == "qr_dqrdc2", ]
 fast_q <- q[q$method == "bqr_nb32", ]
 m <- merge(base_q, fast_q, by = c("n", "p"))
 ex_speedup_chart(
-    data.frame(x = m$p, speedup = m$median_sec.x / m$median_sec.y,
-               group = paste(format(m$n, big.mark = ",", scientific = FALSE),
-                             "rows")),
+    tibble(x = m$p, speedup = m$median_sec.x / m$median_sec.y,
+           group = paste(format(m$n, big.mark = ",", scientific = FALSE),
+                         "rows")),
     xlab = "columns (p)",
     title = "Stored: one QR fit, Intel Xeon, 1 thread")
 ```
