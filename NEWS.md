@@ -87,6 +87,17 @@
   1.00x). The BLAS thread count is read at each call (OpenBLAS,
   FlexiBLAS, MKL, BLIS); with one BLAS thread, an unknown count, or on
   macOS and Windows the rule is unchanged.
+* `path = "auto"` for `bqr()`, `bqr_lm.fit()`, `blm()` and `bqr_glm.fit()`
+  leaves every fit to base R when the BLAS is R's reference BLAS (`Rblas`,
+  the default on Windows and in CRAN's macOS build, or a netlib
+  `libblas`). Its level-3 routines are plain loops, and there the blocked
+  QR was 0.6-0.9x the speed of base R and least squares 0.45-0.8x, at
+  every size measured (with OpenBLAS on the same machine: 1.3-3.9x). New
+  argument `fast_blas` of `bqr_use_blocked()`, option `blockqr.fast_blas`;
+  on Windows the BLAS cannot be identified, so set it to `TRUE` if you
+  replaced `Rblas.dll` with an optimized build. The other functions are
+  unaffected and stay fast with the reference BLAS (`bcor()` 38-47x,
+  `bdist()` 3-19x).
 * Long factorizations can be interrupted with Ctrl-C (checked between
   panels).
 * The automatic cutoff now requires `p >= 64` (was 32), so break-even cases

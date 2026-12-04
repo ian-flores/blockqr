@@ -190,6 +190,9 @@ reaches `1e5`, and `bacf()` uses the FFT from 128 lags.
 
 `blockqr` is fastest with an optimized BLAS (OpenBLAS, MKL or Apple
 Accelerate) rather than the reference BLAS that some R builds ship with.
+The QR and model fits need one: with the reference BLAS, `path = "auto"`
+leaves them to base R (see `?bqr_use_blocked`), while the correlation,
+distance and other functions stay fast.
 You can check which one your R uses:
 
 ```{r, eval = FALSE}
