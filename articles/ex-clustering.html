@@ -150,9 +150,9 @@ compared:</p>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 3 × 4</span></span></span>
 <span><span class="co">#&gt;   case             base   fast speedup</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> 2,000 customers 0.265 0.025<span style="text-decoration: underline;">0</span>    10.6</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> 4,000 customers 1.08  0.095<span style="text-decoration: underline;">0</span>    11.3</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> 6,000 customers 2.43  0.227     10.7</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> 2,000 customers 0.342 0.030<span style="text-decoration: underline;">0</span>    11.4</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> 4,000 customers 1.38  0.114     12.1</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> 6,000 customers 3.14  0.247     12.7</span></span></code></pre></div>
 <p>Every size matches <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> to rounding error (the
 <code><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot()</a></code> above would stop the build otherwise).</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
@@ -219,7 +219,7 @@ cache-tiled kernel, which still helps. Manhattan distances on the same
 <span><span class="va">t_fast</span> <span class="op">&lt;-</span> <span class="fu">ex_time</span><span class="op">(</span><span class="fu"><a href="../reference/bdist.html">bdist</a></span><span class="op">(</span><span class="va">x</span>, <span class="st">"manhattan"</span><span class="op">)</span>, times <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base <span class="op">=</span> <span class="va">t_base</span>, blockqr <span class="op">=</span> <span class="va">t_fast</span>, speedup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">t_base</span> <span class="op">/</span> <span class="va">t_fast</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    base blockqr speedup </span></span>
-<span><span class="co">#&gt;   0.862   0.096   9.000</span></span>
+<span><span class="co">#&gt;   1.071   0.116   9.200</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">t_base</span>, <span class="st">"value"</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">t_fast</span>, <span class="st">"value"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 </div>
@@ -231,9 +231,10 @@ cache-tiled kernel, which still helps. Manhattan distances on the same
 each pair uses the features present in both customers, and the sum is
 scaled up to all features. It still uses matrix products, now also of
 the pattern of missing values, which takes about four times the
-arithmetic. So the gain is much smaller. With 100 features, as here,
-<code><a href="../reference/bdist.html">bdist()</a></code> may be no faster than <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code>, or even
-slower; it pulls ahead only from a few hundred features:</p>
+arithmetic. So the gain is smaller than on complete data, and it depends
+more on the machine: with 100 features, as here, it ranges from slower
+than <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> to several times faster, and it grows with the
+number of features:</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">x_na</span> <span class="op">&lt;-</span> <span class="fu">customers</span><span class="op">(</span><span class="fl">4000</span><span class="op">)</span></span>
 <span><span class="va">x_na</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">x_na</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">x_na</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%/%</a></span> <span class="fl">100</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span>
@@ -241,12 +242,13 @@ slower; it pulls ahead only from a few hundred features:</p>
 <span><span class="va">t_fast</span> <span class="op">&lt;-</span> <span class="fu">ex_time</span><span class="op">(</span><span class="fu"><a href="../reference/bdist.html">bdist</a></span><span class="op">(</span><span class="va">x_na</span><span class="op">)</span>, times <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base <span class="op">=</span> <span class="va">t_base</span>, blockqr <span class="op">=</span> <span class="va">t_fast</span>, speedup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">t_base</span> <span class="op">/</span> <span class="va">t_fast</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    base blockqr speedup </span></span>
-<span><span class="co">#&gt;   1.276   0.376   3.400</span></span>
+<span><span class="co">#&gt;   1.641   0.483   3.400</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">t_base</span>, <span class="st">"value"</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">t_fast</span>, <span class="st">"value"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
-<p>If you would fill in missing values before clustering anyway (with
-the column mean, say), do that first and you get the full speed of the
-complete-data path:</p>
+<span><span class="co">#&gt; [1] TRUE</span></span>
+<span><span class="va">na_speedup</span> <span class="op">&lt;-</span> <span class="va">t_base</span> <span class="op">/</span> <span class="va">t_fast</span></span></code></pre></div>
+<p>On this build, that was 3.4x. If you would fill in missing values
+before clustering anyway (with the column mean, say), do that first and
+you get the full speed of the complete-data path:</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">x_filled</span> <span class="op">&lt;-</span> <span class="va">x_na</span></span>
 <span><span class="va">col_means</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">x_filled</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
@@ -255,7 +257,7 @@ complete-data path:</p>
 <span><span class="va">t_fast</span> <span class="op">&lt;-</span> <span class="fu">ex_time</span><span class="op">(</span><span class="fu"><a href="../reference/bdist.html">bdist</a></span><span class="op">(</span><span class="va">x_filled</span><span class="op">)</span>, times <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base <span class="op">=</span> <span class="va">t_base</span>, blockqr <span class="op">=</span> <span class="va">t_fast</span>, speedup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">t_base</span> <span class="op">/</span> <span class="va">t_fast</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    base blockqr speedup </span></span>
-<span><span class="co">#&gt;   1.089   0.096  11.300</span></span></code></pre></div>
+<span><span class="co">#&gt;   1.418   0.111  12.800</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="larger-problems-stored-results">Larger problems, stored results<a class="anchor" aria-label="anchor" href="#larger-problems-stored-results"></a>

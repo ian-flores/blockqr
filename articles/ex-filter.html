@@ -166,11 +166,11 @@ windows that touch a dropout) are in the same places:</p>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 5 × 6</span></span></span>
 <span><span class="co">#&gt;   width   base  fast speedup same_values same_na</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>  </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>     5  0.138 0.138     1   TRUE        TRUE   </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>    11  0.243 0.132     1.8 TRUE        TRUE   </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>    51  1.19  0.157     7.6 TRUE        TRUE   </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span>   101  2.61  0.206    12.7 TRUE        TRUE   </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span>   501 14.0   0.560    24.9 TRUE        TRUE</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>     5  0.176 0.178     1   TRUE        TRUE   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>    11  0.313 0.164     1.9 TRUE        TRUE   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>    51  1.53  0.195     7.9 TRUE        TRUE   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span>   101  3.36  0.254    13.2 TRUE        TRUE   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span>   501 18.0   0.660    27.3 TRUE        TRUE</span></span></code></pre></div>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">show</span> <span class="op">&lt;-</span> <span class="va">timing</span><span class="op">[</span><span class="va">timing</span><span class="op">$</span><span class="va">width</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">11</span>, <span class="fl">101</span>, <span class="fl">501</span><span class="op">)</span>, <span class="op">]</span></span>
 <span><span class="fu">ex_time_chart</span><span class="op">(</span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span>case <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"%d terms"</span>, <span class="va">show</span><span class="op">$</span><span class="va">width</span><span class="op">)</span>,</span>

@@ -176,7 +176,7 @@ proportion.</p>
 <span><span class="va">t_fast</span> <span class="op">&lt;-</span> <span class="fu">ex_time</span><span class="op">(</span><span class="va">cb_fast</span> <span class="op">&lt;-</span> <span class="fu">boot_coef</span><span class="op">(</span><span class="va">bqr_lm_fit</span>, <span class="va">X</span>, <span class="va">y</span>, <span class="va">idx</span><span class="op">)</span>, times <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t_base</span><span class="op">)</span>, blockqr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t_fast</span><span class="op">)</span>, speedup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">t_base</span> <span class="op">/</span> <span class="va">t_fast</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    base blockqr speedup </span></span>
-<span><span class="co">#&gt;   9.561   5.647   1.700</span></span></code></pre></div>
+<span><span class="co">#&gt;  11.353   6.625   1.700</span></span></code></pre></div>
 <p><code>boot_coef()</code> puts the coefficients back in column order,
 using the pivot, and marks any column dropped as aliased with
 <code>NA</code>, which is what <code>coef(lm())</code> does.</p>
@@ -229,9 +229,9 @@ chunk stays short):</p>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 3 × 4</span></span></span>
 <span><span class="co">#&gt;   columns  base  fast speedup</span></span>
 <span><span class="co">#&gt;     <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>     113 0.362 0.372     1  </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>     213 1.06  0.717     1.5</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>     313 2.17  1.14      1.9</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>     113 0.407 0.444     0.9</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>     213 1.28  0.863     1.5</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>     313 2.60  1.41      1.8</span></span></code></pre></div>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">ex_time_chart</span><span class="op">(</span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span>case <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">by_size</span><span class="op">$</span><span class="va">columns</span>, <span class="st">"columns"</span><span class="op">)</span>,</span>
 <span>                     base <span class="op">=</span> <span class="va">by_size</span><span class="op">$</span><span class="va">base</span>, fast <span class="op">=</span> <span class="va">by_size</span><span class="op">$</span><span class="va">fast</span><span class="op">)</span>,</span>
@@ -245,7 +245,7 @@ chunk stays short):</p>
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base_minutes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t_base</span><span class="op">)</span> <span class="op">*</span> <span class="fl">1000</span> <span class="op">/</span> <span class="va">B</span> <span class="op">/</span> <span class="fl">60</span>,</span>
 <span>        blockqr_minutes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t_fast</span><span class="op">)</span> <span class="op">*</span> <span class="fl">1000</span> <span class="op">/</span> <span class="va">B</span> <span class="op">/</span> <span class="fl">60</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    base_minutes blockqr_minutes </span></span>
-<span><span class="co">#&gt;             8.0             4.7</span></span></code></pre></div>
+<span><span class="co">#&gt;             9.5             5.5</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="larger-problems-stored-results">Larger problems (stored results)<a class="anchor" aria-label="anchor" href="#larger-problems-stored-results"></a>

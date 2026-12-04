@@ -82,7 +82,7 @@ t_lm  <- ex_time(fit_lm  <- lm(form, data = d), times = 1)
 t_blm <- ex_time(fit_blm <- blm(form, data = d), times = 1)
 c(lm = c(t_lm), blm = c(t_blm), speedup = round(t_lm / t_blm, 2))
 #>      lm     blm speedup 
-#>   2.601   1.064   2.440
+#>   2.688   1.269   2.120
 ```
 
 Part of the time in both fits is spent building the model matrix, which
@@ -97,7 +97,7 @@ t_base <- ex_time(f1 <- .lm.fit(X, y), times = 1)
 t_bqr  <- ex_time(f2 <- bqr_lm_fit(X, y))
 c(base = c(t_base), blockqr = c(t_bqr), speedup = round(t_base / t_bqr, 2))
 #>    base blockqr speedup 
-#>   2.197   0.802   2.740
+#>   2.398   0.980   2.450
 all.equal(f1$coefficients, f2$coefficients)
 #> [1] TRUE
 ```
@@ -136,9 +136,9 @@ by_stores
 #> # A tibble: 3 × 4
 #>   columns  base  fast speedup
 #>     <int> <dbl> <dbl>   <dbl>
-#> 1     125 0.343 0.263     1.3
-#> 2     225 1.07  0.520     2.1
-#> 3     325 2.20  0.802     2.7
+#> 1     125 0.441 0.308     1.4
+#> 2     225 1.23  0.636     1.9
+#> 3     325 2.40  0.98      2.4
 ```
 
 ``` r
@@ -205,7 +205,7 @@ t_bglm <- ex_time(
     times = 1)
 c(glm = c(t_glm), blockqr = c(t_bglm), speedup = round(t_glm / t_bglm, 2))
 #>     glm blockqr speedup 
-#>   6.797   3.113   2.180
+#>   7.766   3.760   2.070
 all.equal(coef(g1), coef(g2))
 #> [1] TRUE
 c(base = g1$iter, blockqr = g2$iter)
@@ -231,10 +231,13 @@ logistic glm() against glm with method bqr_glm.fit on 50,000 rows.
 blockqr is faster in each case, by the most in the QR step; each pair is
 labelled with its speedup.](large-model_files/figure-html/summary-1.png)
 
-The full-model gain is smaller than the QR gain because building the
-model frame and model matrix (and, for
+Here the QR step alone was 2.4x faster and the whole
+[`lm()`](https://rdrr.io/r/stats/lm.html) fit 2.1x. `blockqr` speeds up
+only the QR step: building the model frame and model matrix (and, for
 [`glm()`](https://rdrr.io/r/stats/glm.html), the bookkeeping between
-iterations) is not accelerated.
+iterations) costs the same either way, so on most machines the
+whole-model gain is the smaller of the two. Timings of a single run
+vary, so the two can come out the other way round.
 
 ## Larger problems (stored results)
 

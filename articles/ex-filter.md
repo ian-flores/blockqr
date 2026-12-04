@@ -96,11 +96,11 @@ timing
 #> # A tibble: 5 × 6
 #>   width   base  fast speedup same_values same_na
 #>   <dbl>  <dbl> <dbl>   <dbl> <lgl>       <lgl>  
-#> 1     5  0.138 0.138     1   TRUE        TRUE   
-#> 2    11  0.243 0.132     1.8 TRUE        TRUE   
-#> 3    51  1.19  0.157     7.6 TRUE        TRUE   
-#> 4   101  2.61  0.206    12.7 TRUE        TRUE   
-#> 5   501 14.0   0.560    24.9 TRUE        TRUE
+#> 1     5  0.176 0.178     1   TRUE        TRUE   
+#> 2    11  0.313 0.164     1.9 TRUE        TRUE   
+#> 3    51  1.53  0.195     7.9 TRUE        TRUE   
+#> 4   101  3.36  0.254    13.2 TRUE        TRUE   
+#> 5   501 18.0   0.660    27.3 TRUE        TRUE
 ```
 
 ``` r
