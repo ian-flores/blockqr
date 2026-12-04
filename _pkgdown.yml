@@ -17,33 +17,27 @@ template:
 
 navbar:
   structure:
-    left: [intro, example, why, benchmarks, reference, articles]
+    left: [intro, reference, benchmarks, articles, news]
     right: [search, github]
   components:
-    example:
-      text: Examples
-      menu:
-      - text: A large regression
-        href: articles/large-model.html
-      - text: Correlation and clustering on a large matrix
-        href: articles/large-matrix.html
-    why:
-      text: Why
-      href: articles/why.html
     benchmarks:
       text: Benchmarks
       href: articles/benchmarks.html
     articles:
-      text: More
+      text: Articles
       menu:
+      - text: "Example: a large regression"
+        href: articles/large-model.html
+      - text: "Example: correlation and clustering"
+        href: articles/large-matrix.html
       - text: Compatibility with base R
         href: articles/compatibility.html
-      - text: Validation
-        href: articles/validation.html
       - text: How it works
         href: articles/internals.html
-      - text: Changelog
-        href: news/index.html
+
+redirects:
+- ["articles/why.html", "articles/internals.html"]
+- ["articles/validation.html", "articles/compatibility.html"]
 
 home:
   sidebar:
@@ -86,8 +80,6 @@ articles:
   contents:
   - articles/large-model
   - articles/large-matrix
-  - articles/why
   - articles/benchmarks
   - articles/compatibility
-  - articles/validation
   - articles/internals
