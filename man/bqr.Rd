@@ -7,7 +7,9 @@
 bqr(
   x,
   tol = 1e-07,
-  nb = 32L,
+  LAPACK = FALSE,
+  ...,
+  nb = getOption("blockqr.nb", 32L),
   path = getOption("blockqr.path", "auto"),
   panel = c("level2", "level1")
 )
@@ -18,7 +20,14 @@ Non-finite values are an error, as in \code{qr()}.}
 
 \item{tol}{tolerance for detecting linear dependencies, as in \code{\link[=qr]{qr()}}.}
 
-\item{nb}{block (panel) size of the blocked algorithm.}
+\item{LAPACK}{logical, as in \code{\link[=qr]{qr()}}: if \code{TRUE}, use LAPACK via
+\code{base::qr()} (see Details).}
+
+\item{...}{further arguments passed to \code{base::qr()} when the call is
+forwarded to it, and otherwise ignored, as in \code{\link[=qr]{qr()}}.}
+
+\item{nb}{block (panel) size of the blocked algorithm. Defaults to
+\code{getOption("blockqr.nb", 32)}.}
 
 \item{path}{\code{"auto"} (blocked only for large enough problems),
 \code{"blocked"} (always use the blocked code) or \code{"base"} (always use
@@ -48,7 +57,9 @@ cancellation noise in both algorithms and are not comparable.
 
 For small problems blocking does not pay off, and with \code{path = "auto"}
 the call is forwarded to \code{base::qr(x, tol, LAPACK = FALSE)}; see
-\code{\link[=bqr_use_blocked]{bqr_use_blocked()}} for the rule.
+\code{\link[=bqr_use_blocked]{bqr_use_blocked()}} for the rule. With \code{LAPACK = TRUE} the call always
+goes to \code{base::qr(x, tol = tol, LAPACK = TRUE, ...)} (LAPACK's
+\code{dgeqp3}, which pivots differently and has no blocked counterpart here).
 }
 \examples{
 set.seed(1)

@@ -25,11 +25,11 @@ bfilter(
     can be abbreviated). If \code{"convolution"} a moving average is
     used: if \code{"recursive"} an autoregression is used.}
 
-\item{sides}{for convolution filters only. If \code{sides = 1} the
-    filter coefficients are for past values only; if \code{sides = 2}
-    they are centred around lag 0.  In this case the length of the
-    filter should be odd, but if it is even, more of the filter
-    is forward in time than backward.}
+\item{sides}{for convolution filters only. If \code{sides = 1} the filter
+coefficients are for past values only; if \code{sides = 2} they are
+centered around lag 0. In that case the length of the filter should be
+odd, but if it is even, more of the filter is forward in time than
+backward. As in \code{\link[stats:filter]{stats::filter()}}.}
 
 \item{circular}{for convolution filters only.  If \code{TRUE}, wrap
     the filter around the ends of the series, otherwise assume

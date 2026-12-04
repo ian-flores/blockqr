@@ -42,7 +42,7 @@ numeric vector or numeric matrix, as for
 \item{...}{further arguments to be passed to \code{plot.acf}.}
 
 \item{path}{\code{"auto"} (default) uses the FFT when
-\code{lag.max >= getOption("blockqr.acf_fft_min_lag", 128)} and
+\code{lag.max >= .opt_num("blockqr.acf_fft_min_lag", 128)} and
 \code{\link[stats:acf]{stats::acf()}} otherwise; \code{"blocked"} and \code{"base"} force one or the
 other. Defaults to \code{getOption("blockqr.path", "auto")}.}
 }
@@ -61,7 +61,9 @@ missingness pattern, so missing values are handled exactly as in base R.
 \details{
 Values agree with \code{\link[stats:acf]{stats::acf()}} to rounding error (absolute differences
 of order \code{1e-15} relative to the lag-0 value), not bit for bit.
-\code{type = "partial"} is passed to \code{\link[stats:acf]{stats::pacf()}}.
+\code{type = "partial"} is passed to \code{\link[stats:acf]{stats::pacf()}}, and series containing
+\code{Inf} or values whose squares overflow to \code{\link[stats:acf]{stats::acf()}}, because the
+FFT would spread such values over every lag.
 }
 \examples{
 x <- arima.sim(list(ar = 0.7), 1e4)

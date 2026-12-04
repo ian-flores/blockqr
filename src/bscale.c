@@ -1,5 +1,5 @@
 /*
- * blockqr: column centring and scaling with the exact arithmetic of
+ * blockqr: column centering and scaling with the exact arithmetic of
  * base::scale.default (src/library/base/R/scale.R, R Core Team, GPL >= 2):
  * x - center, then sum(v^2) over non-NA entries accumulated in long double
  * (as R's sum() does), sqrt(sum / max(1, n - 1)), then x / scale. One pass

@@ -16,14 +16,20 @@
 #' multithreaded with OpenMP 300 on Linux on ARM64 and 1000 elsewhere, from
 #' benchmarks on 16-core servers; with threads the direct kernel is faster
 #' below that), inner products come from blocks of a
-#' level-3 BLAS matrix product of the column-centred data. With `NA` or
+#' level-3 BLAS matrix product of the column-centered data. With `NA` or
 #' `NaN` values, the per-pair sums over the coordinates present in both
 #' observations, and their number, come from products with the missingness
 #' pattern too, and the result is rescaled exactly as [stats::dist()]
 #' does. The shortcut loses accuracy when two observations are much closer
 #' to each other than to the column means, so every such pair (squared
 #' distance below 1/64 of the sum of the two squared norms) is recomputed
-#' directly. Results agree with [stats::dist()] to rounding error.
+#' directly. Results agree with [stats::dist()] to rounding error; the
+#' direct kernel, used otherwise, gives its exact bits. Because the default
+#' cutoff depends on the thread count, the same Euclidean call can take the
+#' Gram path on one thread and the direct kernel on several, so its last
+#' bits can differ between thread counts. For a given path, every thread
+#' count gives identical results; fix `blockqr.dist_gram_min` (e.g. `Inf`
+#' for exact base R bits) to make them independent of `threads`.
 #'
 #' `method = "binary"` on data containing `Inf` is passed to
 #' [stats::dist()], which warns once per non-finite value.
@@ -49,7 +55,8 @@ bdist <- function(x, method = "euclidean", diag = FALSE, upper = FALSE,
                   p = 2, threads = getOption("blockqr.threads"),
                   path = getOption("blockqr.path", "auto"))
 {
-    path <- match.arg(path, c("auto", "blocked", "base"))
+    path <- .check_path(path)
+    threads <- .threads(threads)
     if (!is.na(pmatch(method, "euclidian")))
         method <- "euclidean"
     METHODS <- c("euclidean", "maximum", "manhattan", "canberra", "binary",
@@ -63,18 +70,20 @@ bdist <- function(x, method = "euclidean", diag = FALSE, upper = FALSE,
     N <- nrow(x)
     use_fast <- switch(path, blocked = TRUE, base = FALSE,
                        as.double(N) * N * ncol(x) >=
-                           getOption("blockqr.dist_work_min", 1e6))
+                           .opt_num("blockqr.dist_work_min", 1e6))
     if (use_fast && imethod == 5L && is.numeric(x) && any(is.infinite(x)))
         use_fast <- FALSE
     if (!use_fast) {
+        .route(path, "bdist", "base R (stats::dist)")
         d <- .with_call(stats::dist(x, method = METHODS[imethod], diag = diag,
                                     upper = upper, p = p), sys.call())
         attr(d, "call") <- match.call()
         return(d)
     }
-    threads <- .threads(threads)
-    gram_min <- getOption("blockqr.dist_gram_min", .dist_gram_default(threads))
+    gram_min <- .opt_num("blockqr.dist_gram_min", .dist_gram_default(threads))
     gram <- ncol(x) >= gram_min
+    .route(path, "bdist", if (imethod == 1L && gram) "blocked kernel (Gram path)"
+                          else "blocked kernel (direct)")
     attrs <- if (imethod == 6L)
         list(Size = N, Labels = dimnames(x)[[1L]], Diag = diag,
              Upper = upper, method = METHODS[imethod],
@@ -131,17 +140,22 @@ bdist <- function(x, method = "euclidean", diag = FALSE, upper = FALSE,
 
 # Thread count for functions without a 'threads' argument (and the default
 # for those with one): getOption("blockqr.threads"), else the physical cores.
-.threads <- function(threads = getOption("blockqr.threads"))
+.threads <- function(threads = getOption("blockqr.threads"),
+                     call = sys.call(-1L))
 {
     if (is.null(threads)) return(.default_threads())
     t <- suppressWarnings(as.integer(threads))
-    if (length(t) != 1L || is.na(t) || t < 1L || !is.numeric(threads))
-        stop("'threads' must be a single positive whole number")
+    if (length(t) != 1L || is.na(t) || t < 1L || !is.numeric(threads) ||
+        t != threads)
+        stop(errorCondition(
+            "'threads' must be a single positive whole number (see option blockqr.threads)",
+            call = call))
     t
 }
 
 # Number of physical cores, looked up once per session (detectCores() is
-# slow: about 20 ms per call on macOS).
+# slow: about 20 ms per call on macOS), capped by OMP_THREAD_LIMIT and, under
+# R CMD check --as-cran (_R_CHECK_LIMIT_CORES_), at 2 as CRAN requires.
 .default_threads <- function()
 {
     n <- .blockqr_cache$threads
@@ -151,5 +165,9 @@ bdist <- function(x, method = "euclidean", diag = FALSE, upper = FALSE,
         n <- if (is.na(n) || n < 1L) 1L else as.integer(n)
         .blockqr_cache$threads <- n
     }
+    lim <- suppressWarnings(as.integer(Sys.getenv("OMP_THREAD_LIMIT")))
+    if (!is.na(lim) && lim >= 1L) n <- min(n, lim)
+    chk <- Sys.getenv("_R_CHECK_LIMIT_CORES_")
+    if (nzchar(chk) && !identical(tolower(chk), "false")) n <- min(n, 2L)
     n
 }

@@ -139,7 +139,7 @@ identical(as.numeric(bdist(presence, "binary", threads = 2, path = "blocked")),
 (standard on Linux and Windows). Euclidean distances also use your BLAS,
 which may be multithreaded.
 
-## Centring and scaling: `bscale()`
+## Centering and scaling: `bscale()`
 
 Bit-for-bit the same as `scale()`, attributes included:
 

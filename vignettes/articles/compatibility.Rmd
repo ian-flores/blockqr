@@ -37,7 +37,7 @@ For every function:
 | function | values | same as base R, exactly |
 |---|---|---|
 | `blm()`, `bqr_glm.fit()`, `bqr()` | agree to rounding (about `1e-15` relative on well-conditioned designs) | rank, pivoting, `NA` coefficients, object layout, errors |
-| `bcor()`, `bcov()`, `bvar()` | agree to rounding (about `1e-16` relative); Kendall: identical | `NA` pattern for every `use =` option, dimnames, clamping to [-1, 1], errors, "standard deviation is zero" warning |
+| `bcor()`, `bcov()`, `bvar()` | agree to rounding (typically `1e-16` to `1e-14` relative; `use = "pairwise.complete.obs"` on badly scaled data up to about `1e-11`, see below); Kendall: identical | `NA` pattern for every `use =` option, dimnames, clamping to [-1, 1], errors, "standard deviation is zero" warning |
 | `bdist()` | agree to rounding (about `1e-15` relative); binary: identical | `NA` handling and rescaling when coordinates are missing, all attributes except `call` |
 | `bscale()` | identical, bit for bit | `"scaled:center"` / `"scaled:scale"` attributes, dimnames, errors |
 | `bacf()` | agree to rounding (about `1e-15` relative to the lag-0 value) | every component of the `"acf"` object except the values |
@@ -54,7 +54,12 @@ For every function:
    are equal in base R can differ in the last bit, which can change a rank
    or the order in which `hclust()` merges. Set
    `options(blockqr.dist_gram_min = Inf)` to get base R's exact bits from
-   euclidean `bdist()`.
+   euclidean `bdist()`. Pairwise-complete correlations
+   (`use = "pairwise.complete.obs"`) use a one-pass formula and recompute
+   with base R's two-pass loop any pair that would lose more than about
+   three digits; pairs within that limit can differ more than usual on
+   badly scaled data (a large common offset such as `1e8` with missingness
+   that differs between pairs), by up to about `1e-11` in our tests.
 2. **A column right at the rank tolerance.** The decision to drop a column
    can differ from base R when the column's remaining relative norm is
    within about `1e-9` of `tol`. Real data essentially never lands there,
@@ -65,7 +70,7 @@ For every function:
    `blockqr`'s coefficients are about 40 times further from the exact
    answer than base R's; on random ill-conditioned designs about as far.
    Both stay far inside what the condition number allows.
-4. **`glm()` with `method = bqr_glm.fit`.** Pass the name,
+4. **`glm()` with `bqr_glm.fit()`.** Pass the name,
    `method = "bqr_glm.fit"`, with `blockqr` attached. If you pass the
    function itself, `fit$method` stores the whole function. `glm()` also
    fills in default `control` settings only for `"glm.fit"`, so

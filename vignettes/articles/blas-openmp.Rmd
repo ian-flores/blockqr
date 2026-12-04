@@ -395,7 +395,7 @@ What this means in practice:
 * **QR and model fits** (`bqr()`, `blm()`, `bqr_glm.fit()`). All their
   speed comes through BLAS. With the reference BLAS the same calls run in
   plain, untuned code on one core, and the blocked QR is then *slower*
-  than base R's: 0.6-0.9x for the QR and 0.45-0.8x for least squares,
+  than base R's: 0.6-0.9x for the QR and 0.4-0.8x for least squares,
   at every size measured. So `path = "auto"` detects the reference BLAS
   (R's `Rblas`, or a netlib `libblas`) and leaves these fits to base R;
   on Windows, where the BLAS cannot be identified, it assumes `Rblas.dll`.
