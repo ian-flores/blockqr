@@ -27,7 +27,8 @@ Options:
 \item \code{blockqr.threads}: threads for \code{\link[=bdist]{bdist()}} and \code{\link[=bfilter]{bfilter()}} (OpenMP
 builds only; default: number of physical cores).
 \item QR: \code{blockqr.nb} (block size, default 32), \code{blockqr.p_min},
-\code{blockqr.work_min} (see \code{\link[=bqr_use_blocked]{bqr_use_blocked()}}).
+\code{blockqr.work_min}, \code{blockqr.tall_max}, \code{blockqr.tall_p_min} (see
+\code{\link[=bqr_use_blocked]{bqr_use_blocked()}}).
 \item Cutoffs for \code{"auto"}: \code{blockqr.cov_work_min}, \code{blockqr.dist_work_min},
 \code{blockqr.dist_gram_min}, \code{blockqr.scale_min},
 \code{blockqr.acf_fft_min_lag}, \code{blockqr.filter_min_len},

@@ -14,3 +14,4 @@
 ^cran-comments\.md$
 ^validation$
 ^Rplots\.pdf$
+^\.claude$

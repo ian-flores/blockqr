@@ -140,6 +140,32 @@ for (m in c("arm", "x86")) if (nzchar(gcp_dir(m)))
         distN_path = "direct_sec",
         misc1 = read_gcp(m, "misc-1.csv"), miscN = read_gcp(m, "misc-16.csv"))
 
+# very tall matrices with all cores on the Linux servers (bench_tall.R)
+tall <- list()
+for (m in c("arm", "x86")) if (nzchar(gcp_dir(m))) {
+    f <- c("tall-qr-default.csv", "tall-qr-extra-default.csv")
+    f <- f[file.exists(file.path(gcp_dir(m), f))]
+    tall[[m]] <- do.call(rbind, lapply(f, function(x) read_gcp(m, x)))
+}
+tall_sp <- function(m, a, b) {
+    t <- tall[[m]]; t <- t[!duplicated(t[c("n", "p", "method")]), ]
+    w <- reshape(t[, c("n", "p", "method", "median_sec")],
+        idvar = c("n", "p"), timevar = "method", direction = "wide")
+    names(w) <- sub("^median_sec\\.", "", names(w))
+    w$ls <- w$lmfit_Cdqrls / w$lmfit_bqr; w$qrs <- w$qr_dqrdc2 / w$bqr
+    w[!is.na(w$ls), ]
+}
+tall_w <- lapply(setNames(names(tall), names(tall)), tall_sp)
+tall_m <- function(m, meth) with(tall[[m]], median_sec[method == meth & n == 1e5 & p == 200][1])
+# the rule's tall-matrix condition on a Linux server with BLAS threads
+auto_tall <- function(n, p) p >= 300 | n / p <= 300
+
+# larger grid, 16 threads: Gram path time / direct kernel time
+dp16 <- lapply(setNames(c("arm", "x86"), c("arm", "x86")), function(m)
+    if (nzchar(gcp_dir(m)) && file.exists(file.path(gcp_dir(m), "dist-paths-16.csv")))
+        read_gcp(m, "dist-paths-16.csv"))
+dp_x86_ratio <- with(dp16$x86, gram_sec / direct_sec)
+
 # base seconds (1 thread) and speedups (1 thread, all cores) for one case
 key_cases <- function(d) {
     qr <- function(th) { r <- d$qr[d$qr$threads == th & d$qr$design == "random" &
@@ -175,6 +201,10 @@ summ <- lapply(machines, key_cases)
 fmt_x <- function(v) ifelse(v >= 10, sprintf("%.0fx", v), sprintf("%.1fx", v))
 fmt_s <- function(v) ifelse(v >= 10, sprintf("%.0f s", v),
                      ifelse(v >= 0.1, sprintf("%.2f s", v), sprintf("%.0f ms", 1000 * v)))
+rng <- function(v, f = fmt_x) {
+    v <- range(v, na.rm = TRUE); f <- f(v)
+    if (f[1] == f[2]) f[1] else paste0(f[1], "-", f[2])
+}
 speed <- data.frame(case = summ[[1]]$case, check.names = FALSE)
 base_t <- speed
 for (m in names(summ)) {
@@ -214,8 +244,16 @@ knitr::kable(speed, align = c("l", rep("r", ncol(speed) - 1)))
 * **With many threads, base R's `qr()` speeds up on the Linux servers**
   (it gets slower on the Mac), so the "all cores" gain for models is
   smaller there, and very tall, moderately wide fits (100,000 x 200) are
-  roughly even. From 500 columns, or 10,000 rows, `blockqr` stays well
-  ahead.
+  roughly even with the blocked code (the all-cores points for `lm()` and
+  `glm()` in the chart were measured with it). So on Linux with a
+  multithreaded BLAS, `path = "auto"` now leaves such fits (under 300
+  columns and more than 300 rows per column) to base R, and they run at
+  base R's speed: `blm()` is
+  `r rng(sapply(names(tall), function(m) tall_m(m, "lm") / tall_m(m, "blm_after")), function(v) sprintf("%.2fx", v))`
+  and `bqr_glm.fit`
+  `r rng(sapply(names(tall), function(m) tall_m(m, "glm") / tall_m(m, "glm_bqr_after")), function(v) sprintf("%.2fx", v))`
+  there. From 300 columns, or 300 or fewer rows per column, `blockqr`
+  stays ahead.
 * **The Mac's "all cores" figures for `dist()` and `filter()`** come from
   a build with OpenMP (gcc, 8 threads). The default macOS toolchain builds
   without it, so there those functions run on one thread.
@@ -235,10 +273,6 @@ details <- function(summary, tab, align) {
     print(knitr::kable(tab, row.names = FALSE, align = align))
     cat("\n\n</details>\n\n")
 }
-rng <- function(v, f = fmt_x) {
-    v <- range(v, na.rm = TRUE); f <- f(v)
-    if (f[1] == f[2]) f[1] else paste0(f[1], "-", f[2])
-}
 qr_wide <- function(q) {
     q <- q[q$design == "random", c("threads", "n", "p", "method", "median_sec")]
     w <- reshape(q, idvar = c("threads", "n", "p"), timevar = "method",
@@ -248,10 +282,12 @@ qr_wide <- function(q) {
     w[order(w$threads, w$n, w$p), ]
 }
 qw <- lapply(machines, function(d) qr_wide(d$qr))
-# path = "auto" sends a QR to blockqr when p >= 64 and n * p^2 >= 2e8
+# path = "auto" sends a QR to blockqr when p >= 64 and n * p^2 >= 2e8,
+# and on Linux with BLAS threads also p >= 300 or n / p <= 300
 # (cases the rule sends to blockqr that are still slower than base R)
 auto_bad <- unlist(lapply(mkeys, function(k) {
-    w <- qw[[k]]; s <- w$p >= 64 & w$n * w$p^2 >= 2e8
+    w <- qw[[k]]; s <- w$p >= 64 & w$n * w$p^2 >= 2e8 &
+        (k == "mac" | w$threads == "1" | auto_tall(w$n, w$p))
     ls <- w$lmfit_Cdqrls / w$lmfit_bqr_nb32
     c(with(w[s & w$speedup <= 1, ], if (length(n))
           sprintf("the QR at %s x %d (%s, %s)", format(n, big.mark = ",", scientific = FALSE), p,
@@ -301,6 +337,23 @@ show where the `path = "auto"` cutoff comes from.
   columns on the Mac, and 100,000 rows with 10-50 columns on the Linux
   servers. That is why `path = "auto"` sends a problem to base R unless
   `p >= 64` and `n * p^2 >= 2e8`. `r auto_text`
+* **Very tall matrices with BLAS threads on Linux.** On the Linux servers
+  with all cores, base R's least squares catches up with the blocked code
+  when there are many rows per column and few columns: at 100,000 x 100
+  the blocked fit is `r rng(sapply(tall_w, function(w) w$ls[w$n == 1e5 & w$p == 100]), function(v) sprintf("%.2fx", v))`
+  and at 100,000 x 200 `r rng(sapply(tall_w, function(w) w$ls[w$n == 1e5 & w$p == 200]), function(v) sprintf("%.2fx", v))`
+  of base R's speed. From 300 columns it wins at every height measured
+  (`r rng(unlist(lapply(tall_w, function(w) w$ls[w$p >= 300])), function(v) sprintf("%.2fx", v))`, up to
+  `r format(floor(max(unlist(lapply(tall_w, function(w) (w$n / w$p)[w$p >= 300])))), big.mark = ",")`
+  rows per column), and below 300 columns it wins up to 300 rows per column
+  (`r rng(unlist(lapply(tall_w, function(w) w$ls[w$p < 300 & w$n / w$p <= 300])), function(v) sprintf("%.2fx", v))`
+  on x86). So where the BLAS runs more than one thread on Linux,
+  `path = "auto"` also requires `p >= 300` or `n / p <= 300`
+  (`bqr_use_blocked()`'s `tall_p_min` and `tall_max`); every case in these
+  grids that the full rule sends to `blockqr` is faster, by at least
+  `r sprintf("%.2fx", min(unlist(lapply(tall_w, function(w) w$ls[auto_tall(w$n, w$p)]))))`
+  for least squares. With one thread, and on the Mac, the condition does
+  not apply.
 
 ```{r qr-alt}
 qr_alt <- vapply(mkeys, function(k) {
@@ -398,11 +451,18 @@ models_alt <- vapply(mkeys, function(k) {
   so `blockqr` is `r sprintf("%.1fx", lmN[["mac"]])` (`lm()`) and
   `r sprintf("%.1fx", glN[["mac"]])` (`glm()`) faster.
 * **With all cores on the Linux servers**, base R speeds up, and these
-  tall, moderately wide fits are roughly even: `blm()` is
+  tall, moderately wide fits were roughly even with the blocked code
+  (shown in the chart): `blm()` was
   `r rng(lmN[c("arm", "x86")], function(v) sprintf("%.2fx", v))` and
   `bqr_glm.fit` `r rng(glN[c("arm", "x86")], function(v) sprintf("%.2fx", v))`.
-  With more columns, or fewer rows, `blockqr` pulls ahead again (see the
-  QR section above).
+  With a multithreaded BLAS on Linux, `path = "auto"` now gives such fits
+  (100,000 rows per 200 columns is 500 rows per column) to base R's code,
+  so they take base R's time
+  (`r rng(sapply(names(tall), function(m) tall_m(m, "lm") / tall_m(m, "blm_after")), function(v) sprintf("%.2fx", v))`
+  for `blm()`,
+  `r rng(sapply(names(tall), function(m) tall_m(m, "glm") / tall_m(m, "glm_bqr_after")), function(v) sprintf("%.2fx", v))`
+  for `bqr_glm.fit` in a later run). With more columns, or fewer rows,
+  `blockqr` pulls ahead again (see the QR section above).
 
 ```{r models-tabs, results = "asis", fig.height = 3.6, fig.alt = models_alt}
 for (k in mkeys) {
@@ -551,11 +611,15 @@ section. Largest relative difference from `dist()` on any machine:
   (8 threads, a build with OpenMP via gcc; the default macOS toolchain
   has no OpenMP) the threaded direct kernel is as fast or faster up to
   about 100 columns. On ARM (16 threads) the Gram path is faster at
-  3,000 rows up to 100 columns and the direct kernel at 500. On x86
-  (16 threads) the Gram path is *slower than base R* at 3,000 rows with
-  4 to 16 columns, because the BLAS's threads and `bdist()`'s compete,
-  while the direct kernel is faster from 4 columns up; so there `bdist()`
-  uses the direct kernel below 1,000 columns.
+  3,000 rows up to 100 columns and the direct kernel at 500; but a larger
+  grid (5,000 to 20,000 rows by 4 to 500 columns) shows that from 10,000 rows the
+  direct kernel wins below 200-300 columns and the Gram path from 300, so
+  ARM Linux uses the Gram path from 300 columns. On x86 (16 threads) the
+  Gram path is *slower than base R* at 3,000 rows with 4 to 16 columns,
+  because the BLAS's threads and `bdist()`'s compete, and slower than the
+  direct kernel at every size of the larger grid (`r rng(dp_x86_ratio)`
+  the direct kernel's time, up to 500 columns), so there `bdist()` uses
+  the direct kernel below 1,000 columns.
 * **Other methods** (direct kernel) gain little on one thread, and
   canberra and minkowski are about even with base R. With threads they
   are `r rng(unlist(lapply(machines, function(d) { r <- d$distN[!d$distN$method %in% c("euclidean", "binary") & d$distN$p == 100, ]; r$base_sec / r$direct_sec })))`

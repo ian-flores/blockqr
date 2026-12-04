@@ -8,13 +8,15 @@ bqr_use_blocked(
   n,
   p,
   p_min = getOption("blockqr.p_min", 64),
-  work_min = getOption("blockqr.work_min", 2e+08)
+  work_min = getOption("blockqr.work_min", 2e+08),
+  tall_max = getOption("blockqr.tall_max", .tall_max_default()),
+  tall_p_min = getOption("blockqr.tall_p_min", 300)
 )
 }
 \arguments{
 \item{n, p}{number of rows and columns.}
 
-\item{p_min, work_min}{thresholds, see Details.}
+\item{p_min, work_min, tall_max, tall_p_min}{thresholds, see Details.}
 }
 \value{
 \code{TRUE} or \code{FALSE}.
@@ -22,13 +24,35 @@ bqr_use_blocked(
 \description{
 With \code{path = "auto"}, \code{\link[=bqr]{bqr()}}, \code{\link[=bqr_lm.fit]{bqr_lm.fit()}}, \code{\link[=blm]{blm()}} and
 \code{\link[=bqr_glm.fit]{bqr_glm.fit()}} use the blocked algorithm only when
-\code{p >= p_min} (default 64) and \code{n * p^2 >= work_min} (default 2e8); otherwise they forward to the
-unblocked base R code (\code{qr()}, \code{.lm.fit()}), which is as fast or faster
-there. The defaults come from the package benchmarks
-(\code{system.file("bench", "RESULTS.md", package = "blockqr")}) and can be changed with
-\code{options(blockqr.p_min = , blockqr.work_min = )}.
+\code{p >= p_min} (default 64), \code{n * p^2 >= work_min} (default 2e8), and
+either \code{n / p <= tall_max} or \code{p >= tall_p_min} (default 300);
+otherwise they forward to the unblocked base R code (\code{qr()},
+\code{.lm.fit()}), which is as fast or faster there.
+}
+\details{
+The \code{tall_max} condition matters only on Linux with a multithreaded
+BLAS. There the BLAS speeds up base R's column-at-a-time code, while the
+blocked algorithm's many small BLAS calls gain little from threads, so on
+very tall, moderately wide matrices the two are even. On 16-core Linux
+servers with OpenBLAS the blocked least-squares fit was 1.02-1.3x
+faster up to \code{n / p = 300}, about even at 400 and up to 1.7x \emph{slower}
+above that with fewer than 300 columns (0.90x at 100,000 x 200), while
+from 300 columns it was faster at every height measured (1.2-3.8x, up
+to \verb{n / p = 3,333}). The default \code{tall_max} is therefore 300 on Linux
+when the BLAS reports more than one thread (detected for OpenBLAS,
+FlexiBLAS, MKL and BLIS), and \code{Inf} otherwise: with a single-threaded
+BLAS the blocked code wins at every shape the other conditions send to
+it, and on macOS base R's code gets slower with BLAS threads, not
+faster. The BLAS thread count is read on every call, so changing it at
+run time (e.g. with \code{RhpcBLASctl::blas_set_num_threads()}) takes effect.
+
+The defaults come from the package benchmarks
+(\code{system.file("bench", "RESULTS.md", package = "blockqr")}) and can be
+changed with \code{options(blockqr.p_min = , blockqr.work_min = , blockqr.tall_max = , blockqr.tall_p_min = )}.
 }
 \examples{
 bqr_use_blocked(100, 5)
 bqr_use_blocked(1e4, 200)
+bqr_use_blocked(1e6, 200, tall_max = 300)   # very tall: base R
+bqr_use_blocked(1e6, 500, tall_max = 300)   # wide enough: blocked
 }
