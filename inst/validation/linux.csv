@@ -1,0 +1,8 @@
+check,tool,result
+Test suite (1000 random cases per function),reference BLAS and LAPACK,"34,095 checks, 0 failures"
+Test suite (1000 random cases per function),OpenBLAS,"34,095 checks, 0 failures"
+Test suite (1000 random cases per function),Intel MKL,"34,095 checks, 0 failures"
+Memory and undefined behaviour,gcc ASan + UBSan (rocker/r-devel-san),"21,847 checks pass, no reports"
+Memory and undefined behaviour,clang ASan + UBSan (wch1/r-debug),"21,847 checks pass, no reports"
+Memory,valgrind,0 errors
+PROTECT errors,rchk,none

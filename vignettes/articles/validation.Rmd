@@ -30,8 +30,8 @@ folder.
 | R's own tests | R's regression tests and help examples, run with `blockqr` in place of base R | `r r <- read("r-regtests.csv"); if (is.null(r)) "" else sprintf("%d of %d files identical; the rest differ only by rounding", sum(r$same), nrow(r))` |
 | Other packages | tests and examples of `r p <- read("revdep.csv"); if (is.null(p)) "" else length(unique(sub("__.*", "", p$file)))` packages, run with `blockqr` in place of base R | `r if (is.null(p)) "" else sprintf("%d of %d scripts identical; the rest differ only by rounding", sum(p$same), nrow(p))` |
 | Threads | every threaded kernel at 1, 2, 3 and 8 threads | bit-identical |
-| BLAS libraries | the test suite with reference BLAS, OpenBLAS and Intel MKL | see below |
-| Memory checkers | AddressSanitizer and UndefinedBehaviorSanitizer (gcc and clang), valgrind, rchk | see below |
+| BLAS libraries | the test suite with reference BLAS, OpenBLAS and Intel MKL | all pass |
+| Memory checkers | AddressSanitizer and UndefinedBehaviorSanitizer (gcc and clang), valgrind, rchk | no reports |
 | Accuracy | error against a 256-bit reference on hard inputs | as accurate as base R or more, except some ill-conditioned regressions (below) |
 | Coverage | lines of R and C code run by the tests | `r cv <- read("coverage.csv"); if (is.null(cv)) "" else sprintf("%.0f%% overall, %.0f%% of the C code", 100 * sum(cv$covered) / sum(cv$lines), 100 * with(cv[grepl("^src", cv$filename), ], sum(covered) / sum(lines)))` |
 
@@ -152,6 +152,8 @@ default). This also found that `bcor()` ignored the `blockqr.threads`
 option; fixed.
 
 ## BLAS libraries and memory checkers
+
+On x86-64 Linux (Ubuntu 24.04, R 4.6.2; the sanitizers use R-devel):
 
 ```{r}
 l <- read("linux.csv")
