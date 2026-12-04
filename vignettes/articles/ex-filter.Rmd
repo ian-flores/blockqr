@@ -24,6 +24,7 @@ there it runs on one thread.
 
 ```{r setup}
 library(blockqr)
+library(tibble)
 source("_example-helpers.R")
 omp <- .Call(blockqr:::C_has_openmp)
 c(OpenMP = omp, cores = parallel::detectCores())
@@ -38,11 +39,14 @@ heavy noise, and a few short dropouts where the sensor recorded nothing
 ```{r data}
 set.seed(4)
 n <- 100 * 60 * 60 * 24
-t <- seq_len(n) / 100                       # seconds
-signal <- 2 * sin(2 * pi * t / 86400) + 1.5 * sin(2 * pi * t / 300) +
-    rnorm(n, sd = 3)
-for (start in sample(n - 500, 20)) signal[start + 0:499] <- NA
-c(readings = n, missing = sum(is.na(signal)))
+sensor <- tibble(
+    time    = seq_len(n) / 100,             # seconds
+    reading = 2 * sin(2 * pi * time / 86400) + 1.5 * sin(2 * pi * time / 300) +
+              rnorm(n, sd = 3)
+)
+for (start in sample(n - 500, 20)) sensor$reading[start + 0:499] <- NA
+sensor
+c(readings = n, missing = sum(is.na(sensor$reading)))
 ```
 
 ## Moving averages of growing width
@@ -56,28 +60,31 @@ are in the same places:
 widths <- c(5, 11, 51, 101, 501)
 runs <- lapply(widths, function(k) {
     w <- rep(1 / k, k)
-    t_base <- ex_time(filter(signal, w), times = if (k <= 11) 3 else 1)
-    t_fast <- ex_time(bfilter(signal, w), times = 3)
+    t_base <- ex_time(filter(sensor$reading, w), times = if (k <= 11) 3 else 1)
+    t_fast <- ex_time(bfilter(sensor$reading, w), times = 3)
     a <- attr(t_base, "value"); b <- attr(t_fast, "value")
-    data.frame(width = k, base = as.numeric(t_base), fast = as.numeric(t_fast),
-               same_values = isTRUE(all.equal(a, b)),
-               same_na = identical(is.na(a), is.na(b)))
+    tibble(width       = k,
+           base        = as.numeric(t_base),
+           fast        = as.numeric(t_fast),
+           speedup     = round(base / fast, 1),
+           same_values = isTRUE(all.equal(a, b)),
+           same_na     = identical(is.na(a), is.na(b)))
 })
 timing <- do.call(rbind, runs)
-transform(timing, speedup = round(base / fast, 1))
+timing
 ```
 
 ```{r timing-chart, fig.alt = "Paired horizontal bars of seconds taken by filter() and bfilter() for centred moving averages of 11, 101 and 501 terms on 8.64 million readings. The filter() bar grows roughly in proportion to the width; the bfilter() bar grows much more slowly. Each pair is labelled with the speedup."}
 show <- timing[timing$width %in% c(11, 101, 501), ]
-ex_time_chart(data.frame(case = sprintf("%d terms", show$width),
-                         base = show$base, fast = show$fast),
+ex_time_chart(tibble(case = sprintf("%d terms", show$width),
+                     base = show$base, fast = show$fast),
               title = "Moving average of one day at 100 Hz",
               base_label = "filter()", fast_label = "bfilter()")
 ```
 
 ```{r speedup-chart, fig.alt = "Line chart of bfilter() speedup over filter() against the filter width, on log scales. At 5 terms the speedup is about 1x, because bfilter() hands filters under 8 terms to filter(). It rises with the width, to several times faster at 101 and 501 terms."}
-ex_speedup_chart(data.frame(x = timing$width, speedup = timing$base / timing$fast,
-                            group = "bfilter()"),
+ex_speedup_chart(tibble(x = timing$width, speedup = timing$base / timing$fast,
+                        group = "bfilter()"),
                  xlab = "filter width (terms)",
                  title = "Speedup by filter width, 8.64 million readings")
 ```
@@ -94,14 +101,14 @@ cycle under the noise. The first 20 minutes (every tenth raw reading is
 drawn):
 
 ```{r plot, fig.height = 4, fig.alt = "Chart of the first 20 minutes of the signal. Beige points show the raw noisy readings spread over about plus or minus 8; a dark red line shows the 501-term moving average, a smooth wave of amplitude about 1.5 that repeats every 5 minutes."}
-smooth <- bfilter(signal, rep(1 / 501, 501))
+smooth <- bfilter(sensor$reading, rep(1 / 501, 501))
 first <- seq_len(120000)
 raw <- first[first %% 10 == 0]
 op <- par(bg = ex_pal$bg, col.axis = ex_pal$muted, fg = ex_pal$muted,
           las = 1, mar = c(4.5, 4, 1, 1), cex.axis = 0.85)
-plot(t[raw] / 60, signal[raw], pch = 16, cex = 0.25, col = ex_pal$base,
+plot(sensor$time[raw] / 60, sensor$reading[raw], pch = 16, cex = 0.25, col = ex_pal$base,
      ylim = c(-8, 8), xlab = "minutes", ylab = "reading", col.lab = ex_pal$ink)
-lines(t[first] / 60, smooth[first], col = ex_pal$fast, lwd = 2.5)
+lines(sensor$time[first] / 60, smooth[first], col = ex_pal$fast, lwd = 2.5)
 par(op)
 ```
 
@@ -116,8 +123,8 @@ dir <- system.file("bench", "gcp", "arm", package = "blockqr")
 read_filter <- function(file, label) {
     d <- read.csv(file.path(dir, file))
     d <- d[d$kernel == "filter", ]
-    data.frame(x = as.numeric(sub(".*k=", "", d$size)), speedup = d$speedup,
-               group = label)
+    tibble(x = as.numeric(sub(".*k=", "", d$size)), speedup = d$speedup,
+           group = label)
 }
 ex_speedup_chart(rbind(read_filter("misc-1.csv", "1 thread"),
                        read_filter("misc-16.csv", "16 threads")),

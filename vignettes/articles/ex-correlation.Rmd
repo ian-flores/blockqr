@@ -21,6 +21,7 @@ gap is usually larger.
 
 ```{r}
 library(blockqr)
+library(tibble)
 sessionInfo()$BLAS
 ```
 
@@ -34,13 +35,15 @@ stock's sector (one of ten), and noise.
 set.seed(11)
 n_days   <- 5000
 n_stocks <- 1000
-sector   <- rep(1:10, length.out = n_stocks)
-market   <- rnorm(n_days, sd = 0.010)
+market   <- rnorm(n_days, sd = 0.010)                    # one move per day
 sectors  <- matrix(rnorm(n_days * 10, sd = 0.008), n_days, 10)
-beta     <- runif(n_stocks, 0.6, 1.4)
-returns  <- outer(market, beta) + sectors[, sector] +
+stocks   <- tibble(ticker = sprintf("stock%04d", seq_len(n_stocks)),
+                   sector = rep(1:10, length.out = n_stocks),
+                   beta   = runif(n_stocks, 0.6, 1.4))
+stocks
+returns  <- outer(market, stocks$beta) + sectors[, stocks$sector] +
     matrix(rnorm(n_days * n_stocks, sd = 0.015), n_days, n_stocks)
-colnames(returns) <- sprintf("stock%04d", seq_len(n_stocks))
+colnames(returns) <- stocks$ticker
 dim(returns)
 ```
 
@@ -57,9 +60,9 @@ complete <- do.call(rbind, lapply(sizes, function(p) {
     base <- ex_time(cor(x), times = 1)
     fast <- ex_time(bcor(x))
     stopifnot(isTRUE(all.equal(attr(base, "value"), attr(fast, "value"))))
-    data.frame(stocks = p, base = c(base), fast = c(fast))
+    tibble(stocks = p, base = c(base), fast = c(fast),
+           speedup = round(base / fast, 1))
 }))
-complete$speedup <- round(complete$base / complete$fast, 1)
 complete
 ```
 
@@ -102,9 +105,9 @@ pairwise <- do.call(rbind, lapply(sizes, function(p) {
     base <- ex_time(cor(x, use = "pairwise.complete.obs"), times = 1)
     fast <- ex_time(bcor(x, use = "pairwise.complete.obs"))
     stopifnot(isTRUE(all.equal(attr(base, "value"), attr(fast, "value"))))
-    data.frame(stocks = p, base = c(base), fast = c(fast))
+    tibble(stocks = p, base = c(base), fast = c(fast),
+           speedup = round(base / fast, 1))
 }))
-pairwise$speedup <- round(pairwise$base / pairwise$fast, 1)
 pairwise
 ```
 
@@ -117,19 +120,19 @@ one, but it is still several times faster.
 
 ```{r growth, fig.alt = "Line chart of the speedup of bcor() over cor() against the number of stocks (250, 500, 1,000), one line for complete data and one for pairwise-complete data with missing values. Both lines rise with the number of stocks and stay above the dashed 1x line."}
 ex_speedup_chart(
-    rbind(data.frame(x = complete$stocks, speedup = complete$base / complete$fast,
-                     group = "complete data"),
-          data.frame(x = pairwise$stocks, speedup = pairwise$base / pairwise$fast,
-                     group = "pairwise, with NAs")),
+    rbind(tibble(x = complete$stocks, speedup = complete$base / complete$fast,
+                 group = "complete data"),
+          tibble(x = pairwise$stocks, speedup = pairwise$base / pairwise$fast,
+                 group = "pairwise, with NAs")),
     xlab = "stocks (columns), 5,000 days",
     title = "bcor() vs cor(), live run when this page was built")
 ```
 
 ```{r full-size, fig.height = 3.2, fig.alt = "Paired horizontal bar chart of seconds for the 1,000-stock correlation matrix, base R cor() against bcor(), for complete data and for pairwise-complete data with missing values. The bcor() bars are much shorter and each pair is labelled with its speedup."}
-ex_time_chart(data.frame(
-    case = c("complete data", "pairwise, with NAs"),
-    base = c(complete$base[3], pairwise$base[3]),
-    fast = c(complete$fast[3], pairwise$fast[3])),
+ex_time_chart(tribble(
+    ~case,                 ~base,              ~fast,
+    "complete data",       complete$base[3],   complete$fast[3],
+    "pairwise, with NAs",  pairwise$base[3],   pairwise$fast[3]),
     title = "1,000 stocks x 5,000 days", fast_label = "bcor()",
     base_label = "cor()")
 ```
@@ -146,7 +149,7 @@ The correlation matrix recovers the ten sectors:
 
 ```{r}
 tree <- hclust(as.dist(1 - r_fast), method = "average")
-table(found = cutree(tree, k = 10), sector = sector)
+table(found = cutree(tree, k = 10), sector = stocks$sector)
 ```
 
 ## Larger problems (stored results)
@@ -167,8 +170,8 @@ labels <- c(cor_1e5_1000  = "100,000 x 1,000",
             pcor_2e4_2000 = "20,000 x 2,000, NAs")
 sc$case <- labels[sc$case]
 sc <- sc[order(sc$base_sec), ]
-ex_time_chart(data.frame(case = sc$case, base = sc$base_sec,
-                         fast = sc$blockqr_sec),
+ex_time_chart(tibble(case = sc$case, base = sc$base_sec,
+                     fast = sc$blockqr_sec),
               title = "Stored: 16-core Xeon, all cores",
               fast_label = "bcor()", base_label = "cor()")
 ```

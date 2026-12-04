@@ -22,6 +22,7 @@ gap is usually larger.
 ```{r}
 library(blockqr)
 library(splines)
+library(tibble)
 sessionInfo()$BLAS
 ```
 
@@ -33,22 +34,21 @@ weekday, and noise.
 
 ```{r}
 make_sales <- function(n, n_stores) {
-    d <- data.frame(
+    store_effect <- rnorm(n_stores, sd = 2)
+    tibble(
         store   = factor(sample(sprintf("s%03d", 1:n_stores), n, replace = TRUE)),
         day     = sample(1:365, n, replace = TRUE),
         weekday = factor(sample(c("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),
                                 n, replace = TRUE)),
-        price   = runif(n, 1, 10)
+        price   = runif(n, 1, 10),
+        sales   = 50 + store_effect[as.integer(store)] +
+                  5 * sin(2 * pi * day / 365) - 1.5 * price + rnorm(n, sd = 3)
     )
-    store_eff <- rnorm(n_stores, sd = 2)
-    d$sales <- 50 + store_eff[as.integer(d$store)] +
-        5 * sin(2 * pi * d$day / 365) - 1.5 * d$price +
-        rnorm(n, sd = 3)
-    d
 }
 set.seed(42)
 n <- 100000
 d <- make_sales(n, 300)
+d
 
 form <- sales ~ store + ns(day, df = 12) + weekday * price
 p <- ncol(model.matrix(form, d))
@@ -95,22 +95,22 @@ QR step with 100 and 200 stores (the 300-store run is the one above),
 still with 100,000 rows:
 
 ```{r}
-by_stores <- do.call(rbind, lapply(c(100, 200), function(s) {
-    ds <- make_sales(n, s)
+time_qr <- function(n_stores) {
+    ds <- make_sales(n, n_stores)
     Xs <- model.matrix(form, ds)
-    tb <- ex_time(.lm.fit(Xs, ds$sales), times = 1)
-    tf <- ex_time(bqr_lm_fit(Xs, ds$sales))
-    data.frame(columns = ncol(Xs), base = c(tb), fast = c(tf))
-}))
-by_stores <- rbind(by_stores, data.frame(columns = p, base = c(t_base),
-                                         fast = c(t_bqr)))
+    tibble(columns = ncol(Xs),
+           base    = c(ex_time(.lm.fit(Xs, ds$sales), times = 1)),
+           fast    = c(ex_time(bqr_lm_fit(Xs, ds$sales))))
+}
+by_stores <- rbind(time_qr(100), time_qr(200),
+                   tibble(columns = p, base = c(t_base), fast = c(t_bqr)))
 by_stores$speedup <- round(by_stores$base / by_stores$fast, 1)
 by_stores
 ```
 
 ```{r by-stores, fig.alt = "Paired horizontal bar chart of seconds for the least-squares QR step with 100,000 rows and about 120, 220 and 320 columns, .lm.fit() against bqr_lm_fit(). Base R time grows quickly with the number of columns and the gap widens; each pair is labelled with its speedup."}
-ex_time_chart(data.frame(case = paste(by_stores$columns, "columns"),
-                         base = by_stores$base, fast = by_stores$fast),
+ex_time_chart(tibble(case = paste(by_stores$columns, "columns"),
+                     base = by_stores$base, fast = by_stores$fast),
               title = "QR step, 100,000 rows, live run",
               fast_label = "bqr_lm_fit()", base_label = ".lm.fit()")
 ```
@@ -162,10 +162,11 @@ c(base = g1$iter, blockqr = g2$iter)
 ## Summary
 
 ```{r summary, fig.height = 3.6, fig.alt = "Paired horizontal bar chart of seconds for three fits of the 300-store model: lm() against blm() and the QR step alone on 100,000 rows, and logistic glm() against glm with method bqr_glm.fit on 50,000 rows. blockqr is faster in each case, by the most in the QR step; each pair is labelled with its speedup."}
-ex_time_chart(data.frame(
-    case = c("QR step only", "lm() vs blm()", "logistic glm(), 50,000 rows"),
-    base = c(c(t_base), c(t_lm), c(t_glm)),
-    fast = c(c(t_bqr), c(t_blm), c(t_bglm))),
+ex_time_chart(tribble(
+    ~case,                          ~base,      ~fast,
+    "QR step only",                 c(t_base),  c(t_bqr),
+    "lm() vs blm()",                c(t_lm),    c(t_blm),
+    "logistic glm(), 50,000 rows",  c(t_glm),   c(t_bglm)),
     title = "300 stores, live run")
 ```
 
@@ -190,8 +191,8 @@ st <- do.call(rbind, lapply(c(x86 = "x86", arm = "arm"), function(m) {
 st$label <- paste0(ifelse(st$case == "qr_1e5_2000",
                           "qr(), 100,000 x 2,000", "lm(), 1,000,000 x 500"),
                    " (", st$machine, ")")
-ex_time_chart(data.frame(case = st$label, base = st$base_sec,
-                         fast = st$blockqr_sec),
+ex_time_chart(tibble(case = st$label, base = st$base_sec,
+                     fast = st$blockqr_sec),
               title = "Stored: 16-core machines")
 ```
 
