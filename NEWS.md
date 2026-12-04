@@ -21,7 +21,8 @@
     products also run on the missingness pattern (3-7x on one thread).
     When running multithreaded under OpenMP, this path is used only from
     1,000 columns (300 on Linux/ARM64; option `blockqr.dist_gram_min`): on
-    16-core Linux servers the threaded direct kernel was faster below that.
+    16-core Linux servers the threaded direct kernel was faster below that
+    (checked at 5,000-20,000 rows by 4-500 columns).
   - Other methods: a cache-tiled kernel, multithreaded with OpenMP where
     the compiler supports it (`threads`, option `blockqr.threads`); 6-43x
     on 8 threads, 1-7x single-threaded.
@@ -76,6 +77,16 @@
 * With `tol <= 0` and an exact zero on the diagonal of R, `bqr_lm_fit()`
   now back-solves like `dqrsl` (stopping at the zero), matching `.lm.fit()`.
 * Complex input to `bqr()` always goes to `base::qr()`.
+* `path = "auto"` for `bqr()`, `bqr_lm.fit()`, `blm()` and `bqr_glm.fit()`:
+  on Linux with a multithreaded BLAS, very tall matrices with fewer than
+  300 columns and more than 300 rows per column now go to base R
+  (`bqr_use_blocked()` gains `tall_max` and `tall_p_min`, options
+  `blockqr.tall_max` and `blockqr.tall_p_min`). On 16-core Linux servers
+  with OpenBLAS, threads speed up base R there and the blocked code was
+  up to 1.7x slower (least squares at 100,000 x 200: 0.90x on x86, now
+  1.00x). The BLAS thread count is read at each call (OpenBLAS,
+  FlexiBLAS, MKL, BLIS); with one BLAS thread, an unknown count, or on
+  macOS and Windows the rule is unchanged.
 * Long factorizations can be interrupted with Ctrl-C (checked between
   panels).
 * The automatic cutoff now requires `p >= 64` (was 32), so break-even cases

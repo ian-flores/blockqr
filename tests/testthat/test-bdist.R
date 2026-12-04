@@ -175,3 +175,22 @@ test_that("direct kernels give base R's bits, so ties stay ties", {
             expect_identical(as.numeric(b), as.numeric(a), info = paste(m, t))
         }
 })
+
+test_that("Gram path cutoff: defaults and option", {
+    gd <- blockqr:::.dist_gram_default
+    expect_identical(gd(1L), 2)                    # single thread: from 2
+    d <- gd(16L)
+    expect_length(d, 1L)
+    expect_true(d %in% c(2, 300, 1000))
+    if (!.Call(blockqr:::C_has_openmp)) expect_identical(d, 2)
+    # the option overrides the default either way, results agree with dist()
+    x <- matrix(rnorm(300 * 12), 300)
+    ref <- as.numeric(dist(x))
+    for (g in c(2, 12, 13, Inf))
+        with_opt(list(blockqr.dist_gram_min = g),
+                 expect_equal(as.numeric(bdist(x, threads = 2, path = "blocked")),
+                              ref, tolerance = 1e-12))
+    # the direct kernel gives dist()'s exact bits; Gram only rounding error
+    with_opt(list(blockqr.dist_gram_min = Inf),
+             expect_identical(as.numeric(bdist(x, threads = 2, path = "blocked")), ref))
+})

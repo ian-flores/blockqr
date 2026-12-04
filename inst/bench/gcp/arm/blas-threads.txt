@@ -1,0 +1,6 @@
+default: 16
+OPENBLAS_NUM_THREADS=1: 1
+RhpcBLASctl set 1: 1
+RhpcBLASctl set 4: 4
+tall_max default: 300
+tall_max under OPENBLAS_NUM_THREADS=1: Inf

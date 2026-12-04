@@ -169,12 +169,15 @@ all.equal(bfilter(series, moving_average, threads = 2, path = "blocked"),
 
 The blocked algorithm only pays off on large problems. By default
 (`path = "auto"`) `blockqr` uses it when the model matrix has at least 64
-columns and `n * p^2` is at least `2e8`, and otherwise calls base R.
-`bqr_use_blocked()` tells you which way a problem of a given size will go:
+columns and `n * p^2` is at least `2e8`, and otherwise calls base R. On
+Linux with a multithreaded BLAS, which speeds up base R on very tall
+matrices, it also needs at least 300 columns or at most 300 rows per
+column. `bqr_use_blocked()` tells you which way a problem of a given size
+will go:
 
 ```{r}
 bqr_use_blocked(n = 1000, p = 10)       # small: base R
-bqr_use_blocked(n = 100000, p = 200)    # large: blocked
+bqr_use_blocked(n = 100000, p = 500)    # large: blocked
 ```
 
 You can force one route with `path = "blocked"` or `path = "base"`, or
