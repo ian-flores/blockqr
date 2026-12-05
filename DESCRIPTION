@@ -6,7 +6,7 @@ Authors@R: c(
     person("Ian", "Flores", role = c("aut", "cre"),
            email = "iflores.siaca@hey.com"),
     person("R Core Team", role = "cph",
-           comment = "lm.fit(), lm.wfit(), glm.fit(), lm(), cor(), cov(), var(), dist(), scale(), acf() and filter() code adapted from R's stats package; dqrdc2 algorithm"))
+           comment = "lm.fit(), lm.wfit(), glm.fit(), lm(), cor(), cov(), var(), dist(), acf() and filter() code adapted from R's stats package, scale() code from R's base package; dqrdc2 algorithm"))
 Description: Faster versions of numerical routines in base R that
     return the same results. A blocked Householder QR
     (orthogonal-triangular) decomposition built on level-3 'BLAS' (Basic
@@ -21,10 +21,9 @@ Description: Faster versions of numerical routines in base R that
     keeping base R's missing-value handling, and bdist() replaces dist()
     with cache-tiled, optionally multithreaded ('OpenMP') kernels.
     bscale(), bacf() and bfilter() replace scale(), acf() (using fast
-    Fourier transforms) and filter(). The
-    'LINPACK' routine is
-    described in Dongarra et al. (1979, ISBN:0-89871-172-X); blocking
-    follows Schreiber and Van Loan (1989) <doi:10.1137/0910005>.
+    Fourier transforms) and filter(). The 'LINPACK' routine is described
+    in Dongarra et al. (1979, ISBN:0-89871-172-X); blocking follows
+    Schreiber and Van Loan (1989) <doi:10.1137/0910005>.
 URL: https://ian-flores.github.io/blockqr/, https://github.com/ian-flores/blockqr
 BugReports: https://github.com/ian-flores/blockqr/issues
 License: GPL (>= 2)

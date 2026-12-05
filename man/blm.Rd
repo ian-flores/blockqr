@@ -84,14 +84,19 @@ An object of class \code{"lm"} (or \code{c("mlm", "lm")}), see
 \code{blm()} has the same interface and return value as \code{\link[stats:lm]{stats::lm()}}: it
 returns a genuine \code{"lm"} (or \code{"mlm"}) object, so \code{\link[=summary.lm]{summary.lm()}},
 \code{\link[=anova]{anova()}}, \code{\link[=predict.lm]{predict.lm()}}, \code{\link[=confint]{confint()}}, \code{\link[=vcov]{vcov()}}, \code{\link[=plot.lm]{plot.lm()}} and other
-methods work unchanged. The only difference is that the least-squares
-fit uses \code{\link[=bqr]{bqr()}} (blocked Householder QR with \code{dqrdc2} pivoting
-semantics) instead of R's unblocked LINPACK routine.
+methods work unchanged. The only difference is the least-squares step:
+when \code{\link[=bqr_use_blocked]{bqr_use_blocked()}} says blocking pays off for the model matrix
+(or always, with \code{options(blockqr.path = "blocked")}), it uses the
+blocked Householder QR of \code{\link[=bqr]{bqr()}}, with \code{dqrdc2} pivoting semantics;
+otherwise it runs base R's own code (\code{.lm.fit()}, R's unblocked LINPACK
+routine), exactly as \code{lm()} does. \code{blm()} has no \code{path} argument (it
+would clash with \code{lm()}'s interface); the choice is made by
+\code{options(blockqr.path = )}, see \code{\link[=bqr]{bqr()}}.
 }
 \details{
 \code{lm()} has no hook for a fitting method, hence a separate function.
 Only \code{method = "qr"} (and \code{"model.frame"}) are supported, as in \code{lm()}.
-For \code{glm()} use \code{method = bqr_glm.fit}.
+For \code{glm()} use \code{method = "bqr_glm.fit"}.
 }
 \examples{
 fit <- blm(mpg ~ factor(cyl) + hp + wt, data = mtcars)

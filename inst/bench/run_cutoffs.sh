@@ -8,9 +8,9 @@
 #   apt-get install r-base-dev libopenblas0-pthread
 #   Rscript -e 'install.packages("RhpcBLASctl")'
 # Usage: bash inst/bench/run_cutoffs.sh <outdir> [extra]
-out=$(realpath -m "${1:-cutoffs-out}"); mkdir -p "$out" ~/lib
-R CMD INSTALL -l ~/lib . > "$out"/install.log 2>&1 || exit 1
-export R_LIBS=~/lib
+out=$(realpath -m "${1:-cutoffs-out}"); mkdir -p "$out"/lib
+R CMD INSTALL -l "$out"/lib . > "$out"/install.log 2>&1 || exit 1
+export R_LIBS="$out"/lib
 { Rscript -e 'cat(R.version.string, "\n")'; lscpu | grep -E "^CPU\(s\)|Vendor ID|Model name"; Rscript -e 'si <- sessionInfo(); cat("BLAS:", si$BLAS, "\n"); cat("openmp:", .Call(blockqr:::C_has_openmp), "\n")'; } > "$out"/machine.txt 2>&1
 {
 echo "default: $(Rscript -e 'cat(blockqr:::.blas_threads())')"

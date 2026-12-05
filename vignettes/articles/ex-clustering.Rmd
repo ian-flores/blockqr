@@ -1,5 +1,5 @@
 ---
-title: "Example: clustering and nearest neighbours on many observations"
+title: "Example: clustering and nearest neighbors on many observations"
 ---
 
 ```{r, include = FALSE}
@@ -8,8 +8,8 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", dev = "png",
 ```
 
 A retailer wants to group a few thousand customers by how they shop, and
-to find each customer's most similar neighbours. Hierarchical
-clustering, multidimensional scaling and k nearest neighbours all start
+to find each customer's most similar neighbors. Hierarchical
+clustering, multidimensional scaling and k nearest neighbors all start
 from the same object: the matrix of distances between every pair of
 customers, from `dist()`. With thousands of customers that matrix holds
 millions of distances, and computing it is the slow step. `bdist()`
@@ -75,7 +75,7 @@ timing
 Every size matches `dist()` to rounding error (the `stopifnot()` above
 would stop the build otherwise).
 
-```{r timing-chart, fig.alt = "Paired horizontal bars of seconds taken by dist() and bdist() for 2,000, 4,000 and 6,000 customers with 100 features. The base R bar grows much faster than the blockqr bar, and each pair is labelled with the speedup."}
+```{r timing-chart, fig.alt = "Paired horizontal bars of seconds taken by dist() and bdist() for 2,000, 4,000 and 6,000 customers with 100 features. The base R bar grows much faster than the blockqr bar, and each pair is labeled with the speedup."}
 ex_time_chart(timing, title = "Euclidean distances, 100 features",
               base_label = "dist()", fast_label = "bdist()")
 ```
@@ -103,7 +103,7 @@ eigen decomposition is slow for thousands of points, so this uses the
 first 1,500 customers. A `"dist"` object can be subset by converting to a
 matrix and back:
 
-```{r mds, fig.height = 4.6, fig.alt = "Scatter plot of the first two multidimensional scaling coordinates of 1,500 customers, coloured by their true segment. Most segments form separate groups; three overlap in the middle of the map."}
+```{r mds, fig.height = 4.6, fig.alt = "Scatter plot of the first two multidimensional scaling coordinates of 1,500 customers, colored by their true segment. Most segments form separate groups; three overlap in the middle of the map."}
 sub <- 1:1500
 map <- cmdscale(as.dist(as.matrix(d)[sub, sub]), k = 2)
 seg_cols <- c(ex_pal$fast, ex_pal$accent, ex_pal$gold, ex_pal$muted,
@@ -115,9 +115,9 @@ plot(map, pch = 16, cex = 0.6, col = seg_cols[segment[sub]],
 par(op)
 ```
 
-k nearest neighbours: for each customer, the 10 closest other customers.
+k nearest neighbors: for each customer, the 10 closest other customers.
 Predicting a customer's segment from the majority segment of its
-neighbours is almost always right:
+neighbors is almost always right:
 
 ```{r knn}
 dm <- as.matrix(d)

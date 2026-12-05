@@ -74,3 +74,24 @@ test_that("series name, plot and auto path", {
     a <- bacf(myseries, lag.max = 5, plot = FALSE, path = "auto")
     expect_identical(a, acf(myseries, lag.max = 5, plot = FALSE))
 })
+
+test_that("bacf() hands Inf and overflowing values to acf()", {
+    set.seed(1)
+    x <- cbind(a = rnorm(500), b = rnorm(500))
+    x[10, 1] <- Inf
+    for (type in c("covariance", "correlation")) {
+        a <- bacf(x, 200, type, plot = FALSE, na.action = na.pass, path = "blocked")
+        b <- acf(x, 200, type, plot = FALSE, na.action = na.pass)
+        expect_identical(a$acf, b$acf, info = type)
+    }
+    x[10, 1] <- -Inf
+    expect_identical(bacf(x, 200, "covariance", plot = FALSE, path = "blocked")$acf,
+                     acf(x, 200, "covariance", plot = FALSE)$acf)
+    y <- rnorm(500) * 1e160
+    expect_identical(bacf(y, 150, "covariance", plot = FALSE, path = "blocked")$acf,
+                     acf(y, 150, "covariance", plot = FALSE)$acf)
+    # finite data that does not overflow still uses the FFT
+    with_opt(list(blockqr.verbose = TRUE, blockqr.path = "auto"),
+             expect_message(bacf(rnorm(500) * 1e100, 150, plot = FALSE),
+                            "FFT"))
+})

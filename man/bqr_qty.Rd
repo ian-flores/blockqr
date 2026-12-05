@@ -6,18 +6,18 @@
 \alias{bqr_coef}
 \title{Blocked application of Q and Q^T, and least-squares coefficients}
 \usage{
-bqr_qty(qr, y, nb = 32L)
+bqr_qty(qr, y, nb = getOption("blockqr.nb", 32L))
 
-bqr_qy(qr, y, nb = 32L)
+bqr_qy(qr, y, nb = getOption("blockqr.nb", 32L))
 
-bqr_coef(qr, y, nb = 32L)
+bqr_coef(qr, y, nb = getOption("blockqr.nb", 32L))
 }
 \arguments{
 \item{qr}{a LINPACK-style \code{"qr"} object.}
 
 \item{y}{a numeric vector or matrix with \code{nrow(qr$qr)} rows.}
 
-\item{nb}{block size.}
+\item{nb}{block size. Defaults to \code{getOption("blockqr.nb", 32)}.}
 }
 \value{
 As the corresponding base function.

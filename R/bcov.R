@@ -10,21 +10,27 @@
 #' `use =` option, missing-value handling, dimnames, the clamping of
 #' correlations to \[-1, 1\] and the "standard deviation is zero" warning.
 #' The difference is the Pearson kernel: base R computes one long-double dot
-#' product per pair of columns, while these functions centre the data once
+#' product per pair of columns, while these functions center the data once
 #' (with base R's two-pass mean) and form all cross products with a single
 #' level-3 BLAS call (`dsyrk` / `dgemm`), which is much faster for many
 #' columns and benefits from a multithreaded BLAS.
 #'
-#' Results agree with base R to rounding error (relative differences of
-#' order `1e-14`), not bit for bit, because BLAS accumulates in double
+#' Results agree with base R to rounding error (relative differences
+#' typically of order `1e-14`), not bit for bit, because BLAS accumulates in double
 #' rather than long double precision. Column means, variances and the
-#' scales of correlations are still accumulated in long double.
+#' scales of correlations use compensated (Neumaier) summation in double
+#' precision, which is at least as accurate as base R's long double and,
+#' unlike long double, runs at full speed on every platform.
 #'
 #' For `use = "pairwise.complete.obs"`, all pairwise sums are built from a
 #' few matrix products of the zero-filled data and its missingness pattern,
 #' after shifting every column by its mean. Any pair for which that
 #' one-pass formula would lose more than about three digits is recomputed
-#' with base R's exact two-pass loop.
+#' with base R's exact two-pass loop. Pairs within that limit keep the
+#' one-pass result, so on badly scaled data (for example columns sharing a
+#' large offset such as `1e8`, with missingness that differs between
+#' pairs) the difference from base R can be larger than usual: up to about
+#' `1e-11` has been measured.
 #'
 #' Spearman correlations rank the data as base R does and then use the fast
 #' Pearson kernel. With `use = "pairwise.complete.obs"`, base R re-ranks the
@@ -39,9 +45,8 @@
 #' integers and the final arithmetic follows base R, so results are
 #' identical to [stats::cor()], including every `use =` option and the
 #' per-pair warnings of `use = "pairwise.complete.obs"`. Pairs of columns
-#' are spread over threads where the package was built with OpenMP
-#' (`getOption("blockqr.threads")`, or else the number of physical cores);
-#' results do not depend on the number of threads. One
+#' are spread over `threads` threads where the package was built with
+#' OpenMP; results do not depend on the number of threads. One
 #' difference: with `use = "everything"`, no `y` and a column containing
 #' `NA`, base R reads an uninitialized value and may warn "the standard
 #' deviation is zero" at random; `bcor()` does not.
@@ -55,6 +60,12 @@
 #'   loops over pairs of columns in R). `"blocked"` always uses the fast
 #'   kernels and `"base"` always the `stats` function. Defaults to
 #'   `getOption("blockqr.path", "auto")`.
+#' @param threads Number of threads for the Kendall and Spearman kernels
+#'   (ignored if the package was built without OpenMP support; the Pearson
+#'   kernel uses the BLAS's own threads). Defaults to
+#'   `getOption("blockqr.threads")`, or else the number of physical cores.
+#'   `bvar()` has no such argument, since it only computes Pearson
+#'   (co)variances.
 #' @return As for [stats::cor()], [stats::cov()] and [stats::var()].
 #' @seealso [stats::cor()]
 #' @examples
@@ -66,18 +77,26 @@
 #' @export
 bcor <- function(x, y = NULL, use = "everything",
                  method = c("pearson", "kendall", "spearman"),
+                 threads = getOption("blockqr.threads"),
                  path = getOption("blockqr.path", "auto"))
 {
-    .with_call(.bcorcov(x, y, use, method, path, cor = TRUE), sys.call())
+    path <- .check_path(path)
+    threads <- .threads(threads)
+    .with_call(.bcorcov(x, y, use, method, path, cor = TRUE, threads),
+               sys.call())
 }
 
 #' @rdname bcor
 #' @export
 bcov <- function(x, y = NULL, use = "everything",
                  method = c("pearson", "kendall", "spearman"),
+                 threads = getOption("blockqr.threads"),
                  path = getOption("blockqr.path", "auto"))
 {
-    .with_call(.bcorcov(x, y, use, method, path, cor = FALSE), sys.call())
+    path <- .check_path(path)
+    threads <- .threads(threads)
+    .with_call(.bcorcov(x, y, use, method, path, cor = FALSE, threads),
+               sys.call())
 }
 
 #' @rdname bcor
@@ -92,11 +111,14 @@ bvar <- function(x, y = NULL, na.rm = FALSE, use,
                                "pairwise.complete.obs", "everything",
                                "na.or.complete"))
     if (is.na(na.method)) stop("invalid 'use' argument")
-    path <- match.arg(path, c("auto", "blocked", "base"))
+    path <- .check_path(path)
     if (is.data.frame(x)) x <- as.matrix(x) else if (!is.null(x)) stopifnot(is.atomic(x))
     if (is.data.frame(y)) y <- as.matrix(y) else if (!is.null(y)) stopifnot(is.atomic(y))
-    if (!.bcov_use_blas(x, y, path))
+    if (!.bcov_use_blas(x, y, path)) {
+        .route(path, "bvar", "base R (stats::var)")
         return(stats::var(x, y, use = use))
+    }
+    .route(path, "bvar", "blocked kernel (BLAS cross products)")
     .Call(C_bcov, x, y, na.method, FALSE, FALSE, 1L)
 }
 
@@ -128,18 +150,19 @@ bvar <- function(x, y = NULL, na.rm = FALSE, use,
     work <- if (method == "kendall") n * n
             else if (method == "spearman" && pairwise) 100 * n
             else n
-    work * px * py >= getOption("blockqr.cov_work_min", 1e5)
+    work * px * py >= .opt_num("blockqr.cov_work_min", 1e5)
 }
 
-.bcorcov <- function(x, y, use, method, path, cor)
+.bcorcov <- function(x, y, use, method, path, cor, threads)
 {
+    who <- if (cor) "bcor" else "bcov"
     na.method <- pmatch(use, c("all.obs", "complete.obs",
                                "pairwise.complete.obs", "everything",
                                "na.or.complete"))
     if (is.na(na.method)) stop("invalid 'use' argument")
     method <- match.arg(method, c("pearson", "kendall", "spearman"))
-    path <- match.arg(path, c("auto", "blocked", "base"))
     fallback <- function() {
+        .route(path, who, paste0("base R (stats::", if (cor) "cor" else "cov", ")"))
         f <- if (cor) stats::cor else stats::cov
         f(x, y, use = use, method = method)
     }
@@ -173,19 +196,22 @@ bvar <- function(x, y = NULL, na.rm = FALSE, use,
         if (length(u) == 0L) u
         else if (is.matrix(u)) {
             if (nrow(u) > 1L) {
-                r <- .Call(C_colrank, u, .threads())
+                r <- .Call(C_colrank, u, threads)
                 dimnames(r) <- dimnames(u)
                 r
             } else row(u)
         } else rank(u, na.last = "keep")
     }
+    .route(path, who, paste0("blocked kernel (", switch(method,
+        pearson = "BLAS cross products", kendall = "Kendall",
+        spearman = "Spearman"), ")"))
     if (method == "pearson")
         return(.Call(C_bcov, x, y, na.method, cor, FALSE, 1L))
     if (method == "spearman" && na.method == 3L) {
         # base re-ranks the complete rows of every pair; done in C
         if (!is.null(y) && (length(x) == 0L || length(y) == 0L))
             stop("both 'x' and 'y' must be non-empty")
-        return(.Call(C_bcov, x, y, na.method, cor, 2L, .threads()))
+        return(.Call(C_bcov, x, y, na.method, cor, 2L, threads))
     }
     if (method == "kendall") {
         # Kendall only depends on order, so base R's ranking is not needed
@@ -205,7 +231,7 @@ bvar <- function(x, y = NULL, na.rm = FALSE, use,
                 if (is.matrix(y)) y <- row(y[ok, , drop = FALSE])
             }
         }
-        return(.Call(C_bcov, x, y, na.method, cor, 1L, .threads()))
+        return(.Call(C_bcov, x, y, na.method, cor, 1L, threads))
     }
     # spearman, na.method != 3
     if (na.method %in% c(2L, 5L)) {

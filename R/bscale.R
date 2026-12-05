@@ -1,7 +1,7 @@
 # Argument handling adapted from base::scale.default()
 # (src/library/base/R/scale.R, R Core Team, GPL >= 2).
 
-#' Fast centring and scaling of matrix columns
+#' Fast centering and scaling of matrix columns
 #'
 #' `bscale()` has the same interface and returns *exactly* the same result
 #' as [base::scale()] (bit for bit, with the same `"scaled:center"` and
@@ -25,13 +25,16 @@
 bscale <- function(x, center = TRUE, scale = TRUE,
                    path = getOption("blockqr.path", "auto"))
 {
-    path <- match.arg(path, c("auto", "blocked", "base"))
+    path <- .check_path(path)
     x <- as.matrix(x)
     nc <- ncol(x)
     if (path == "base" || nc == 0L ||
         !(is.double(x) || is.integer(x) || is.logical(x)) ||
-        (path == "auto" && length(x) < getOption("blockqr.scale_min", 1e4)))
+        (path == "auto" && length(x) < .opt_num("blockqr.scale_min", 1e4))) {
+        .route(path, "bscale", "base R (base::scale)")
         return(base::scale(x, center = center, scale = scale))
+    }
+    .route(path, "bscale", "blocked kernel")
     cen <- NULL
     if (is.logical(center)) {
         if (center) {

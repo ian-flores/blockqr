@@ -1,7 +1,7 @@
 /*
  * blockqr: Pearson covariance / correlation with the semantics of R's
  * stats C_cov / C_cor (src/library/stats/src/cov.c, R Core Team, GPL >= 2),
- * computed with level-3 BLAS (dsyrk / dgemm) on centred copies of the data
+ * computed with level-3 BLAS (dsyrk / dgemm) on centered copies of the data
  * instead of one dot-product loop per pair of columns.
  *
  * use = 1 "all.obs", 2 "complete.obs", 3 "pairwise.complete.obs",
@@ -21,15 +21,17 @@
  * base R's two-pass loop.
  */
 #define USE_FC_LEN_T
+/* omp.h before the R headers: Rinternals.h defines 'match' as a macro,
+   which breaks LLVM libomp's omp.h (declare variant match(...)). */
+#ifdef _OPENMP
+# include <omp.h>
+#endif
 #include <R.h>
 #include <Rinternals.h>
 #include <R_ext/BLAS.h>
 #include <string.h>
 #include <math.h>
 #include "ksum.h"
-#ifdef _OPENMP
-# include <omp.h>
-#endif
 
 #ifndef FCONE
 # define FCONE
@@ -38,7 +40,7 @@
 typedef long double LDOUBLE;
 
 #define CLAMP(X) ((X) >= 1. ? 1. : ((X) <= -1. ? -1. : (X)))
-/* one-pass pair sums are trusted while sum(x^2) <= COND * centred SS */
+/* one-pass pair sums are trusted while sum(x^2) <= COND * centered SS */
 #define COND 1e3
 
 /* a := t(A) %*% B, A is n x p, B is n x q, a is p x q (sym: A == B) */
@@ -74,10 +76,10 @@ static double mean2(int n, const double *x, const int *ind, int nobs)
     return tmp;
 }
 
-/* Centre the selected columns (use[j]) of x on the selected rows (ind),
+/* Center the selected columns (use[j]) of x on the selected rows (ind),
  * packing them into out (nobs x ncol(out)); ss[j] = compensated sum of
- * squares of the centred column. Returns the number of packed columns. */
-static int centre(int n, int nc, const double *x, const int *ind, int nobs,
+ * squares of the centered column. Returns the number of packed columns. */
+static int center(int n, int nc, const double *x, const int *ind, int nobs,
 		  const int *skip, double *out, double *ss)
 {
     int c = 0;
@@ -114,13 +116,13 @@ static void cov_dense(int n, int ncx, int ncy, const double *x,
     double *xc = (double *) R_alloc((size_t) nobs * (ncx ? ncx : 1),
 				    sizeof(double));
     double *sx = (double *) R_alloc(ncx ? ncx : 1, sizeof(double));
-    int px = centre(n, ncx, x, ind, nobs, nax, xc, sx), py = px;
+    int px = center(n, ncx, x, ind, nobs, nax, xc, sx), py = px;
     double *yc = xc, *sy = sx;
     if (!sym) {
 	yc = (double *) R_alloc((size_t) nobs * (ncy ? ncy : 1),
 				sizeof(double));
 	sy = (double *) R_alloc(ncy ? ncy : 1, sizeof(double));
-	py = centre(n, ncy, y, ind, nobs, nay, yc, sy);
+	py = center(n, ncy, y, ind, nobs, nay, yc, sy);
     }
     double *c = (double *) R_alloc((size_t) (px ? px : 1) * (py ? py : 1),
 				   sizeof(double));
