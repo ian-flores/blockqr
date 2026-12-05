@@ -195,7 +195,7 @@ leaves them to base R (see `?bqr_use_blocked`), while the correlation,
 distance and other functions stay fast.
 You can check which one your R uses:
 
-```{r, eval = FALSE}
+```{r}
 sessionInfo()$BLAS
 ```
 
