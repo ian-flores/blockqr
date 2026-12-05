@@ -14,6 +14,9 @@
 #' `options(blockqr.path = )`, see [bqr()].
 #'
 #' @inheritParams stats::lm.fit
+#' @param wtol Weights of at most `wtol * sum(w)` are treated as zero, as
+#'   in the `wtol` argument that R-devel adds to [stats::lm.wfit()]; the
+#'   default 0 drops only zero weights, as every R version does.
 #' @return See [stats::lm.fit()].
 #' @examples
 #' x <- cbind(1, matrix(rnorm(200 * 5), 200))
@@ -79,7 +82,7 @@ bqr_lm.fit <- function(x, y, offset = NULL, method = "qr", tol = 1e-07, singular
 
 #' @rdname bqr_lm.fit
 #' @export
-bqr_lm.wfit <- function(x, y, w, offset = NULL, method = "qr", tol = 1e-07, singular.ok = TRUE, ...) 
+bqr_lm.wfit <- function(x, y, w, offset = NULL, method = "qr", tol = 1e-07, wtol = 0, singular.ok = TRUE, ...) 
 {
     if (is.null(n <- nrow(x))) 
         stop("'x' must be a matrix")
@@ -98,12 +101,16 @@ bqr_lm.wfit <- function(x, y, w, offset = NULL, method = "qr", tol = 1e-07, sing
         warning(gettextf("method = '%s' is not supported. Using 'qr'", method), domain = NA)
     chkDots(...)
     x.asgn <- attr(x, "assign")
-    zero.weights <- any(w == 0)
+    # 'wtol' as in R-devel's lm.wfit(): weights <= wtol * sum(w) count as zero
+    wtol.sw <- wtol * sum(w)
+    zero.weights <- any(w <= wtol.sw)
     if (zero.weights) {
+        if (wtol > 0)
+            warning(gettextf("weights smaller than tolerance wtol*sum(w) = %g treated as zero", wtol.sw), domain = NA)
         save.r <- y
         save.f <- y
         save.w <- w
-        ok <- w != 0
+        ok <- w > wtol.sw
         nok <- !ok
         w <- w[ok]
         x0 <- x[!ok, , drop = FALSE]
@@ -194,6 +201,13 @@ bqr_lm.wfit <- function(x, y, w, offset = NULL, method = "qr", tol = 1e-07, sing
 #' GPL (>= 2)) with only that call replaced.
 #'
 #' @inheritParams stats::glm.fit
+#' @param tol Tolerance for the rank decision in the least-squares step;
+#'   by default `min(1e-7, control$epsilon / 1000)`, as in every R version.
+#' @param wtol Prior weights of at most `wtol * sum(weights)` are treated
+#'   as zero. These two arguments match those that R-devel adds to
+#'   [stats::glm.fit()] (and that `glm.control()` there accepts); with
+#'   them, R-devel also leaves cases with zero prior weight out of the AIC,
+#'   and `bqr_glm.fit()` does so on exactly the R versions that do.
 #' @return See [stats::glm.fit()].
 #' @examples
 #' fit <- glm(cbind(ncases, ncontrols) ~ agegp + tobgp + alcgp,
@@ -202,7 +216,7 @@ bqr_lm.wfit <- function(x, y, w, offset = NULL, method = "qr", tol = 1e-07, sing
 #'            data = esoph, family = binomial())
 #' all.equal(coef(fit), coef(ref))
 #' @export
-bqr_glm.fit <- function(x, y, weights = rep.int(1, nobs), start = NULL, etastart = NULL, mustart = NULL, offset = rep.int(0, nobs), family = gaussian(), control = list(), intercept = TRUE, singular.ok = TRUE) 
+bqr_glm.fit <- function(x, y, weights = rep.int(1, nobs), start = NULL, etastart = NULL, mustart = NULL, offset = rep.int(0, nobs), family = gaussian(), control = list(), intercept = TRUE, tol = control$tol %||% min(1e-7, control$epsilon/1000), wtol = control$wtol %||% 0, singular.ok = TRUE) 
 {
     control <- do.call("glm.control", control)
     x <- as.matrix(x)
@@ -247,6 +261,7 @@ bqr_glm.fit <- function(x, y, weights = rep.int(1, nobs), start = NULL, etastart
         residuals <- (y - mu)/mu.eta(eta)
         good <- rep_len(TRUE, length(residuals))
         boundary <- conv <- TRUE
+        w0 <- FALSE
         coef <- numeric()
         iter <- 0L
     }
@@ -269,8 +284,14 @@ bqr_glm.fit <- function(x, y, weights = rep.int(1, nobs), start = NULL, etastart
             stop("cannot find valid starting values: please specify some", call. = FALSE)
         devold <- sum(dev.resids(y, mu, weights))
         boundary <- conv <- FALSE
+        # 'wtol' as in R-devel's glm.fit(); with wtol = 0 this is weights == 0
+        wtol.sw <- wtol * sum(weights)
+        w0 <- weights <= wtol.sw
+        nw0 <- !w0
+        if (any(w0) && wtol > 0)
+            warning(gettextf("weights smaller than tolerance wtol*sum(w) = %g treated as zero", wtol.sw), domain = NA)
         for (iter in 1L:control$maxit) {
-            good <- weights > 0
+            good <- nw0
             varmu <- variance(mu)[good]
             if (anyNA(varmu)) 
                 stop("NAs in V(mu)")
@@ -279,7 +300,7 @@ bqr_glm.fit <- function(x, y, weights = rep.int(1, nobs), start = NULL, etastart
             mu.eta.val <- mu.eta(eta)
             if (any(is.na(mu.eta.val[good]))) 
                 stop("NAs in d(mu)/d(eta)")
-            good <- (weights > 0) & (mu.eta.val != 0)
+            good <- nw0 & (mu.eta.val != 0)
             if (all(!good)) {
                 conv <- FALSE
                 warning(gettextf("no observations informative at iteration %d", iter), domain = NA)
@@ -287,7 +308,7 @@ bqr_glm.fit <- function(x, y, weights = rep.int(1, nobs), start = NULL, etastart
             }
             z <- (eta - offset)[good] + (y - mu)[good]/mu.eta.val[good]
             w <- sqrt((weights[good] * mu.eta.val[good]^2)/variance(mu)[good])
-            fit <- .bqr_cdqrls(x[good, , drop = FALSE] * w, z * w, min(1e-07, control$epsilon/1000))
+            fit <- .bqr_cdqrls(x[good, , drop = FALSE] * w, z * w, tol)
             if (any(!is.finite(fit$coefficients))) {
                 conv <- FALSE
                 warning(gettextf("non-finite coefficients at iteration %d", iter), domain = NA)
@@ -394,16 +415,26 @@ bqr_glm.fit <- function(x, y, weights = rep.int(1, nobs), start = NULL, etastart
         sum(weights * y)/sum(weights)
     else linkinv(offset)
     nulldev <- sum(dev.resids(y, wtdmu, weights))
-    n.ok <- nobs - sum(weights == 0)
+    n.ok <- nobs - sum(w0)
     nulldf <- n.ok - as.integer(intercept)
     rank <- if (EMPTY) 
         0
     else fit$rank
     resdf <- n.ok - rank
-    aic.model <- aic(y, n, mu, weights, dev) + 2 * rank
+    # R-devel leaves cases with zero prior weight out of the AIC
+    # (PR#16008); older R does not. Follow the running R.
+    aic.model <- if (any(w0) && .glm_aic_drops_zero_weights()) {
+        nw0 <- !w0
+        aic(y[nw0], if (length(n) == nobs) n[nw0] else n, mu[nw0], weights[nw0], dev) + 2 * rank
+    } else aic(y, n, mu, weights, dev) + 2 * rank
     list(coefficients = coef, residuals = residuals, fitted.values = mu, effects = if (!EMPTY) fit$effects, R = if (!EMPTY) Rmat, rank = rank, qr = if (!EMPTY) structure(fit[c("qr", "rank", "qraux", "pivot", "tol")], class = "qr"), family = family, linear.predictors = eta, deviance = dev, aic = aic.model, null.deviance = nulldev, iter = iter, weights = wt, prior.weights = weights, df.residual = resdf, df.null = nulldf, y = y, converged = conv, boundary = boundary)
 }
 
+
+# Does this R's glm.fit() have 'wtol' (R-devel, 2026), and with it the AIC that
+# leaves out cases with zero prior weight?
+.glm_aic_drops_zero_weights <- function()
+    "wtol" %in% names(formals(stats::glm.fit))
 
 # local copy so that R (>= 4.1) without base::`%||%` works
 `%||%` <- function(x, y) if (is.null(x)) y else x

@@ -168,10 +168,59 @@ test_that("each drop-in takes the arguments of the function it replaces", {
     for (f in names(pairs)) {
         ours <- formals(get(f, envir = asNamespace("blockqr")))
         base <- formals(pairs[[f]])
-        # base's arguments come first, in base's order, with base's
-        # defaults; blockqr's own (path, threads, nb, panel) follow
-        expect_identical(names(ours)[seq_along(base)], names(base), info = f)
+        # every base argument, in base's order and with base's default;
+        # besides them only blockqr's own (path, threads, nb, panel) and
+        # the 'tol' and 'wtol' that R-devel adds to glm.fit()/lm.wfit()
+        expect_identical(intersect(names(ours), names(base)), names(base),
+                         info = f)
         expect_identical(as.list(ours)[names(base)], as.list(base), info = f)
+        expect_true(all(setdiff(names(ours), names(base)) %in%
+                        c("path", "threads", "nb", "panel", "tol", "wtol")),
+                    info = f)
+    }
+})
+
+test_that("wtol and tol follow R-devel's lm.wfit() and glm.fit()", {
+    set.seed(3)
+    x <- cbind(1, matrix(rnorm(60 * 3), 60))
+    y <- rnorm(60)
+    w <- runif(60)
+    w[c(3, 9)] <- 1e-12
+    # wtol = 0 (default): tiny weights stay in the fit
+    expect_equal(bqr_lm.wfit(x, y, w)$coefficients,
+                 lm.wfit(x, y, w)$coefficients, tolerance = 1e-12)
+    # wtol > 0: they are dropped, with a warning, like zero weights
+    expect_warning(f <- bqr_lm.wfit(x, y, w, wtol = 1e-6),
+                   "treated as zero")
+    w0 <- replace(w, c(3, 9), 0)
+    ref <- lm.wfit(x, y, w0)
+    expect_equal(f$coefficients, ref$coefficients, tolerance = 1e-12)
+    expect_equal(f$residuals, ref$residuals, tolerance = 1e-12)
+    expect_identical(f$weights, w)
+    yb <- rpois(60, 2)
+    expect_warning(g <- bqr_glm.fit(x, yb, weights = w, family = poisson(),
+                                    wtol = 1e-6), "treated as zero")
+    g0 <- glm.fit(x, yb, weights = w0, family = poisson())
+    expect_equal(g$coefficients, g0$coefficients, tolerance = 1e-10)
+    expect_identical(g$df.residual, g0$df.residual)
+    # 'tol' is the rank tolerance of the least-squares step
+    expect_identical(bqr_glm.fit(x, yb, family = poisson(), tol = 1e-7)$rank, 4L)
+    # same AIC as this R's glm.fit() with zero weights
+    expect_equal(bqr_glm.fit(x, y, weights = w0)$aic,
+                 glm.fit(x, y, weights = w0)$aic)
+    expect_equal(bqr_glm.fit(x, yb, weights = w0, family = poisson())$aic,
+                 g0$aic)
+    if (getRversion() >= "4.6.0" &&
+        "wtol" %in% names(formals(stats::glm.fit))) {
+        expect_equal(bqr_glm.fit(x, yb, weights = w, family = poisson(),
+                                 wtol = 1e-6)$aic,
+                     suppressWarnings(glm.fit(x, yb, weights = w,
+                         family = poisson(), wtol = 1e-6))$aic)
+        expect_equal(suppressWarnings(blm(y ~ x[, -1], weights = w,
+                                          wtol = 1e-6))$coefficients,
+                     suppressWarnings(lm(y ~ x[, -1], weights = w,
+                                         wtol = 1e-6))$coefficients,
+                     ignore_attr = TRUE)
     }
 })
 
