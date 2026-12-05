@@ -128,15 +128,6 @@ ex_speedup_chart(
     title = "bcor() vs cor(), live run when this page was built")
 ```
 
-```{r full-size, fig.height = 3.2, fig.alt = "Paired horizontal bar chart of seconds for the 1,000-stock correlation matrix, base R cor() against bcor(), for complete data and for pairwise-complete data with missing values. The bcor() bars are much shorter and each pair is labeled with its speedup."}
-ex_time_chart(tribble(
-    ~case,                 ~base,              ~fast,
-    "complete data",       complete$base[3],   complete$fast[3],
-    "pairwise, with NAs",  pairwise$base[3],   pairwise$fast[3]),
-    title = "1,000 stocks x 5,000 days", fast_label = "bcor()",
-    base_label = "cor()")
-```
-
 Base R computes one dot product per pair of columns, so its time grows
 with the square of the number of columns. `bcor()` does the same amount
 of arithmetic, but as one large matrix product, which runs far closer to
@@ -151,34 +142,6 @@ The correlation matrix recovers the ten sectors:
 tree <- hclust(as.dist(1 - r_fast), method = "average")
 table(found = cutree(tree, k = 10), sector = stocks$sector)
 ```
-
-## Larger problems (stored results)
-
-Sizes that would take minutes in base R are too slow to run while the
-site builds. These are stored results from the package benchmarks, run
-on a 16-core Intel Xeon (Google Cloud, OpenBLAS, all cores), one run per
-case.
-
-```{r stored, fig.height = 3.8, fig.alt = "Paired horizontal bar chart of seconds from stored benchmarks on a 16-core Intel Xeon. Five cases of cor() and pairwise cor() with 200 to 5,000 columns. Base R takes from 33 to 387 seconds; bcor() takes about 1 to 2 seconds in every case, between 14x and 190x faster."}
-sc <- read.csv(system.file("bench", "gcp", "x86", "scale.csv",
-                           package = "blockqr"))
-sc <- sc[grepl("cor_", sc$case), ]
-labels <- c(cor_1e5_1000  = "100,000 x 1,000",
-            cor_1e6_200   = "1,000,000 x 200",
-            cor_2e4_5000  = "20,000 x 5,000",
-            pcor_1e5_500  = "100,000 x 500, NAs",
-            pcor_2e4_2000 = "20,000 x 2,000, NAs")
-sc$case <- labels[sc$case]
-sc <- sc[order(sc$base_sec), ]
-ex_time_chart(tibble(case = sc$case, base = sc$base_sec,
-                     fast = sc$blockqr_sec),
-              title = "Stored: 16-core Xeon, all cores",
-              fast_label = "bcor()", base_label = "cor()")
-```
-
-The rows marked "NAs" use `use = "pairwise.complete.obs"`. All results
-agree with `cor()` to within `3e-16` (column `err_rel_to_max` in the
-same file).
 
 ## When it does not help
 
