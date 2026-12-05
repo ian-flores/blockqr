@@ -22,6 +22,7 @@ bqr_lm.wfit(
   offset = NULL,
   method = "qr",
   tol = 1e-07,
+  wtol = 0,
   singular.ok = TRUE,
   ...
 )
@@ -49,6 +50,10 @@ bqr_lm.wfit(
 \item{w}{vector of weights (length \code{n}) to be used in the fitting
     process for the \code{wfit} functions.  Weighted least squares is
     used with weights \code{w}, i.e., \code{sum(w * e^2)} is minimized.}
+
+\item{wtol}{Weights of at most \code{wtol * sum(w)} are treated as zero, as
+in the \code{wtol} argument that R-devel adds to \code{\link[stats:lmfit]{stats::lm.wfit()}}; the
+default 0 drops only zero weights, as every R version does.}
 }
 \value{
 See \code{\link[stats:lmfit]{stats::lm.fit()}}.

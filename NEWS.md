@@ -21,6 +21,11 @@ errors and warnings. Small problems are handed to base R (`path = "auto"`).
 * `blm()`: `lm()` equivalent returning a genuine `"lm"` object.
 * `bqr_glm.fit()`: fitting method for
   `glm(method = "bqr_glm.fit")`.
+* `bqr_lm.wfit()` and `bqr_glm.fit()` (and so `blm(weights = )`) take the
+  `tol` and `wtol` arguments that R-devel adds to `lm.wfit()` and
+  `glm.fit()`, with the same results on every R version; on R-devel,
+  `bqr_glm.fit()` also leaves cases with zero prior weight out of the AIC,
+  as `glm.fit()` there does.
 * `path = "auto"` uses the blocked code only where it was faster in the
   package benchmarks (`bqr_use_blocked()`):
   - `p >= 64` and `n * p^2 >= 2e8`, so break-even cases such as
