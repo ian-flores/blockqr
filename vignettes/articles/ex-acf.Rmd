@@ -98,7 +98,7 @@ all.equal(acf(draws$chain_1, lag.max = 2000, plot = FALSE)$acf,
           bacf(draws$chain_1, lag.max = 2000, plot = FALSE)$acf)
 ```
 
-```{r timing-chart, fig.alt = "Paired horizontal bars of seconds taken to compute the effective sample size of four chains with acf() and with bacf(), at 2,000 lags, for chains of 100,000, 200,000 and 400,000 draws. The acf() bars grow with chain length while the bacf() bars stay very short. Each pair is labelled with the speedup."}
+```{r timing-chart, fig.alt = "Paired horizontal bars of seconds taken to compute the effective sample size of four chains with acf() and with bacf(), at 2,000 lags, for chains of 100,000, 200,000 and 400,000 draws. The acf() bars grow with chain length while the bacf() bars stay very short. Each pair is labeled with the speedup."}
 ex_time_chart(timing[, c("case", "base", "fast")],
               title = "Effective sample size of 4 chains, 2,000 lags",
               base_label = "acf()", fast_label = "bacf()")

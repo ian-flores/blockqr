@@ -7,13 +7,15 @@
  * that contain NA/NaN with a prefix count instead of a branch per term, and
  * from OpenMP threads where available.
  */
+/* omp.h before the R headers: Rinternals.h defines 'match' as a macro,
+   which breaks LLVM libomp's omp.h (declare variant match(...)). */
+#ifdef _OPENMP
+# include <omp.h>
+#endif
 #include <R.h>
 #include <Rinternals.h>
 #include <stdlib.h>
 #include <math.h>
-#ifdef _OPENMP
-# include <omp.h>
-#endif
 
 #define TILE 256
 

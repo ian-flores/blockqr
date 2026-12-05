@@ -58,14 +58,20 @@ For \code{method = "euclidean"} on data without \code{Inf} and with at least
 multithreaded with OpenMP 300 on Linux on ARM64 and 1000 elsewhere, from
 benchmarks on 16-core servers; with threads the direct kernel is faster
 below that), inner products come from blocks of a
-level-3 BLAS matrix product of the column-centred data. With \code{NA} or
+level-3 BLAS matrix product of the column-centered data. With \code{NA} or
 \code{NaN} values, the per-pair sums over the coordinates present in both
 observations, and their number, come from products with the missingness
 pattern too, and the result is rescaled exactly as \code{\link[stats:dist]{stats::dist()}}
 does. The shortcut loses accuracy when two observations are much closer
 to each other than to the column means, so every such pair (squared
 distance below 1/64 of the sum of the two squared norms) is recomputed
-directly. Results agree with \code{\link[stats:dist]{stats::dist()}} to rounding error.
+directly. Results agree with \code{\link[stats:dist]{stats::dist()}} to rounding error; the
+direct kernel, used otherwise, gives its exact bits. Because the default
+cutoff depends on the thread count, the same Euclidean call can take the
+Gram path on one thread and the direct kernel on several, so its last
+bits can differ between thread counts. For a given path, every thread
+count gives identical results; fix \code{blockqr.dist_gram_min} (e.g. \code{Inf}
+for exact base R bits) to make them independent of \code{threads}.
 
 \code{method = "binary"} on data containing \code{Inf} is passed to
 \code{\link[stats:dist]{stats::dist()}}, which warns once per non-finite value.

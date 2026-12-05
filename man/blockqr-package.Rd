@@ -23,11 +23,23 @@ format of R's \code{dqrdc2}, for \code{qr()}, \code{lm()} and \code{glm()}.
 Options:
 \itemize{
 \item \code{blockqr.path} (\code{"auto"}, \code{"blocked"}, \code{"base"}): which code to use;
-\code{"auto"} sends small problems to base R.
-\item \code{blockqr.threads}: threads for \code{\link[=bdist]{bdist()}} and \code{\link[=bfilter]{bfilter()}} (OpenMP
-builds only; default: number of physical cores).
-\item QR: \code{blockqr.nb} (block size, default 32), \code{blockqr.p_min},
-\code{blockqr.work_min}, \code{blockqr.tall_max}, \code{blockqr.tall_p_min} (see
+\code{"auto"} sends small problems to base R. The default for every
+function's \code{path} argument, and the only control for \code{\link[=blm]{blm()}},
+\code{\link[=bqr_lm.fit]{bqr_lm.fit()}}, \code{\link[=bqr_lm.wfit]{bqr_lm.wfit()}} and \code{\link[=bqr_glm.fit]{bqr_glm.fit()}}, which have none.
+\item \code{blockqr.verbose} (default \code{FALSE}): if \code{TRUE}, every call that
+decides its route with \code{path = "auto"} reports it with \code{\link[=message]{message()}},
+e.g. \verb{bdist: blocked kernel (Gram path)} or
+\verb{blm: base R (.lm.fit)} (a \code{glm()} fit reports once, not once per
+iteration).
+\item \code{blockqr.threads}: default for the \code{threads} argument of \code{\link[=bdist]{bdist()}},
+\code{\link[=bfilter]{bfilter()}}, \code{\link[=bcor]{bcor()}} and \code{\link[=bcov]{bcov()}} (OpenMP builds only; default:
+number of physical cores). \code{\link[=bvar]{bvar()}} and Pearson correlations use the
+BLAS's own threads instead.
+\item QR: \code{blockqr.nb} (block size, default 32: the default \code{nb} of
+\code{\link[=bqr]{bqr()}}, \code{\link[=bqr_lm_fit]{bqr_lm_fit()}}, \code{\link[=bqr_qty]{bqr_qty()}}, \code{\link[=bqr_qy]{bqr_qy()}} and \code{\link[=bqr_coef]{bqr_coef()}},
+and the block size of \code{\link[=blm]{blm()}} and the other model fits), \code{blockqr.p_min},
+\code{blockqr.work_min}, \code{blockqr.tall_max}, \code{blockqr.tall_p_min},
+\code{blockqr.fast_blas} (see
 \code{\link[=bqr_use_blocked]{bqr_use_blocked()}}).
 \item Cutoffs for \code{"auto"}: \code{blockqr.cov_work_min}, \code{blockqr.dist_work_min},
 \code{blockqr.dist_gram_min}, \code{blockqr.scale_min},
@@ -49,7 +61,7 @@ Useful links:
 
 Other contributors:
 \itemize{
-  \item R Core Team (lm.fit(), lm.wfit(), glm.fit(), lm(), cor(), cov(), var(), dist(), scale(), acf() and filter() code adapted from R's stats package; dqrdc2 algorithm) [copyright holder]
+  \item R Core Team (lm.fit(), lm.wfit(), glm.fit(), lm(), cor(), cov(), var(), dist(), acf() and filter() code adapted from R's stats package, scale() code from R's base package; dqrdc2 algorithm) [copyright holder]
 }
 
 }

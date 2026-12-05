@@ -2,7 +2,7 @@
 % Please edit documentation in R/bscale.R
 \name{bscale}
 \alias{bscale}
-\title{Fast centring and scaling of matrix columns}
+\title{Fast centering and scaling of matrix columns}
 \usage{
 bscale(
   x,

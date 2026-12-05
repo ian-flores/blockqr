@@ -8,7 +8,7 @@ bqr_lm_fit(
   x,
   y,
   tol = 1e-07,
-  nb = 32L,
+  nb = getOption("blockqr.nb", 32L),
   path = getOption("blockqr.path", "auto")
 )
 }
@@ -19,7 +19,7 @@ bqr_lm_fit(
 
 \item{tol}{tolerance for the rank decision.}
 
-\item{nb}{block size.}
+\item{nb}{block size. Defaults to \code{getOption("blockqr.nb", 32)}.}
 
 \item{path}{see \code{\link[=bqr]{bqr()}}.}
 }

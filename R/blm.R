@@ -3,13 +3,18 @@
 #' `blm()` has the same interface and return value as [stats::lm()]: it
 #' returns a genuine `"lm"` (or `"mlm"`) object, so [summary.lm()],
 #' [anova()], [predict.lm()], [confint()], [vcov()], [plot.lm()] and other
-#' methods work unchanged. The only difference is that the least-squares
-#' fit uses [bqr()] (blocked Householder QR with `dqrdc2` pivoting
-#' semantics) instead of R's unblocked LINPACK routine.
+#' methods work unchanged. The only difference is the least-squares step:
+#' when [bqr_use_blocked()] says blocking pays off for the model matrix
+#' (or always, with `options(blockqr.path = "blocked")`), it uses the
+#' blocked Householder QR of [bqr()], with `dqrdc2` pivoting semantics;
+#' otherwise it runs base R's own code (`.lm.fit()`, R's unblocked LINPACK
+#' routine), exactly as `lm()` does. `blm()` has no `path` argument (it
+#' would clash with `lm()`'s interface); the choice is made by
+#' `options(blockqr.path = )`, see [bqr()].
 #'
 #' `lm()` has no hook for a fitting method, hence a separate function.
 #' Only `method = "qr"` (and `"model.frame"`) are supported, as in `lm()`.
-#' For `glm()` use `method = bqr_glm.fit`.
+#' For `glm()` use `method = "bqr_glm.fit"`.
 #'
 #' @inheritParams stats::lm
 #' @return An object of class `"lm"` (or `c("mlm", "lm")`), see

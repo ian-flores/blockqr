@@ -1,8 +1,9 @@
 # Results must not depend on the number of threads: every threaded kernel
 # gives each output to exactly one thread and sums it in a fixed order,
-# so 1, 2, 3 and 8 threads must agree bit for bit.
+# so 1, 2, 3 and 8 threads must agree bit for bit. On CRAN, which allows at
+# most two cores, only 1 and 2 are tried.
 
-thread_counts <- c(1L, 2L, 3L, 8L)
+thread_counts <- test_thread_counts
 
 same_for_all_threads <- function(f, info) {
     ref <- NULL

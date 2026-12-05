@@ -128,7 +128,7 @@ ex_speedup_chart(
     title = "bcor() vs cor(), live run when this page was built")
 ```
 
-```{r full-size, fig.height = 3.2, fig.alt = "Paired horizontal bar chart of seconds for the 1,000-stock correlation matrix, base R cor() against bcor(), for complete data and for pairwise-complete data with missing values. The bcor() bars are much shorter and each pair is labelled with its speedup."}
+```{r full-size, fig.height = 3.2, fig.alt = "Paired horizontal bar chart of seconds for the 1,000-stock correlation matrix, base R cor() against bcor(), for complete data and for pairwise-complete data with missing values. The bcor() bars are much shorter and each pair is labeled with its speedup."}
 ex_time_chart(tribble(
     ~case,                 ~base,              ~fast,
     "complete data",       complete$base[3],   complete$fast[3],

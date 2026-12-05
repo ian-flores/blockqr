@@ -10,13 +10,16 @@ bqr_use_blocked(
   p_min = getOption("blockqr.p_min", 64),
   work_min = getOption("blockqr.work_min", 2e+08),
   tall_max = getOption("blockqr.tall_max", .tall_max_default()),
-  tall_p_min = getOption("blockqr.tall_p_min", 300)
+  tall_p_min = getOption("blockqr.tall_p_min", 300),
+  fast_blas = getOption("blockqr.fast_blas", !.blas_is_reference())
 )
 }
 \arguments{
 \item{n, p}{number of rows and columns.}
 
 \item{p_min, work_min, tall_max, tall_p_min}{thresholds, see Details.}
+
+\item{fast_blas}{\code{TRUE} if the BLAS is an optimized one; see Details.}
 }
 \value{
 \code{TRUE} or \code{FALSE}.
@@ -24,12 +27,31 @@ bqr_use_blocked(
 \description{
 With \code{path = "auto"}, \code{\link[=bqr]{bqr()}}, \code{\link[=bqr_lm.fit]{bqr_lm.fit()}}, \code{\link[=blm]{blm()}} and
 \code{\link[=bqr_glm.fit]{bqr_glm.fit()}} use the blocked algorithm only when
-\code{p >= p_min} (default 64), \code{n * p^2 >= work_min} (default 2e8), and
+\code{p >= p_min} and \code{n >= p_min} (default 64), \code{n * p^2 >= work_min}
+(default 2e8), and
 either \code{n / p <= tall_max} or \code{p >= tall_p_min} (default 300);
 otherwise they forward to the unblocked base R code (\code{qr()},
-\code{.lm.fit()}), which is as fast or faster there.
+\code{.lm.fit()}), which is as fast or faster there. They also forward
+everything when \code{fast_blas} is \code{FALSE}.
 }
 \details{
+The blocked algorithm does most of its work in level-3 BLAS calls, so it
+needs an optimized BLAS. With R's reference BLAS (the default on Windows
+and in CRAN's macOS build, and Debian/Ubuntu's \code{libblas3}) those calls
+are plain loops, and in the package benchmarks the blocked QR was
+0.6-0.9x the speed of base R and the least-squares fit 0.4-0.8x, at
+every size tried. \code{fast_blas} defaults to \code{FALSE} when the loaded BLAS
+looks like the reference one: R's \code{Rblas} or a netlib \code{libblas} that
+reports no threads, and on Windows any BLAS, since there it cannot be
+identified. If you replaced \code{Rblas.dll} with an optimized build, set
+\code{options(blockqr.fast_blas = TRUE)}. \code{\link[=bcor]{bcor()}}, \code{\link[=bdist]{bdist()}} and the other
+functions do not depend on this and stay fast with the reference BLAS.
+An R built with its internal BLAS linked into \code{libR} (configure option
+\code{--disable-BLAS-shlib}), which reports \code{libR} as the BLAS, is treated
+as reference too. A known limitation: FlexiBLAS is always treated as
+optimized, even when its \code{NETLIB} backend is selected; in that case set
+\code{options(blockqr.fast_blas = FALSE)}.
+
 The \code{tall_max} condition matters only on Linux with a multithreaded
 BLAS. There the BLAS speeds up base R's column-at-a-time code, while the
 blocked algorithm's many small BLAS calls gain little from threads, so on
@@ -48,11 +70,12 @@ run time (e.g. with \code{RhpcBLASctl::blas_set_num_threads()}) takes effect.
 
 The defaults come from the package benchmarks
 (\code{system.file("bench", "RESULTS.md", package = "blockqr")}) and can be
-changed with \code{options(blockqr.p_min = , blockqr.work_min = , blockqr.tall_max = , blockqr.tall_p_min = )}.
+changed with \code{options(blockqr.p_min = , blockqr.work_min = , blockqr.tall_max = , blockqr.tall_p_min = , blockqr.fast_blas = )}.
 }
 \examples{
-bqr_use_blocked(100, 5)
-bqr_use_blocked(1e4, 200)
-bqr_use_blocked(1e6, 200, tall_max = 300)   # very tall: base R
-bqr_use_blocked(1e6, 500, tall_max = 300)   # wide enough: blocked
+bqr_use_blocked(100, 5, fast_blas = TRUE)                    # small: base R
+bqr_use_blocked(1e4, 200, fast_blas = TRUE)                  # blocked
+bqr_use_blocked(1e6, 200, tall_max = 300, fast_blas = TRUE)  # very tall: base R
+bqr_use_blocked(1e6, 500, tall_max = 300, fast_blas = TRUE)  # wide enough: blocked
+bqr_use_blocked(1e4, 200, fast_blas = FALSE)                 # reference BLAS: base R
 }

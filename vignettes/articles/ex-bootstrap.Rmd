@@ -135,7 +135,7 @@ by_size <- rbind(time_boot(100), time_boot(200), time_boot(300))
 by_size
 ```
 
-```{r by-size, fig.alt = "Paired horizontal bar chart of seconds for five bootstrap refits with about 110, 210 and 310 model columns, .lm.fit() against bqr_lm_fit(). The gap between the bars widens as the number of columns grows, and each pair is labelled with its speedup."}
+```{r by-size, fig.alt = "Paired horizontal bar chart of seconds for five bootstrap refits with about 110, 210 and 310 model columns, .lm.fit() against bqr_lm_fit(). The gap between the bars widens as the number of columns grows, and each pair is labeled with its speedup."}
 ex_time_chart(tibble(case = paste(by_size$columns, "columns"),
                      base = by_size$base, fast = by_size$fast),
               title = "5 bootstrap refits, 20,000 rows, live run",

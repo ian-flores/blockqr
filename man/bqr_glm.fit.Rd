@@ -15,6 +15,8 @@ bqr_glm.fit(
   family = gaussian(),
   control = list(),
   intercept = TRUE,
+  tol = control$tol \%||\% min(1e-07, control$epsilon/1000),
+  wtol = control$wtol \%||\% 0,
   singular.ok = TRUE
 )
 }
@@ -59,6 +61,15 @@ bqr_glm.fit(
 \item{intercept}{logical. Should an intercept be included in the
     \emph{null} model?}
 
+\item{tol}{Tolerance for the rank decision in the least-squares step;
+by default \code{min(1e-7, control$epsilon / 1000)}, as in every R version.}
+
+\item{wtol}{Prior weights of at most \code{wtol * sum(weights)} are treated
+as zero. These two arguments match those that R-devel adds to
+\code{\link[stats:glm]{stats::glm.fit()}} (and that \code{glm.control()} there accepts); with
+them, R-devel also leaves cases with zero prior weight out of the AIC,
+and \code{bqr_glm.fit()} does so on exactly the R versions that do.}
+
 \item{singular.ok}{logical; if \code{FALSE} a singular fit is an
     error.}
 }
@@ -79,7 +90,7 @@ GPL (>= 2)) with only that call replaced.
 }
 \examples{
 fit <- glm(cbind(ncases, ncontrols) ~ agegp + tobgp + alcgp,
-           data = esoph, family = binomial(), method = bqr_glm.fit)
+           data = esoph, family = binomial(), method = "bqr_glm.fit")
 ref <- glm(cbind(ncases, ncontrols) ~ agegp + tobgp + alcgp,
            data = esoph, family = binomial())
 all.equal(coef(fit), coef(ref))

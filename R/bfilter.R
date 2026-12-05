@@ -17,6 +17,11 @@
 #' [stats::filter()].
 #'
 #' @inheritParams stats::filter
+#' @param sides for convolution filters only. If `sides = 1` the filter
+#'   coefficients are for past values only; if `sides = 2` they are
+#'   centered around lag 0. In that case the length of the filter should be
+#'   odd, but if it is even, more of the filter is forward in time than
+#'   backward. As in [stats::filter()].
 #' @param threads Number of threads (ignored without OpenMP). Defaults to
 #'   `getOption("blockqr.threads")`, or else the number of physical cores.
 #' @param path `"auto"` (default) uses the fast kernel when the filter has
@@ -37,21 +42,25 @@ bfilter <- function(x, filter, method = c("convolution", "recursive"),
                     path = getOption("blockqr.path", "auto"))
 {
     method <- match.arg(method)
-    path <- match.arg(path, c("auto", "blocked", "base"))
+    path <- .check_path(path)
+    threads <- .threads(threads)
     no_init <- missing(init)
     call <- sys.call()
-    to_base <- function() .with_call(if (no_init)
+    to_base <- function() {
+        .route(path, "bfilter", "base R (stats::filter)")
+        .with_call(if (no_init)
             stats::filter(x, filter, method = method, sides = sides,
                           circular = circular)
         else
             stats::filter(x, filter, method = method, sides = sides,
                           circular = circular, init = init), call)
+    }
     if (method == "recursive" || path == "base") return(to_base())
     # Decide the auto hand-off before copying the input.
     if (path == "auto" &&
-        (length(filter) < getOption("blockqr.filter_min_len", 8) ||
+        (length(filter) < .opt_num("blockqr.filter_min_len", 8) ||
          as.double(NROW(x)) * length(filter) <
-             getOption("blockqr.filter_work_min", 1e5)))
+             .opt_num("blockqr.filter_work_min", 1e5)))
         return(to_base())
     .filter_sum_mode()
     xo <- x
@@ -74,12 +83,12 @@ bfilter <- function(x, filter, method = c("convolution", "recursive"),
     if (is.na(circular)) stop("'circular' must be logical and not NA")
     if (any(is.infinite(x)) || any(is.infinite(filter)) ||
         (path == "auto" &&
-         (nfilt < getOption("blockqr.filter_min_len", 8) ||
-          as.double(n) * nfilt < getOption("blockqr.filter_work_min", 1e5)))) {
+         (nfilt < .opt_num("blockqr.filter_min_len", 8) ||
+          as.double(n) * nfilt < .opt_num("blockqr.filter_work_min", 1e5)))) {
         x <- xo
         return(to_base())
     }
-    threads <- .threads(threads)
+    .route(path, "bfilter", "blocked kernel")
     if (is.matrix(x)) {
         y <- matrix(NA, n, nser)
         for (i in seq_len(nser))
