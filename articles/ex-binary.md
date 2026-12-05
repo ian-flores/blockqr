@@ -76,11 +76,11 @@ runs <- lapply(sizes, function(n) {
 timing <- do.call(rbind, runs)
 timing
 #> # A tibble: 3 × 5
-#>   case          base    fast speedup identical
-#>   <chr>        <dbl>   <dbl>   <dbl> <lgl>    
-#> 1 1,000 sites  0.597 0.00600      99 TRUE     
-#> 2 2,000 sites  2.42  0.0130      186 TRUE     
-#> 3 4,000 sites 10.1   0.0440      229 TRUE
+#>   case         base    fast speedup identical
+#>   <chr>       <dbl>   <dbl>   <dbl> <lgl>    
+#> 1 1,000 sites 0.599 0.00500     120 TRUE     
+#> 2 2,000 sites 2.39  0.0150      159 TRUE     
+#> 3 4,000 sites 9.75  0.0430      227 TRUE
 ```
 
 ``` r
@@ -93,7 +93,7 @@ ex_time_chart(timing[, c("case", "base", "fast")],
 ![Paired horizontal bars of seconds taken by dist(method = 'binary') and
 bdist(method = 'binary') for 1,000, 2,000 and 4,000 sites with 300
 species. The base R bars take seconds and grow with size; the blockqr
-bars are barely visible. Each pair is labelled with the
+bars are barely visible. Each pair is labeled with the
 speedup.](ex-binary_files/figure-html/timing-chart-1.png)
 
 ## Use the distances

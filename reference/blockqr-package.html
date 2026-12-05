@@ -70,11 +70,23 @@ format of R's <code>dqrdc2</code>, for <code><a href="https://rdrr.io/r/base/qr.
 <li><p><code><a href="bacf.html">bacf()</a></code> for <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code>.</p></li>
 <li><p><code><a href="bfilter.html">bfilter()</a></code> for <code><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter()</a></code>.</p></li>
 </ul><p>Options:</p><ul><li><p><code>blockqr.path</code> (<code>"auto"</code>, <code>"blocked"</code>, <code>"base"</code>): which code to use;
-<code>"auto"</code> sends small problems to base R.</p></li>
-<li><p><code>blockqr.threads</code>: threads for <code><a href="bdist.html">bdist()</a></code> and <code><a href="bfilter.html">bfilter()</a></code> (OpenMP
-builds only; default: number of physical cores).</p></li>
-<li><p>QR: <code>blockqr.nb</code> (block size, default 32), <code>blockqr.p_min</code>,
-<code>blockqr.work_min</code>, <code>blockqr.tall_max</code>, <code>blockqr.tall_p_min</code> (see
+<code>"auto"</code> sends small problems to base R. The default for every
+function's <code>path</code> argument, and the only control for <code><a href="blm.html">blm()</a></code>,
+<code><a href="bqr_lm.fit.html">bqr_lm.fit()</a></code>, <code><a href="bqr_lm.fit.html">bqr_lm.wfit()</a></code> and <code><a href="bqr_glm.fit.html">bqr_glm.fit()</a></code>, which have none.</p></li>
+<li><p><code>blockqr.verbose</code> (default <code>FALSE</code>): if <code>TRUE</code>, every call that
+decides its route with <code>path = "auto"</code> reports it with <code><a href="https://rdrr.io/r/base/message.html" class="external-link">message()</a></code>,
+e.g. <code>bdist: blocked kernel (Gram path)</code> or
+<code>blm: base R (.lm.fit)</code> (a <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fit reports once, not once per
+iteration).</p></li>
+<li><p><code>blockqr.threads</code>: default for the <code>threads</code> argument of <code><a href="bdist.html">bdist()</a></code>,
+<code><a href="bfilter.html">bfilter()</a></code>, <code><a href="bcor.html">bcor()</a></code> and <code><a href="bcor.html">bcov()</a></code> (OpenMP builds only; default:
+number of physical cores). <code><a href="bcor.html">bvar()</a></code> and Pearson correlations use the
+BLAS's own threads instead.</p></li>
+<li><p>QR: <code>blockqr.nb</code> (block size, default 32: the default <code>nb</code> of
+<code><a href="bqr.html">bqr()</a></code>, <code><a href="bqr_lm_fit.html">bqr_lm_fit()</a></code>, <code><a href="bqr_qty.html">bqr_qty()</a></code>, <code><a href="bqr_qty.html">bqr_qy()</a></code> and <code><a href="bqr_qty.html">bqr_coef()</a></code>,
+and the block size of <code><a href="blm.html">blm()</a></code> and the other model fits), <code>blockqr.p_min</code>,
+<code>blockqr.work_min</code>, <code>blockqr.tall_max</code>, <code>blockqr.tall_p_min</code>,
+<code>blockqr.fast_blas</code> (see
 <code><a href="bqr_use_blocked.html">bqr_use_blocked()</a></code>).</p></li>
 <li><p>Cutoffs for <code>"auto"</code>: <code>blockqr.cov_work_min</code>, <code>blockqr.dist_work_min</code>,
 <code>blockqr.dist_gram_min</code>, <code>blockqr.scale_min</code>,
@@ -91,7 +103,7 @@ builds only; default: number of physical cores).</p></li>
     <div class="section level2">
     <h2 id="author">Author<a class="anchor" aria-label="anchor" href="#author"></a></h2>
     <p><strong>Maintainer</strong>: Ian Flores <a href="mailto:iflores.siaca@hey.com">iflores.siaca@hey.com</a></p>
-<p>Other contributors:</p><ul><li><p>R Core Team (lm.fit(), lm.wfit(), glm.fit(), lm(), cor(), cov(), var(), dist(), scale(), acf() and filter() code adapted from R's stats package; dqrdc2 algorithm) [copyright holder]</p></li>
+<p>Other contributors:</p><ul><li><p>R Core Team (lm.fit(), lm.wfit(), glm.fit(), lm(), cor(), cov(), var(), dist(), acf() and filter() code adapted from R's stats package, scale() code from R's base package; dqrdc2 algorithm) [copyright holder]</p></li>
 </ul></div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

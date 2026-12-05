@@ -113,7 +113,7 @@ function does the same computation in that form:</p>
 <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code>, <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cov()</a></code>, <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">var()</a></code>
 </td>
 <td>one pair of columns at a time</td>
-<td>centre once, then every pair in one matrix multiplication</td>
+<td>center once, then every pair in one matrix multiplication</td>
 </tr>
 <tr class="odd">
 <td><code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code></td>
@@ -255,10 +255,12 @@ with <code>qraux[j] == 0</code>.</p>
 only when <code>p &gt;= 64</code> and <code>n * p^2 &gt;= 2e8</code>; on
 Linux with a multithreaded BLAS it also needs <code>p &gt;= 300</code>
 or <code>n / p &lt;= 300</code>, because there the BLAS’s threads speed
-up base R’s code on very tall, narrow matrices. Otherwise the call goes
-to base R. The thresholds come from the benchmarks and can be changed
-with
-<code>options(blockqr.p_min = , blockqr.work_min = , blockqr.tall_max = , blockqr.tall_p_min = )</code>.
+up base R’s code on very tall, narrow matrices. It also needs an
+optimized BLAS: with R’s reference BLAS the blocked code is slower
+everywhere, so it is not used (<code>blockqr.fast_blas</code>).
+Otherwise the call goes to base R. The thresholds come from the
+benchmarks and can be changed with
+<code>options(blockqr.p_min = , blockqr.work_min = , blockqr.tall_max = , blockqr.tall_p_min = , blockqr.fast_blas = )</code>.
 Use <code>path = "blocked"</code>, <code>path = "base"</code>, or
 <code>options(blockqr.path = )</code> to force one route.</p>
 </div>
@@ -267,11 +269,13 @@ Use <code>path = "blocked"</code>, <code>path = "base"</code>, or
 </h2>
 <p>Base R’s <code>C_cov</code> loops over every pair of columns and
 forms one long-double dot product per pair, with the means subtracted
-inside the loop. <code><a href="../reference/bcor.html">bcov()</a></code> centres each column once, using
+inside the loop. <code><a href="../reference/bcor.html">bcov()</a></code> centers each column once, using
 base R’s two-pass mean, and then gets every cross product from a single
 <code>dsyrk</code> (or <code>dgemm</code> for <code>cor(x, y)</code>)
-call. Variances and the scales of correlations are still summed in long
-double, as in base R.</p>
+call. Variances and the scales of correlations use compensated
+(Neumaier) summation in double precision: at least as accurate as base
+R’s long double, and fast on ARM64 Linux, where long double is a
+software type.</p>
 <p>For <code>use = "pairwise.complete.obs"</code>, each pair has its own
 set of rows. With <code>z</code> the zero-filled data and <code>m</code>
 its 0/1 missingness pattern, every pairwise count, sum and sum of
@@ -280,7 +284,7 @@ squares is a matrix product: <code>t(m) %*% m</code>,
 <code>t(z) %*% z</code>. Columns are first shifted by their means
 (correlations do not change), which keeps the one-pass variance formula
 accurate. A pair whose sum of squares is more than 1,000 times its
-centred sum of squares is recomputed with base R’s two-pass loop.</p>
+centered sum of squares is recomputed with base R’s two-pass loop.</p>
 <div class="section level3">
 <h3 id="kendalls-tau">Kendall’s tau<a class="anchor" aria-label="anchor" href="#kendalls-tau"></a>
 </h3>
@@ -316,14 +320,14 @@ in parallel with OpenMP when available. The per-pair functions are base
 R’s, with versions unrolled into four accumulators for data without
 <code>NA</code> or <code>Inf</code>.</p>
 <p>Euclidean distances on finite data use the Gram matrix: the columns
-are centred, the inner products come from 512 x 512 tiles of
+are centered, the inner products come from 512 x 512 tiles of
 <code>dgemm</code>, and <code>d^2 = |a|^2 + |b|^2 - 2 a.b</code>. That
 identity cancels digits when a pair is close relative to the norms. So
 every pair with <code>|a|^2 + |b|^2 &gt; 64 d^2</code> is recomputed
 directly.</p>
 <p>With missing values, base R sums only the coordinates present in both
 rows and scales the sum up to all columns. With <code>z</code> the
-centred data set to 0 where missing, <code>q = z^2</code> and
+centered data set to 0 where missing, <code>q = z^2</code> and
 <code>m</code> the 0/1 presence pattern, the sums for every pair are
 again matrix products: <code>z z'</code> (cross products),
 <code>q m'</code> and <code>m q'</code> (each row’s squared norm over
@@ -337,7 +341,7 @@ The counts are exact integers, so the result is identical to base R.</p>
 <div class="section level2">
 <h2 id="scaling">Scaling<a class="anchor" aria-label="anchor" href="#scaling"></a>
 </h2>
-<p><code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code> builds the centred matrix with
+<p><code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code> builds the centered matrix with
 <code><a href="https://rdrr.io/r/base/sweep.html" class="external-link">sweep()</a></code>, then computes column scales with
 <code><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply()</a></code>, then divides with another <code><a href="https://rdrr.io/r/base/sweep.html" class="external-link">sweep()</a></code>.
 <code><a href="../reference/bscale.html">bscale()</a></code> does each column in one pass in C, with the same

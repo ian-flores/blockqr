@@ -201,7 +201,7 @@ gets exactly the same answer:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">k_base</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">scores</span>, method <span class="op">=</span> <span class="st">"kendall"</span><span class="op">)</span><span class="op">)</span><span class="op">[[</span><span class="st">"elapsed"</span><span class="op">]</span><span class="op">]</span>,</span>
 <span>  blockqr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">k_fast</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bcor.html">bcor</a></span><span class="op">(</span><span class="va">scores</span>, method <span class="op">=</span> <span class="st">"kendall"</span><span class="op">)</span><span class="op">)</span><span class="op">[[</span><span class="st">"elapsed"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    base blockqr </span></span>
-<span><span class="co">#&gt;   0.335   0.001</span></span>
+<span><span class="co">#&gt;   0.333   0.001</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">k_base</span>, <span class="va">k_fast</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 </div>
@@ -227,7 +227,7 @@ with OpenMP (standard on Linux and Windows). Euclidean distances also
 use your BLAS, which may be multithreaded.</p>
 </div>
 <div class="section level2">
-<h2 id="centring-and-scaling-bscale">Centring and scaling: <code>bscale()</code><a class="anchor" aria-label="anchor" href="#centring-and-scaling-bscale"></a>
+<h2 id="centering-and-scaling-bscale">Centering and scaling: <code>bscale()</code><a class="anchor" aria-label="anchor" href="#centering-and-scaling-bscale"></a>
 </h2>
 <p>Bit-for-bit the same as <code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code>, attributes
 included:</p>
@@ -285,7 +285,10 @@ their own cutoffs, each described on its help page: for example
 </h2>
 <p><code>blockqr</code> is fastest with an optimized BLAS (OpenBLAS, MKL
 or Apple Accelerate) rather than the reference BLAS that some R builds
-ship with. You can check which one your R uses:</p>
+ship with. The QR and model fits need one: with the reference BLAS,
+<code>path = "auto"</code> leaves them to base R (see
+<code><a href="../reference/bqr_use_blocked.html">?bqr_use_blocked</a></code>), while the correlation, distance and
+other functions stay fast. You can check which one your R uses:</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span><span class="op">$</span><span class="va">BLAS</span></span></code></pre></div>
 <p>On a large model you can expect roughly 2x faster fits on one core,

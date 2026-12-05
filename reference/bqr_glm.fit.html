@@ -97,6 +97,8 @@ GPL (&gt;= 2)) with only that call replaced.</p>
 <span>  family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">gaussian</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  intercept <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  tol <span class="op">=</span> <span class="va">control</span><span class="op">$</span><span class="va">tol</span> <span class="op"><a href="https://rdrr.io/r/base/Control.html" class="external-link">%||%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="fl">1e-07</span>, <span class="va">control</span><span class="op">$</span><span class="va">epsilon</span><span class="op">/</span><span class="fl">1000</span><span class="op">)</span>,</span>
+<span>  wtol <span class="op">=</span> <span class="va">control</span><span class="op">$</span><span class="va">wtol</span> <span class="op"><a href="https://rdrr.io/r/base/Control.html" class="external-link">%||%</a></span> <span class="fl">0</span>,</span>
 <span>  singular.ok <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -161,6 +163,19 @@ GPL (&gt;= 2)) with only that call replaced.</p>
     <em>null</em> model?</p></dd>
 
 
+<dt id="arg-tol">tol<a class="anchor" aria-label="anchor" href="#arg-tol"></a></dt>
+<dd><p>Tolerance for the rank decision in the least-squares step;
+by default <code>min(1e-7, control$epsilon / 1000)</code>, as in every R version.</p></dd>
+
+
+<dt id="arg-wtol">wtol<a class="anchor" aria-label="anchor" href="#arg-wtol"></a></dt>
+<dd><p>Prior weights of at most <code>wtol * sum(weights)</code> are treated
+as zero. These two arguments match those that R-devel adds to
+<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">stats::glm.fit()</a></code> (and that <code><a href="https://rdrr.io/r/stats/glm.control.html" class="external-link">glm.control()</a></code> there accepts); with
+them, R-devel also leaves cases with zero prior weight out of the AIC,
+and <code>bqr_glm.fit()</code> does so on exactly the R versions that do.</p></dd>
+
+
 <dt id="arg-singular-ok">singular.ok<a class="anchor" aria-label="anchor" href="#arg-singular-ok"></a></dt>
 <dd><p>logical; if <code>FALSE</code> a singular fit is an
     error.</p></dd>
@@ -174,7 +189,7 @@ GPL (&gt;= 2)) with only that call replaced.</p>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">ncases</span>, <span class="va">ncontrols</span><span class="op">)</span> <span class="op">~</span> <span class="va">agegp</span> <span class="op">+</span> <span class="va">tobgp</span> <span class="op">+</span> <span class="va">alcgp</span>,</span></span>
-<span class="r-in"><span>           data <span class="op">=</span> <span class="va">esoph</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial</a></span><span class="op">(</span><span class="op">)</span>, method <span class="op">=</span> <span class="va">bqr_glm.fit</span><span class="op">)</span></span></span>
+<span class="r-in"><span>           data <span class="op">=</span> <span class="va">esoph</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial</a></span><span class="op">(</span><span class="op">)</span>, method <span class="op">=</span> <span class="st">"bqr_glm.fit"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">ref</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">ncases</span>, <span class="va">ncontrols</span><span class="op">)</span> <span class="op">~</span> <span class="va">agegp</span> <span class="op">+</span> <span class="va">tobgp</span> <span class="op">+</span> <span class="va">alcgp</span>,</span></span>
 <span class="r-in"><span>           data <span class="op">=</span> <span class="va">esoph</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">ref</span><span class="op">)</span><span class="op">)</span></span></span>

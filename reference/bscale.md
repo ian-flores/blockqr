@@ -1,4 +1,4 @@
-# Fast centring and scaling of matrix columns
+# Fast centering and scaling of matrix columns
 
 `bscale()` has the same interface and returns *exactly* the same result
 as [`base::scale()`](https://rdrr.io/r/base/scale.html) (bit for bit,

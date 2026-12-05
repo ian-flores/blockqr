@@ -134,7 +134,7 @@ numeric vector or numeric matrix, as for
 
 <dt id="arg-path">path<a class="anchor" aria-label="anchor" href="#arg-path"></a></dt>
 <dd><p><code>"auto"</code> (default) uses the FFT when
-<code>lag.max &gt;= getOption("blockqr.acf_fft_min_lag", 128)</code> and
+<code>lag.max &gt;= .opt_num("blockqr.acf_fft_min_lag", 128)</code> and
 <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">stats::acf()</a></code> otherwise; <code>"blocked"</code> and <code>"base"</code> force one or the
 other. Defaults to <code>getOption("blockqr.path", "auto")</code>.</p></dd>
 
@@ -147,7 +147,9 @@ other. Defaults to <code>getOption("blockqr.path", "auto")</code>.</p></dd>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Values agree with <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">stats::acf()</a></code> to rounding error (absolute differences
 of order <code>1e-15</code> relative to the lag-0 value), not bit for bit.
-<code>type = "partial"</code> is passed to <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">stats::pacf()</a></code>.</p>
+<code>type = "partial"</code> is passed to <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">stats::pacf()</a></code>, and series containing
+<code>Inf</code> or values whose squares overflow to <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">stats::acf()</a></code>, because the
+FFT would spread such values over every lag.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

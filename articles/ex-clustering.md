@@ -1,12 +1,12 @@
-# Example: clustering and nearest neighbours on many observations
+# Example: clustering and nearest neighbors on many observations
 
 A retailer wants to group a few thousand customers by how they shop, and
-to find each customer’s most similar neighbours. Hierarchical
-clustering, multidimensional scaling and k nearest neighbours all start
-from the same object: the matrix of distances between every pair of
-customers, from [`dist()`](https://rdrr.io/r/stats/dist.html). With
-thousands of customers that matrix holds millions of distances, and
-computing it is the slow step.
+to find each customer’s most similar neighbors. Hierarchical clustering,
+multidimensional scaling and k nearest neighbors all start from the same
+object: the matrix of distances between every pair of customers, from
+[`dist()`](https://rdrr.io/r/stats/dist.html). With thousands of
+customers that matrix holds millions of distances, and computing it is
+the slow step.
 [`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md)
 returns the same `"dist"` object faster.
 
@@ -79,8 +79,8 @@ timing
 #> # A tibble: 3 × 4
 #>   case             base   fast speedup
 #>   <chr>           <dbl>  <dbl>   <dbl>
-#> 1 2,000 customers 0.265 0.0250    10.6
-#> 2 4,000 customers 1.09  0.0960    11.3
+#> 1 2,000 customers 0.266 0.0250    10.6
+#> 2 4,000 customers 1.07  0.0960    11.2
 #> 3 6,000 customers 2.43  0.213     11.4
 ```
 
@@ -97,7 +97,7 @@ ex_time_chart(timing, title = "Euclidean distances, 100 features",
 
 ![Paired horizontal bars of seconds taken by dist() and bdist() for
 2,000, 4,000 and 6,000 customers with 100 features. The base R bar grows
-much faster than the blockqr bar, and each pair is labelled with the
+much faster than the blockqr bar, and each pair is labeled with the
 speedup.](ex-clustering_files/figure-html/timing-chart-1.png)
 
 ## Use the distances
@@ -146,7 +146,7 @@ plot(map, pch = 16, cex = 0.6, col = seg_cols[segment[sub]],
 ```
 
 ![Scatter plot of the first two multidimensional scaling coordinates of
-1,500 customers, coloured by their true segment. Most segments form
+1,500 customers, colored by their true segment. Most segments form
 separate groups; three overlap in the middle of the
 map.](ex-clustering_files/figure-html/mds-1.png)
 
@@ -155,9 +155,9 @@ map.](ex-clustering_files/figure-html/mds-1.png)
 par(op)
 ```
 
-k nearest neighbours: for each customer, the 10 closest other customers.
+k nearest neighbors: for each customer, the 10 closest other customers.
 Predicting a customer’s segment from the majority segment of its
-neighbours is almost always right:
+neighbors is almost always right:
 
 ``` r
 
@@ -181,7 +181,7 @@ t_base <- ex_time(dist(x, "manhattan"), times = 1)
 t_fast <- ex_time(bdist(x, "manhattan"), times = 3)
 c(base = t_base, blockqr = t_fast, speedup = round(t_base / t_fast, 1))
 #>    base blockqr speedup 
-#>   0.835   0.097   8.600
+#>   0.854   0.097   8.800
 all.equal(as.numeric(attr(t_base, "value")), as.numeric(attr(t_fast, "value")))
 #> [1] TRUE
 ```
@@ -207,7 +207,7 @@ t_base <- ex_time(dist(x_na), times = 1)
 t_fast <- ex_time(bdist(x_na), times = 3)
 c(base = t_base, blockqr = t_fast, speedup = round(t_base / t_fast, 1))
 #>    base blockqr speedup 
-#>   1.263   0.376   3.400
+#>   1.276   0.377   3.400
 all.equal(as.numeric(attr(t_base, "value")), as.numeric(attr(t_fast, "value")))
 #> [1] TRUE
 na_speedup <- t_base / t_fast
@@ -226,7 +226,7 @@ t_base <- ex_time(dist(x_filled), times = 1)
 t_fast <- ex_time(bdist(x_filled), times = 3)
 c(base = t_base, blockqr = t_fast, speedup = round(t_base / t_fast, 1))
 #>    base blockqr speedup 
-#>   1.107   0.095  11.700
+#>   1.088   0.095  11.500
 ```
 
 ## Larger problems, stored results

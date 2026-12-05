@@ -155,9 +155,9 @@ of three runs.</p>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 3 × 4</span></span></span>
 <span><span class="co">#&gt;   respondents  base    fast speedup</span></span>
 <span><span class="co">#&gt;         <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>        <span style="text-decoration: underline;">2</span>000  1.15 0.002<span style="text-decoration: underline;">00</span>     576</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>        <span style="text-decoration: underline;">4</span>000  5.89 0.003<span style="text-decoration: underline;">00</span>    <span style="text-decoration: underline;">1</span>964</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>        <span style="text-decoration: underline;">8</span>000 25.3  0.007<span style="text-decoration: underline;">00</span>    <span style="text-decoration: underline;">3</span>612</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>        <span style="text-decoration: underline;">2</span>000  1.15 0.002<span style="text-decoration: underline;">00</span>     577</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>        <span style="text-decoration: underline;">4</span>000  5.88 0.003<span style="text-decoration: underline;">00</span>    <span style="text-decoration: underline;">1</span>960</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>        <span style="text-decoration: underline;">8</span>000 25.3  0.007<span style="text-decoration: underline;">00</span>    <span style="text-decoration: underline;">3</span>608</span></span></code></pre></div>
 <p>The results are not just close: <code><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical()</a></code> holds at
 every size, because <code><a href="../reference/bcor.html">bcor()</a></code> counts concordant and discordant
 pairs exactly (as integers) and then does the same final arithmetic as
@@ -215,7 +215,7 @@ on long, narrow data is modest:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">base_sp</span><span class="op">)</span>, blockqr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">fast_sp</span><span class="op">)</span>,</span>
 <span>  speedup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">base_sp</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">fast_sp</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    base blockqr speedup </span></span>
-<span><span class="co">#&gt;   0.247   0.047   5.300</span></span></code></pre></div>
+<span><span class="co">#&gt;   0.246   0.046   5.300</span></span></code></pre></div>
 <p>Skipped questions are where Spearman gets slow. With
 <code>use = "pairwise.complete.obs"</code>, base R loops over every pair
 of items in R and re-ranks the respondents both items have in common.
@@ -236,7 +236,7 @@ each skipping about 5% of the items:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">base_pw</span><span class="op">)</span>, blockqr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">fast_pw</span><span class="op">)</span>,</span>
 <span>  speedup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">base_pw</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">fast_pw</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    base blockqr speedup </span></span>
-<span><span class="co">#&gt;   3.429   0.090  38.100</span></span></code></pre></div>
+<span><span class="co">#&gt;   3.417   0.091  37.500</span></span></code></pre></div>
 <p><code><a href="../reference/bcor.html">bcor()</a></code> sorts each column once and reads off each pair’s
 ranks in a single pass in C.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
@@ -246,7 +246,7 @@ ranks in a single pass in C.</p>
 <span>    <span class="st">"pairwise, 20,000 x 40"</span>,  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">base_pw</span><span class="op">)</span>,  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">fast_pw</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>    title <span class="op">=</span> <span class="st">"Spearman's rho, live run"</span>,</span>
 <span>    fast_label <span class="op">=</span> <span class="st">"bcor()"</span>, base_label <span class="op">=</span> <span class="st">"cor()"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="ex-rank-correlation_files/figure-html/spearman-1.png" class="r-plt" alt="Paired horizontal bar chart of seconds for Spearman's rho: complete data with 200,000 rows and 8 items, where the gain is modest, and pairwise-complete data with 20,000 rows, 40 items and skipped answers, where bcor() is much faster. Each pair is labelled with its speedup." width="1152"></p>
+<p><img src="ex-rank-correlation_files/figure-html/spearman-1.png" class="r-plt" alt="Paired horizontal bar chart of seconds for Spearman's rho: complete data with 200,000 rows and 8 items, where the gain is modest, and pairwise-complete data with 20,000 rows, 40 items and skipped answers, where bcor() is much faster. Each pair is labeled with its speedup." width="1152"></p>
 </div>
 <div class="section level2">
 <h2 id="when-it-does-not-help">When it does not help<a class="anchor" aria-label="anchor" href="#when-it-does-not-help"></a>

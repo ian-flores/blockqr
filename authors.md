@@ -6,8 +6,8 @@
 
 - **R Core Team**. Copyright holder.  
   lm.fit(), lm.wfit(), glm.fit(), lm(), cor(), cov(), var(), dist(),
-  scale(), acf() and filter() code adapted from R's stats package;
-  dqrdc2 algorithm
+  acf() and filter() code adapted from R's stats package, scale() code
+  from R's base package; dqrdc2 algorithm
 
 ## Citation
 

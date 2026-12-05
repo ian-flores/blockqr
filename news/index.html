@@ -54,65 +54,81 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="blockqr-010">blockqr 0.1.0<a class="anchor" aria-label="anchor" href="#blockqr-010"></a></h2>
+<p>First release. Faster drop-ins for base R numerical routines that return the same results, with the same arguments, <code>NA</code> handling, attributes, errors and warnings. Small problems are handed to base R (<code>path = "auto"</code>).</p>
+<div class="section level3">
+<h3 id="qr-decomposition-and-model-fits-0-1-0">QR decomposition and model fits<a class="anchor" aria-label="anchor" href="#qr-decomposition-and-model-fits-0-1-0"></a></h3>
 <ul><li>
-<code><a href="../reference/bcor.html">bcor()</a></code>, <code><a href="../reference/bcor.html">bcov()</a></code>, <code><a href="../reference/bcor.html">bvar()</a></code>: drop-ins for <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code>, <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cov()</a></code>, <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">var()</a></code>. Same results (to rounding), <code>NA</code> handling, dimnames, errors and warnings for every <code>use =</code> option and method.
-<ul><li>Pearson: all cross products from one level-3 BLAS call; 4-22x faster single-threaded and up to 34x with a multithreaded BLAS for p &gt;= 25.</li>
+<code><a href="../reference/bqr.html">bqr()</a></code>: blocked Householder QR with <code>dqrdc2</code> limited-pivoting semantics, for <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr()</a></code>. Rank and pivot are identical to <code>qr(LAPACK = FALSE)</code> and the result works with <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr.coef()</a></code>, <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr.qty()</a></code> and the other <code>qr.*()</code> functions. <code>LAPACK = TRUE</code> and complex input go to <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">base::qr()</a></code>. Long factorizations can be interrupted with Ctrl-C.</li>
+<li>
+<code><a href="../reference/bqr_qty.html">bqr_qty()</a></code>, <code><a href="../reference/bqr_qty.html">bqr_qy()</a></code>, <code><a href="../reference/bqr_qty.html">bqr_coef()</a></code>: blocked application of Q and Q^T, and least-squares coefficients, for many right-hand sides.</li>
+<li>
+<code><a href="../reference/bqr_lm_fit.html">bqr_lm_fit()</a></code>, <code><a href="../reference/bqr_lm.fit.html">bqr_lm.fit()</a></code>, <code><a href="../reference/bqr_lm.fit.html">bqr_lm.wfit()</a></code>: equivalents of <code><a href="https://rdrr.io/r/stats/lmfit.html" class="external-link">.lm.fit()</a></code>, <code><a href="https://rdrr.io/r/stats/lmfit.html" class="external-link">lm.fit()</a></code> and <code><a href="https://rdrr.io/r/stats/lmfit.html" class="external-link">lm.wfit()</a></code>. With several responses each is fitted exactly as if alone, as in base R; with <code>tol &lt;= 0</code> and an exact zero on the diagonal of R the back-solve stops at the zero, as <code>dqrsl</code> does.</li>
+<li>
+<code><a href="../reference/blm.html">blm()</a></code>: <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> equivalent returning a genuine <code>"lm"</code> object.</li>
+<li>
+<code><a href="../reference/bqr_glm.fit.html">bqr_glm.fit()</a></code>: fitting method for <code>glm(method = "bqr_glm.fit")</code>.</li>
+<li>
+<code><a href="../reference/bqr_lm.fit.html">bqr_lm.wfit()</a></code> and <code><a href="../reference/bqr_glm.fit.html">bqr_glm.fit()</a></code> (and so <code>blm(weights = )</code>) take the <code>tol</code> and <code>wtol</code> arguments that R-devel adds to <code><a href="https://rdrr.io/r/stats/lmfit.html" class="external-link">lm.wfit()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm.fit()</a></code>, with the same results on every R version; on R-devel, <code><a href="../reference/bqr_glm.fit.html">bqr_glm.fit()</a></code> also leaves cases with zero prior weight out of the AIC, as <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm.fit()</a></code> there does.</li>
+<li>
+<code>path = "auto"</code> uses the blocked code only where it was faster in the package benchmarks (<code><a href="../reference/bqr_use_blocked.html">bqr_use_blocked()</a></code>):
+<ul><li>
+<code>p &gt;= 64</code> and <code>n * p^2 &gt;= 2e8</code>, so break-even cases such as n = 1e5, p = 50 stay with base R.</li>
+<li>On Linux with a multithreaded BLAS, also <code>p &gt;= 300</code> or <code>n / p &lt;= 300</code> (arguments <code>tall_max</code> and <code>tall_p_min</code>). On 16-core Linux servers with OpenBLAS, threads speed up base R on very tall matrices and the blocked code was up to 1.7x slower there (least squares at 100,000 x 200: 0.90x on x86, 1.00x with the rule). The BLAS thread count is read at each call (OpenBLAS, FlexiBLAS, MKL, BLIS); with one BLAS thread, an unknown count, or on macOS and Windows the condition does not apply.</li>
+<li>Never with R’s reference BLAS (<code>Rblas</code>, the default on Windows and in CRAN’s macOS build, or a netlib <code>libblas</code>; argument <code>fast_blas</code>, option <code>blockqr.fast_blas</code>). Its level-3 routines are plain loops, and there the blocked QR was 0.6-0.9x the speed of base R and least squares 0.4-0.8x, at every size measured (with OpenBLAS on the same machine: 0.9-3.9x and 0.8-3.7x, the low ends at 64 columns, where <code>path = "auto"</code> uses base R anyway on most shapes). On Windows the BLAS cannot be identified, so set <code>options(blockqr.fast_blas = TRUE)</code> if you replaced <code>Rblas.dll</code> with an optimized build. The other functions are unaffected and stay fast with the reference BLAS (<code><a href="../reference/bcor.html">bcor()</a></code> 38-47x, <code><a href="../reference/bdist.html">bdist()</a></code> 3-19x).</li>
+</ul></li>
+<li>Arguments are validated: <code>nb</code> must be a whole number in 1..4096 and <code>tol</code> a single finite number; <code><a href="../reference/bqr_qty.html">bqr_qty()</a></code>, <code><a href="../reference/bqr_qty.html">bqr_qy()</a></code> and <code><a href="../reference/bqr_qty.html">bqr_coef()</a></code> check that the <code>qr</code> object’s <code>rank</code> and <code>qraux</code> are consistent, and <code><a href="../reference/bqr_qty.html">bqr_qty()</a></code> and <code><a href="../reference/bqr_qty.html">bqr_qy()</a></code> reject <code>NA</code>, <code>NaN</code> and <code>Inf</code> in <code>y</code>, as <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr.qty()</a></code> and <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr.qy()</a></code> do.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="correlation-and-covariance-0-1-0">Correlation and covariance<a class="anchor" aria-label="anchor" href="#correlation-and-covariance-0-1-0"></a></h3>
+<ul><li>
+<code><a href="../reference/bcor.html">bcor()</a></code>, <code><a href="../reference/bcor.html">bcov()</a></code>, <code><a href="../reference/bcor.html">bvar()</a></code>: drop-ins for <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code>, <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cov()</a></code>, <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">var()</a></code>. Same results (to rounding), <code>NA</code> handling, dimnames, errors and warnings for every <code>use =</code> option and method, including the exact pattern of base R’s “the standard deviation is zero” warning.
+<ul><li>Pearson: all cross products from one level-3 BLAS call; 2-19x faster single-threaded and up to 34x with a multithreaded BLAS for p &gt;= 25.</li>
 <li>
 <code>use = "pairwise.complete.obs"</code>: masked matrix products, with ill-conditioned pairs recomputed exactly; 5-14x faster.</li>
-<li>Kendall: Knight’s O(n log n) algorithm instead of base R’s O(n^2) one, with identical results; 6x at n = 1,000, 180x at n = 10,000.</li>
+<li>Kendall: Knight’s O(n log n) algorithm instead of base R’s O(n^2) one, with identical results; 30x at n = 1,000, 180x at n = 10,000.</li>
 <li>Spearman: column ranking in C (identical ranks, threaded); with <code>use = "pairwise.complete.obs"</code>, one sort per column instead of base R’s re-ranking of every pair (7-13x on one thread).</li>
+<li>Kendall and Spearman kernels run on <code>threads</code> threads (argument of <code><a href="../reference/bcor.html">bcor()</a></code> and <code><a href="../reference/bcor.html">bcov()</a></code>, option <code>blockqr.threads</code>) in OpenMP builds; results do not depend on the number of threads.</li>
 <li>Means and sums of squares use compensated summation instead of long double, which is a slow software type on Linux/ARM64.</li>
 </ul></li>
-<li>
+</ul></div>
+<div class="section level3">
+<h3 id="distances-0-1-0">Distances<a class="anchor" aria-label="anchor" href="#distances-0-1-0"></a></h3>
+<ul><li>
 <code><a href="../reference/bdist.html">bdist()</a></code>: drop-in for <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> (all six methods, same <code>NA</code>/<code>Inf</code> handling and attributes).
-<ul><li>Euclidean: tiled BLAS products of the centred data, with near pairs recomputed directly; 2-25x on one thread. With missing values the same products also run on the missingness pattern (3-7x on one thread). When running multithreaded under OpenMP, this path is used only from 1,000 columns (300 on Linux/ARM64; option <code>blockqr.dist_gram_min</code>): on 16-core Linux servers the threaded direct kernel was faster below that (checked at 5,000-20,000 rows by 4-500 columns).</li>
+<ul><li>Euclidean: tiled BLAS products of the centered data, with near pairs recomputed directly; 2-25x on one thread. With missing values the same products also run on the missingness pattern (3-7x on one thread). When running multithreaded under OpenMP, this path is used only from 1,000 columns (300 on Linux/ARM64; option <code>blockqr.dist_gram_min</code>): on 16-core Linux servers the threaded direct kernel was faster below that (checked at 5,000-20,000 rows by 4-500 columns).</li>
+<li>Euclidean and Manhattan distances outside that path give base R’s exact bits, so ties, ranks and <code><a href="https://rdrr.io/r/stats/hclust.html" class="external-link">hclust()</a></code> merges are unchanged (whether this R fuses <code>dist += dev * dev</code> into one fma is probed once per session).</li>
 <li>Other methods: a cache-tiled kernel, multithreaded with OpenMP where the compiler supports it (<code>threads</code>, option <code>blockqr.threads</code>); 6-43x on 8 threads, 1-7x single-threaded.</li>
 <li>
 <code>method = "binary"</code>: bit-packed rows and popcounts; identical results, 40-330x faster on one thread (up to 960x on 8).</li>
 </ul></li>
+</ul></div>
+<div class="section level3">
+<h3 id="scaling-and-time-series-0-1-0">Scaling and time series<a class="anchor" aria-label="anchor" href="#scaling-and-time-series-0-1-0"></a></h3>
+<ul><li>
+<code><a href="../reference/bscale.html">bscale()</a></code>: drop-in for <code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code>, bit-for-bit identical (attributes of the input included), 6-8x faster.</li>
 <li>
-<code><a href="../reference/bscale.html">bscale()</a></code>: drop-in for <code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code>, bit-for-bit identical, 6-8x faster.</li>
-<li>
-<code><a href="../reference/bacf.html">bacf()</a></code>: drop-in for <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code> using zero-padded FFTs (missing values via FFTs of the missingness pattern); 2x at lag 128, 29x at lag 1000, 110x at lag 5000. <code>path = "auto"</code> uses the FFT from lag 128. <code>type = "partial"</code> goes to <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">pacf()</a></code>.</li>
+<code><a href="../reference/bacf.html">bacf()</a></code>: drop-in for <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code> using zero-padded FFTs (missing values via FFTs of the missingness pattern); 2x at lag 128, 29x at lag 1000, 110x at lag 5000. <code>path = "auto"</code> uses the FFT from lag 128. <code>type = "partial"</code> goes to <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">pacf()</a></code>. Series with <code>Inf</code> or values whose squares overflow go to <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code>, since an FFT would spread them over every lag.</li>
 <li>
 <code><a href="../reference/bfilter.html">bfilter()</a></code>: drop-in for <code>filter(method = "convolution")</code> with a vectorized, optionally multithreaded direct kernel (no FFT, so no accuracy loss next to large values): 3-10x on one thread, up to 21x on 8, and 14-41x on series of 10-100 million values on Linux servers.</li>
-<li>First version prepared for CRAN.</li>
-<li>Validated against base R beyond the test suite (see the Validation article): random differential tests, R’s own regression tests and help examples, other packages’ test suites, a 256-bit reference for accuracy, sanitizers, valgrind, rchk and three BLAS libraries. Fixed what that found:
-<ul><li>
-<code><a href="../reference/bcor.html">bcor()</a></code>’s warning “the standard deviation is zero” now follows base R’s pair loop exactly (base R skips a constant column with no column before it and only columns with <code>NA</code> after it, but not one with a column of <code>NA</code> before it).</li>
-<li>Euclidean and Manhattan <code><a href="../reference/bdist.html">bdist()</a></code> on data without missing values now give base R’s exact bits when the Gram shortcut is not used (before, sums were reordered for speed, which turned some exact ties into near-ties and could change ranks and <code><a href="https://rdrr.io/r/stats/hclust.html" class="external-link">hclust()</a></code> merges). Whether this R fuses <code>dist += dev * dev</code> into one fma is probed once per session.</li>
-<li>Kendall correlations with one complete row lost base R’s quirk of dropping the dimnames (<code>Rank()</code> turns a one-row matrix into <code>row(x)</code>).</li>
-<li>Errors and warnings from <code><a href="../reference/bcor.html">bcor()</a></code>, <code><a href="../reference/bcor.html">bcov()</a></code>, <code><a href="../reference/bdist.html">bdist()</a></code> and <code><a href="../reference/bfilter.html">bfilter()</a></code> could name an internal call instead of the user’s.</li>
-<li>
-<code><a href="../reference/bcor.html">bcor()</a></code>’s Kendall and Spearman kernels ignored the <code>blockqr.threads</code> option.</li>
-<li>
-<code><a href="../reference/bacf.html">bacf()</a></code> and <code><a href="../reference/bfilter.html">bfilter()</a></code> with <code>path = "auto"</code> copied the input before handing small problems to <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code> / <code><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter()</a></code>, which made the hand-off up to 50% slower than calling base R directly. The decision now comes first.</li>
-<li>
-<code><a href="../reference/blm.html">blm()</a></code> and <code><a href="../reference/bqr_lm.fit.html">bqr_lm.fit()</a></code> with several responses gave last-bit differences from fitting each response alone (base R gives identical results, and forecast’s tests rely on it); each response is now processed on its own.</li>
-<li>
-<code><a href="../reference/bscale.html">bscale()</a></code> dropped attributes of the input other than <code>dim</code> and <code>dimnames</code> (base R keeps them; vegan relies on it).</li>
-</ul></li>
-<li>Arguments are validated: <code>nb</code> must be a whole number in 1..4096 and <code>tol</code> a single finite number (previously bad values were silently coerced, and a huge <code>nb</code> overflowed in the C code and returned wrong results).</li>
-<li>
-<code><a href="../reference/bqr_qty.html">bqr_qty()</a></code>, <code><a href="../reference/bqr_qty.html">bqr_qy()</a></code> and <code><a href="../reference/bqr_qty.html">bqr_coef()</a></code> check that the <code>qr</code> object’s <code>rank</code> and <code>qraux</code> are consistent before calling C.</li>
-<li>With <code>tol &lt;= 0</code> and an exact zero on the diagonal of R, <code><a href="../reference/bqr_lm_fit.html">bqr_lm_fit()</a></code> now back-solves like <code>dqrsl</code> (stopping at the zero), matching <code><a href="https://rdrr.io/r/stats/lmfit.html" class="external-link">.lm.fit()</a></code>.</li>
-<li>Complex input to <code><a href="../reference/bqr.html">bqr()</a></code> always goes to <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">base::qr()</a></code>.</li>
-<li>
-<code>path = "auto"</code> for <code><a href="../reference/bqr.html">bqr()</a></code>, <code><a href="../reference/bqr_lm.fit.html">bqr_lm.fit()</a></code>, <code><a href="../reference/blm.html">blm()</a></code> and <code><a href="../reference/bqr_glm.fit.html">bqr_glm.fit()</a></code>: on Linux with a multithreaded BLAS, very tall matrices with fewer than 300 columns and more than 300 rows per column now go to base R (<code><a href="../reference/bqr_use_blocked.html">bqr_use_blocked()</a></code> gains <code>tall_max</code> and <code>tall_p_min</code>, options <code>blockqr.tall_max</code> and <code>blockqr.tall_p_min</code>). On 16-core Linux servers with OpenBLAS, threads speed up base R there and the blocked code was up to 1.7x slower (least squares at 100,000 x 200: 0.90x on x86, now 1.00x). The BLAS thread count is read at each call (OpenBLAS, FlexiBLAS, MKL, BLIS); with one BLAS thread, an unknown count, or on macOS and Windows the rule is unchanged.</li>
-<li>Long factorizations can be interrupted with Ctrl-C (checked between panels).</li>
-<li>The automatic cutoff now requires <code>p &gt;= 64</code> (was 32), so break-even cases such as n = 1e5, p = 50 stay with base R.</li>
-<li>
-<code><a href="../reference/bqr.html">bqr()</a></code>: blocked Householder QR with <code>dqrdc2</code> limited-pivoting semantics (rank and pivot identical to <code>qr(LAPACK = FALSE)</code>), automatic fallback to <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">base::qr()</a></code> for small problems (<code>path</code>, <code><a href="../reference/bqr_use_blocked.html">bqr_use_blocked()</a></code>).</li>
-<li>
-<code><a href="../reference/bqr_qty.html">bqr_qty()</a></code>, <code><a href="../reference/bqr_qty.html">bqr_qy()</a></code>, <code><a href="../reference/bqr_qty.html">bqr_coef()</a></code>: blocked application of Q, Q^T.</li>
-<li>
-<code><a href="../reference/bqr_lm_fit.html">bqr_lm_fit()</a></code>, <code><a href="../reference/bqr_lm.fit.html">bqr_lm.fit()</a></code>, <code><a href="../reference/bqr_lm.fit.html">bqr_lm.wfit()</a></code>: <code><a href="https://rdrr.io/r/stats/lmfit.html" class="external-link">.lm.fit()</a></code>, <code><a href="https://rdrr.io/r/stats/lmfit.html" class="external-link">lm.fit()</a></code>, <code><a href="https://rdrr.io/r/stats/lmfit.html" class="external-link">lm.wfit()</a></code> equivalents.</li>
-<li>
-<code><a href="../reference/blm.html">blm()</a></code>: <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> equivalent returning a genuine <code>"lm"</code> object.</li>
-<li>
-<code><a href="../reference/bqr_glm.fit.html">bqr_glm.fit()</a></code>: fitting method for <code>glm(method = bqr_glm.fit)</code>.</li>
+<li>With <code>path = "auto"</code>, <code><a href="../reference/bacf.html">bacf()</a></code> and <code><a href="../reference/bfilter.html">bfilter()</a></code> decide before copying the input, so small problems run at base R’s speed.</li>
 </ul></div>
-  </main></div>
+<div class="section level3">
+<h3 id="options-and-errors-0-1-0">Options and errors<a class="anchor" aria-label="anchor" href="#options-and-errors-0-1-0"></a></h3>
+<ul><li>
+<code>path</code> argument and option <code>blockqr.path</code> (<code>"auto"</code>, <code>"blocked"</code>, <code>"base"</code>) choose the code; invalid values give a clear error. <code><a href="../reference/blm.html">blm()</a></code> and the fitter functions follow the option.</li>
+<li>Option <code>blockqr.verbose</code>: with <code>TRUE</code>, calls with <code>path = "auto"</code> report the route they took with <code><a href="https://rdrr.io/r/base/message.html" class="external-link">message()</a></code>, e.g. <code>bdist: blocked kernel (Gram path)</code> or <code>blm: base R (.lm.fit)</code>.</li>
+<li>Option <code>blockqr.nb</code>: block size of every QR function.</li>
+<li>
+<code>threads</code> (a whole number) and the numeric cutoff options are validated, <code>threads</code> before any hand-off to base R.</li>
+<li>Errors and warnings name the user’s call, as base R’s do, never an internal one.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="validation-0-1-0">Validation<a class="anchor" aria-label="anchor" href="#validation-0-1-0"></a></h3>
+<ul><li>Checked against base R beyond the test suite (see the Compatibility article): random differential tests, R’s own regression tests and help examples, other packages’ test suites, a 256-bit reference for accuracy, sanitizers, valgrind, rchk and three BLAS libraries.</li>
+</ul></div>
+</div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">

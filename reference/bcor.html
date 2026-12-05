@@ -4,7 +4,7 @@ as stats::cor(), stats::cov() and stats::var(), including every
 use = option, missing-value handling, dimnames, the clamping of
 correlations to [-1, 1] and the &quot;standard deviation is zero&quot; warning.
 The difference is the Pearson kernel: base R computes one long-double dot
-product per pair of columns, while these functions centre the data once
+product per pair of columns, while these functions center the data once
 (with base R's two-pass mean) and form all cross products with a single
 level-3 BLAS call (dsyrk / dgemm), which is much faster for many
 columns and benefits from a multithreaded BLAS."><meta property="og:description" content="bcor(), bcov() and bvar() have the same interface and return values
@@ -12,7 +12,7 @@ as stats::cor(), stats::cov() and stats::var(), including every
 use = option, missing-value handling, dimnames, the clamping of
 correlations to [-1, 1] and the &quot;standard deviation is zero&quot; warning.
 The difference is the Pearson kernel: base R computes one long-double dot
-product per pair of columns, while these functions centre the data once
+product per pair of columns, while these functions center the data once
 (with base R's two-pass mean) and form all cross products with a single
 level-3 BLAS call (dsyrk / dgemm), which is much faster for many
 columns and benefits from a multithreaded BLAS."></head><body>
@@ -75,7 +75,7 @@ as <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats:
 <code>use =</code> option, missing-value handling, dimnames, the clamping of
 correlations to [-1, 1] and the "standard deviation is zero" warning.
 The difference is the Pearson kernel: base R computes one long-double dot
-product per pair of columns, while these functions centre the data once
+product per pair of columns, while these functions center the data once
 (with base R's two-pass mean) and form all cross products with a single
 level-3 BLAS call (<code>dsyrk</code> / <code>dgemm</code>), which is much faster for many
 columns and benefits from a multithreaded BLAS.</p>
@@ -88,6 +88,7 @@ columns and benefits from a multithreaded BLAS.</p>
 <span>  y <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  use <span class="op">=</span> <span class="st">"everything"</span>,</span>
 <span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pearson"</span>, <span class="st">"kendall"</span>, <span class="st">"spearman"</span><span class="op">)</span>,</span>
+<span>  threads <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"blockqr.threads"</span><span class="op">)</span>,</span>
 <span>  path <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"blockqr.path"</span>, <span class="st">"auto"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -96,6 +97,7 @@ columns and benefits from a multithreaded BLAS.</p>
 <span>  y <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  use <span class="op">=</span> <span class="st">"everything"</span>,</span>
 <span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pearson"</span>, <span class="st">"kendall"</span>, <span class="st">"spearman"</span><span class="op">)</span>,</span>
+<span>  threads <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"blockqr.threads"</span><span class="op">)</span>,</span>
 <span>  path <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"blockqr.path"</span>, <span class="st">"auto"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -131,6 +133,15 @@ columns and benefits from a multithreaded BLAS.</p>
     can be abbreviated.</p></dd>
 
 
+<dt id="arg-threads">threads<a class="anchor" aria-label="anchor" href="#arg-threads"></a></dt>
+<dd><p>Number of threads for the Kendall and Spearman kernels
+(ignored if the package was built without OpenMP support; the Pearson
+kernel uses the BLAS's own threads). Defaults to
+<code>getOption("blockqr.threads")</code>, or else the number of physical cores.
+<code>bvar()</code> has no such argument, since it only computes Pearson
+(co)variances.</p></dd>
+
+
 <dt id="arg-path">path<a class="anchor" aria-label="anchor" href="#arg-path"></a></dt>
 <dd><p><code>"auto"</code> (default) uses the fast kernels when base R's work
 is at least <code>getOption("blockqr.cov_work_min", 1e5)</code>, and the <code>stats</code>
@@ -152,15 +163,21 @@ kernels and <code>"base"</code> always the <code>stats</code> function. Defaults
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Results agree with base R to rounding error (relative differences of
-order <code>1e-14</code>), not bit for bit, because BLAS accumulates in double
+    <p>Results agree with base R to rounding error (relative differences
+typically of order <code>1e-14</code>), not bit for bit, because BLAS accumulates in double
 rather than long double precision. Column means, variances and the
-scales of correlations are still accumulated in long double.</p>
+scales of correlations use compensated (Neumaier) summation in double
+precision, which is at least as accurate as base R's long double and,
+unlike long double, runs at full speed on every platform.</p>
 <p>For <code>use = "pairwise.complete.obs"</code>, all pairwise sums are built from a
 few matrix products of the zero-filled data and its missingness pattern,
 after shifting every column by its mean. Any pair for which that
 one-pass formula would lose more than about three digits is recomputed
-with base R's exact two-pass loop.</p>
+with base R's exact two-pass loop. Pairs within that limit keep the
+one-pass result, so on badly scaled data (for example columns sharing a
+large offset such as <code>1e8</code>, with missingness that differs between
+pairs) the difference from base R can be larger than usual: up to about
+<code>1e-11</code> has been measured.</p>
 <p>Spearman correlations rank the data as base R does and then use the fast
 Pearson kernel. With <code>use = "pairwise.complete.obs"</code>, base R re-ranks the
 rows shared by every pair of columns in an R loop; <code>bcor()</code> sorts each
@@ -173,9 +190,8 @@ observations, which is <code>O(n^2)</code> per pair of columns. The counts are e
 integers and the final arithmetic follows base R, so results are
 identical to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code>, including every <code>use =</code> option and the
 per-pair warnings of <code>use = "pairwise.complete.obs"</code>. Pairs of columns
-are spread over threads where the package was built with OpenMP
-(<code>getOption("blockqr.threads")</code>, or else the number of physical cores);
-results do not depend on the number of threads. One
+are spread over <code>threads</code> threads where the package was built with
+OpenMP; results do not depend on the number of threads. One
 difference: with <code>use = "everything"</code>, no <code>y</code> and a column containing
 <code>NA</code>, base R reads an uninitialized value and may warn "the standard
 deviation is zero" at random; <code>bcor()</code> does not.</p>

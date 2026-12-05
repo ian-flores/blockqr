@@ -278,6 +278,67 @@ Table
 | 1 thread  | 1.62 s | 0.94 s |   1.73x |         6.32 s |      4.08 s |   1.55x |
 | all cores | 0.75 s | 0.65 s |   1.15x |         2.88 s |      3.02 s |   0.95x |
 
+## Reference BLAS
+
+The QR and model fits do most of their work in level-3 BLAS calls, so
+they need an optimized BLAS. R’s reference BLAS (the default on Windows
+and in CRAN’s macOS build, and Debian/Ubuntu’s `libblas3`) runs those
+calls as plain loops. This comparison ran on one core of a Debian
+container (ARM64, Apple M-series host), with the blocked path forced
+(`path = "blocked"`) and only the BLAS switched: OpenBLAS with one
+thread, or the netlib reference BLAS.
+
+- **With OpenBLAS** the blocked code is 0.9x-3.9x the speed of base R
+  for the QR and 0.8x-3.7x for least squares, the low ends at 64
+  columns.
+- **With the reference BLAS** it is slower at every size: 0.63x-0.87x
+  for the QR and 0.43x-0.83x for least squares. Blocking buys nothing
+  when the matrix products are plain loops, and forming the block
+  reflectors is extra work.
+
+So when the loaded BLAS looks like the reference one, `path = "auto"`
+leaves [`bqr()`](https://ian-flores.github.io/blockqr/reference/bqr.md),
+[`blm()`](https://ian-flores.github.io/blockqr/reference/blm.md),
+[`bqr_glm.fit()`](https://ian-flores.github.io/blockqr/reference/bqr_glm.fit.md)
+and the other QR functions to base R, and they run at base R’s speed
+(see
+[`bqr_use_blocked()`](https://ian-flores.github.io/blockqr/reference/bqr_use_blocked.md)
+and its `fast_blas` argument). The other functions do not need an
+optimized BLAS and keep their speedups with the reference one (in the
+same container,
+[`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md) was
+38-47x and
+[`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md)
+3-19x faster than base R).
+
+![Dot plot of the speedup of blockqr's blocked QR and least squares over
+base R for 16 matrix sizes from 5,000 x 64 to 100,000 x 200, on one
+core, log scale. With OpenBLAS (filled points) the speedup is 0.9x-3.9x
+for the QR and 0.8x-3.7x for least squares; with the reference BLAS
+(hollow points) it is 0.63x-0.87x and 0.43x-0.83x, below 1 at every
+size.](benchmarks_files/figure-html/refblas-plot-1.png)
+
+Table
+
+| size | QR, OpenBLAS | QR, reference | least squares, OpenBLAS | least squares, reference |
+|:---|---:|---:|---:|---:|
+| 5,000 x 64 | 1.00x | 0.63x | 0.91x | 0.43x |
+| 5,000 x 100 | 1.41x | 0.69x | 1.10x | 0.51x |
+| 5,000 x 150 | 1.94x | 0.76x | 1.66x | 0.62x |
+| 5,000 x 200 | 2.24x | 0.77x | 2.06x | 0.65x |
+| 5,000 x 300 | 2.87x | 0.78x | 2.66x | 0.72x |
+| 5,000 x 500 | 3.86x | 0.87x | 3.67x | 0.73x |
+| 20,000 x 64 | 0.93x | 0.67x | 0.84x | 0.45x |
+| 20,000 x 100 | 1.38x | 0.73x | 1.20x | 0.51x |
+| 20,000 x 150 | 1.85x | 0.83x | 1.68x | 0.60x |
+| 20,000 x 200 | 2.30x | 0.83x | 2.03x | 0.69x |
+| 20,000 x 300 | 2.89x | 0.86x | 2.62x | 0.76x |
+| 20,000 x 500 | 3.85x | 0.86x | 3.48x | 0.83x |
+| 100,000 x 64 | 0.92x | 0.68x | 0.83x | 0.44x |
+| 100,000 x 100 | 1.29x | 0.73x | 1.13x | 0.56x |
+| 100,000 x 150 | 1.91x | 0.73x | 1.69x | 0.58x |
+| 100,000 x 200 | 2.24x | 0.79x | 1.99x | 0.69x |
+
 ## Correlation and covariance
 
 [`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md) /

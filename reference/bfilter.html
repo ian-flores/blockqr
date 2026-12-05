@@ -115,11 +115,11 @@ filters but loses accuracy next to large values, so it is not used.)</p>
 
 
 <dt id="arg-sides">sides<a class="anchor" aria-label="anchor" href="#arg-sides"></a></dt>
-<dd><p>for convolution filters only. If <code>sides = 1</code> the
-    filter coefficients are for past values only; if <code>sides = 2</code>
-    they are centred around lag 0.  In this case the length of the
-    filter should be odd, but if it is even, more of the filter
-    is forward in time than backward.</p></dd>
+<dd><p>for convolution filters only. If <code>sides = 1</code> the filter
+coefficients are for past values only; if <code>sides = 2</code> they are
+centered around lag 0. In that case the length of the filter should be
+odd, but if it is even, more of the filter is forward in time than
+backward. As in <code><a href="https://rdrr.io/r/stats/filter.html" class="external-link">stats::filter()</a></code>.</p></dd>
 
 
 <dt id="arg-circular">circular<a class="anchor" aria-label="anchor" href="#arg-circular"></a></dt>

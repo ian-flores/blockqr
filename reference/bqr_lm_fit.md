@@ -14,7 +14,7 @@ bqr_lm_fit(
   x,
   y,
   tol = 1e-07,
-  nb = 32L,
+  nb = getOption("blockqr.nb", 32L),
   path = getOption("blockqr.path", "auto")
 )
 ```
@@ -35,7 +35,7 @@ bqr_lm_fit(
 
 - nb:
 
-  block size.
+  block size. Defaults to `getOption("blockqr.nb", 32)`.
 
 - path:
 

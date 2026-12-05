@@ -2,7 +2,7 @@
 
 A vibration sensor records 100 readings a second, so one day of data is
 8.64 million values. To see the slow trend under the noise, an engineer
-smooths it with a centred moving average a few seconds wide, that is,
+smooths it with a centered moving average a few seconds wide, that is,
 hundreds of terms. [`filter()`](https://rdrr.io/r/stats/filter.html)
 computes each output with its own loop over the filter terms, so its
 cost grows with the width of the filter.
@@ -96,11 +96,11 @@ timing
 #> # A tibble: 5 × 6
 #>   width   base  fast speedup same_values same_na
 #>   <dbl>  <dbl> <dbl>   <dbl> <lgl>       <lgl>  
-#> 1     5  0.138 0.138     1   TRUE        TRUE   
-#> 2    11  0.244 0.133     1.8 TRUE        TRUE   
-#> 3    51  1.20  0.157     7.6 TRUE        TRUE   
-#> 4   101  2.61  0.204    12.8 TRUE        TRUE   
-#> 5   501 14.0   0.560    24.9 TRUE        TRUE
+#> 1     5  0.137 0.138     1   TRUE        TRUE   
+#> 2    11  0.246 0.125     2   TRUE        TRUE   
+#> 3    51  1.19  0.156     7.6 TRUE        TRUE   
+#> 4   101  2.61  0.205    12.7 TRUE        TRUE   
+#> 5   501 13.9   0.554    25.2 TRUE        TRUE
 ```
 
 ``` r
@@ -113,9 +113,9 @@ ex_time_chart(tibble(case = sprintf("%d terms", show$width),
 ```
 
 ![Paired horizontal bars of seconds taken by filter() and bfilter() for
-centred moving averages of 11, 101 and 501 terms on 8.64 million
+centered moving averages of 11, 101 and 501 terms on 8.64 million
 readings. The filter() bar grows roughly in proportion to the width; the
-bfilter() bar grows much more slowly. Each pair is labelled with the
+bfilter() bar grows much more slowly. Each pair is labeled with the
 speedup.](ex-filter_files/figure-html/timing-chart-1.png)
 
 ``` r

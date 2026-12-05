@@ -9,10 +9,18 @@
 [`confint()`](https://rdrr.io/r/stats/confint.html),
 [`vcov()`](https://rdrr.io/r/stats/vcov.html),
 [`plot.lm()`](https://rdrr.io/r/stats/plot.lm.html) and other methods
-work unchanged. The only difference is that the least-squares fit uses
-[`bqr()`](https://ian-flores.github.io/blockqr/reference/bqr.md)
-(blocked Householder QR with `dqrdc2` pivoting semantics) instead of R's
-unblocked LINPACK routine.
+work unchanged. The only difference is the least-squares step: when
+[`bqr_use_blocked()`](https://ian-flores.github.io/blockqr/reference/bqr_use_blocked.md)
+says blocking pays off for the model matrix (or always, with
+`options(blockqr.path = "blocked")`), it uses the blocked Householder QR
+of [`bqr()`](https://ian-flores.github.io/blockqr/reference/bqr.md),
+with `dqrdc2` pivoting semantics; otherwise it runs base R's own code
+([`.lm.fit()`](https://rdrr.io/r/stats/lmfit.html), R's unblocked
+LINPACK routine), exactly as [`lm()`](https://rdrr.io/r/stats/lm.html)
+does. `blm()` has no `path` argument (it would clash with
+[`lm()`](https://rdrr.io/r/stats/lm.html)'s interface); the choice is
+made by `options(blockqr.path = )`, see
+[`bqr()`](https://ian-flores.github.io/blockqr/reference/bqr.md).
 
 ## Usage
 
@@ -127,7 +135,8 @@ records the call to `blm()`.
 method, hence a separate function. Only `method = "qr"` (and
 `"model.frame"`) are supported, as in
 [`lm()`](https://rdrr.io/r/stats/lm.html). For
-[`glm()`](https://rdrr.io/r/stats/glm.html) use `method = bqr_glm.fit`.
+[`glm()`](https://rdrr.io/r/stats/glm.html) use
+`method = "bqr_glm.fit"`.
 
 ## See also
 

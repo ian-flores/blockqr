@@ -457,10 +457,15 @@ What this means in practice:
   [`blm()`](https://ian-flores.github.io/blockqr/reference/blm.md),
   [`bqr_glm.fit()`](https://ian-flores.github.io/blockqr/reference/bqr_glm.fit.md)).
   All their speed comes through BLAS. With the reference BLAS the same
-  calls run in plain, untuned code on one core, so expect a much smaller
-  gain (the published benchmarks do not include reference BLAS timings).
-  With OpenBLAS or Accelerate you get tuned code and, with threads, all
-  cores. OpenMP does not matter here.
+  calls run in plain, untuned code on one core, and the blocked QR is
+  then *slower* than base R’s: 0.6-0.9x for the QR and 0.4-0.8x for
+  least squares, at every size measured. So `path = "auto"` detects the
+  reference BLAS (R’s `Rblas`, or a netlib `libblas`) and leaves these
+  fits to base R; on Windows, where the BLAS cannot be identified, it
+  assumes `Rblas.dll`. If you have replaced it with an optimized build,
+  tell `blockqr` with `options(blockqr.fast_blas = TRUE)`. With OpenBLAS
+  or Accelerate you get tuned code and, with threads, all cores. OpenMP
+  does not matter here.
 - **Pearson correlation and covariance**. The same: the cross products
   are one `dsyrk` or `dgemm` call (a few for pairwise-complete data), so
   an optimized, threaded BLAS gives most of the speed. The means and

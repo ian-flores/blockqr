@@ -17,7 +17,9 @@ base functions such as [`qr.coef()`](https://rdrr.io/r/base/qr.html),
 bqr(
   x,
   tol = 1e-07,
-  nb = 32L,
+  LAPACK = FALSE,
+  ...,
+  nb = getOption("blockqr.nb", 32L),
   path = getOption("blockqr.path", "auto"),
   panel = c("level2", "level1")
 )
@@ -36,9 +38,23 @@ bqr(
   tolerance for detecting linear dependencies, as in
   [`qr()`](https://rdrr.io/r/base/qr.html).
 
+- LAPACK:
+
+  logical, as in [`qr()`](https://rdrr.io/r/base/qr.html): if `TRUE`,
+  use LAPACK via [`base::qr()`](https://rdrr.io/r/base/qr.html) (see
+  Details).
+
+- ...:
+
+  further arguments passed to
+  [`base::qr()`](https://rdrr.io/r/base/qr.html) when the call is
+  forwarded to it, and otherwise ignored, as in
+  [`qr()`](https://rdrr.io/r/base/qr.html).
+
 - nb:
 
-  block (panel) size of the blocked algorithm.
+  block (panel) size of the blocked algorithm. Defaults to
+  `getOption("blockqr.nb", 32)`.
 
 - path:
 
@@ -68,7 +84,9 @@ cancellation noise in both algorithms and are not comparable.
 For small problems blocking does not pay off, and with `path = "auto"`
 the call is forwarded to `base::qr(x, tol, LAPACK = FALSE)`; see
 [`bqr_use_blocked()`](https://ian-flores.github.io/blockqr/reference/bqr_use_blocked.md)
-for the rule.
+for the rule. With `LAPACK = TRUE` the call always goes to
+`base::qr(x, tol = tol, LAPACK = TRUE, ...)` (LAPACK's `dgeqp3`, which
+pivots differently and has no blocked counterpart here).
 
 ## See also
 

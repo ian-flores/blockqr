@@ -81,9 +81,9 @@ kendall
 #> # A tibble: 3 × 4
 #>   respondents  base    fast speedup
 #>         <dbl> <dbl>   <dbl>   <dbl>
-#> 1        2000  1.15 0.00200     576
-#> 2        4000  5.89 0.00300    1964
-#> 3        8000 25.3  0.00700    3612
+#> 1        2000  1.15 0.00200     577
+#> 2        4000  5.88 0.00300    1960
+#> 3        8000 25.3  0.00700    3608
 ```
 
 The results are not just close:
@@ -165,7 +165,7 @@ all.equal(attr(base_sp, "value"), attr(fast_sp, "value"))
 c(base = c(base_sp), blockqr = c(fast_sp),
   speedup = round(c(base_sp) / c(fast_sp), 1))
 #>    base blockqr speedup 
-#>   0.247   0.047   5.300
+#>   0.246   0.046   5.300
 ```
 
 Skipped questions are where Spearman gets slow. With
@@ -190,7 +190,7 @@ all.equal(attr(base_pw, "value"), attr(fast_pw, "value"))
 c(base = c(base_pw), blockqr = c(fast_pw),
   speedup = round(c(base_pw) / c(fast_pw), 1))
 #>    base blockqr speedup 
-#>   3.429   0.090  38.100
+#>   3.417   0.091  37.500
 ```
 
 [`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md) sorts
@@ -209,7 +209,7 @@ ex_time_chart(tribble(
 ![Paired horizontal bar chart of seconds for Spearman's rho: complete
 data with 200,000 rows and 8 items, where the gain is modest, and
 pairwise-complete data with 20,000 rows, 40 items and skipped answers,
-where bcor() is much faster. Each pair is labelled with its
+where bcor() is much faster. Each pair is labeled with its
 speedup.](ex-rank-correlation_files/figure-html/spearman-1.png)
 
 ## When it does not help

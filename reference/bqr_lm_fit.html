@@ -72,7 +72,7 @@ rank, pivot, qraux, tol and pivoted."></head><body>
 <span>  <span class="va">x</span>,</span>
 <span>  <span class="va">y</span>,</span>
 <span>  tol <span class="op">=</span> <span class="fl">1e-07</span>,</span>
-<span>  nb <span class="op">=</span> <span class="fl">32L</span>,</span>
+<span>  nb <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"blockqr.nb"</span>, <span class="fl">32L</span><span class="op">)</span>,</span>
 <span>  path <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"blockqr.path"</span>, <span class="st">"auto"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -94,7 +94,7 @@ rank, pivot, qraux, tol and pivoted."></head><body>
 
 
 <dt id="arg-nb">nb<a class="anchor" aria-label="anchor" href="#arg-nb"></a></dt>
-<dd><p>block size.</p></dd>
+<dd><p>block size. Defaults to <code>getOption("blockqr.nb", 32)</code>.</p></dd>
 
 
 <dt id="arg-path">path<a class="anchor" aria-label="anchor" href="#arg-path"></a></dt>

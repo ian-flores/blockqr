@@ -91,6 +91,7 @@ arguments, same return value. The code is that of R's <code>stats</code> package
 <span>  offset <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  method <span class="op">=</span> <span class="st">"qr"</span>,</span>
 <span>  tol <span class="op">=</span> <span class="fl">1e-07</span>,</span>
+<span>  wtol <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  singular.ok <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -137,6 +138,12 @@ arguments, same return value. The code is that of R's <code>stats</code> package
 <dd><p>vector of weights (length <code>n</code>) to be used in the fitting
     process for the <code>wfit</code> functions.  Weighted least squares is
     used with weights <code>w</code>, i.e., <code>sum(w * e^2)</code> is minimized.</p></dd>
+
+
+<dt id="arg-wtol">wtol<a class="anchor" aria-label="anchor" href="#arg-wtol"></a></dt>
+<dd><p>Weights of at most <code>wtol * sum(w)</code> are treated as zero, as
+in the <code>wtol</code> argument that R-devel adds to <code><a href="https://rdrr.io/r/stats/lmfit.html" class="external-link">stats::lm.wfit()</a></code>; the
+default 0 drops only zero weights, as every R version does.</p></dd>
 
 </dl></div>
     <div class="section level2">

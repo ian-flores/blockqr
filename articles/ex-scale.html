@@ -86,7 +86,7 @@
     
 <p>An analyst has 100 measurements on a few hundred thousand households
 and wants their principal components. The variables are on different
-scales, so each column is first centred and divided by its standard
+scales, so each column is first centered and divided by its standard
 deviation, with <code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code> or with
 <code>prcomp(scale. = TRUE)</code>, which calls <code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code>. On
 tens of millions of cells <code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code> is slow, because it
@@ -142,14 +142,14 @@ with <code><a href="../reference/bscale.html">bscale()</a></code>, and the resul
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 3 × 5</span></span></span>
 <span><span class="co">#&gt;   case           base   fast speedup identical</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>         <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>    </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> 100,000 x 100 0.481 0.071<span style="text-decoration: underline;">0</span>     6.8 TRUE     </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> 200,000 x 100 1.13  0.143      7.9 TRUE     </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> 400,000 x 100 2.05  0.285      7.2 TRUE</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> 100,000 x 100  0.49 0.071<span style="text-decoration: underline;">0</span>     6.9 TRUE     </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> 200,000 x 100  1.06 0.141      7.5 TRUE     </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> 400,000 x 100  2.01 0.279      7.2 TRUE</span></span></code></pre></div>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">ex_time_chart</span><span class="op">(</span><span class="va">timing</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"case"</span>, <span class="st">"base"</span>, <span class="st">"fast"</span><span class="op">)</span><span class="op">]</span>,</span>
-<span>              title <span class="op">=</span> <span class="st">"Centring and scaling 100 columns"</span>,</span>
+<span>              title <span class="op">=</span> <span class="st">"Centering and scaling 100 columns"</span>,</span>
 <span>              base_label <span class="op">=</span> <span class="st">"scale()"</span>, fast_label <span class="op">=</span> <span class="st">"bscale()"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="ex-scale_files/figure-html/timing-chart-1.png" class="r-plt" alt="Paired horizontal bars of seconds taken by scale() and bscale() on matrices of 100,000, 200,000 and 400,000 rows by 100 columns. The scale() bars are several times longer than the bscale() bars at every size, and each pair is labelled with the speedup." width="1152"></p>
+<p><img src="ex-scale_files/figure-html/timing-chart-1.png" class="r-plt" alt="Paired horizontal bars of seconds taken by scale() and bscale() on matrices of 100,000, 200,000 and 400,000 rows by 100 columns. The scale() bars are several times longer than the bscale() bars at every size, and each pair is labeled with the speedup." width="1152"></p>
 <p>The missing values are handled exactly as <code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code>
 handles them: means and standard deviations use the non-missing values,
 and missing values stay missing.</p>
@@ -160,9 +160,10 @@ and missing values stay missing.</p>
 <p><code>prcomp(x, scale. = TRUE)</code> standardizes with
 <code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code> internally. Doing the standardization with
 <code><a href="../reference/bscale.html">bscale()</a></code> first and then calling
-<code>prcomp(center = FALSE)</code> (the data are already centred) gives
-the identical result, including the stored centres and scales. Missing
-values must be removed before PCA; here incomplete rows are dropped.</p>
+<code>prcomp(center = FALSE)</code> (the data are already centered)
+gives the identical result, including the stored centers and scales.
+Missing values must be removed before PCA; here incomplete rows are
+dropped.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu">households</span><span class="op">(</span><span class="fl">400000</span><span class="op">)</span></span>
 <span><span class="va">x</span> <span class="op">&lt;-</span> <span class="va">x</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/stats/complete.cases.html" class="external-link">complete.cases</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, <span class="op">]</span></span>
@@ -174,7 +175,7 @@ values must be removed before PCA; here incomplete rows are dropped.</p>
 <span><span class="va">pca_fast</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">t_fast</span>, <span class="st">"value"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base <span class="op">=</span> <span class="va">t_base</span>, blockqr <span class="op">=</span> <span class="va">t_fast</span>, speedup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">t_base</span> <span class="op">/</span> <span class="va">t_fast</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    base blockqr speedup </span></span>
-<span><span class="co">#&gt;   2.707   2.114   1.280</span></span>
+<span><span class="co">#&gt;   2.940   2.081   1.410</span></span>
 <span><span class="va">parts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sdev"</span>, <span class="st">"rotation"</span>, <span class="st">"center"</span>, <span class="st">"scale"</span>, <span class="st">"x"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">pca_base</span><span class="op">[</span><span class="va">parts</span><span class="op">]</span>, <span class="va">pca_fast</span><span class="op">[</span><span class="va">parts</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span>
