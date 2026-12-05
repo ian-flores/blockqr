@@ -6,17 +6,11 @@ articles:
   articles/blas-openmp: blas-openmp.html
   blockqr: blockqr.html
   articles/compatibility: compatibility.html
-  articles/ex-acf: ex-acf.html
-  articles/ex-binary: ex-binary.html
-  articles/ex-bootstrap: ex-bootstrap.html
   articles/ex-clustering: ex-clustering.html
   articles/ex-correlation: ex-correlation.html
-  articles/ex-filter: ex-filter.html
-  articles/ex-rank-correlation: ex-rank-correlation.html
-  articles/ex-scale: ex-scale.html
   articles/internals: internals.html
   articles/large-model: large-model.html
-last_built: 2026-12-05T01:50Z
+last_built: 2026-12-05T20:01Z
 urls:
   reference: https://ian-flores.github.io/blockqr/reference
   article: https://ian-flores.github.io/blockqr/articles

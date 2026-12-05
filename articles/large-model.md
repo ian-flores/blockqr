@@ -82,7 +82,7 @@ t_lm  <- ex_time(fit_lm  <- lm(form, data = d), times = 1)
 t_blm <- ex_time(fit_blm <- blm(form, data = d), times = 1)
 c(lm = c(t_lm), blm = c(t_blm), speedup = round(t_lm / t_blm, 2))
 #>      lm     blm speedup 
-#>   2.337   1.046   2.230
+#>   3.114   1.207   2.580
 ```
 
 Part of the time in both fits is spent building the model matrix, which
@@ -97,7 +97,7 @@ t_base <- ex_time(f1 <- .lm.fit(X, y), times = 1)
 t_bqr  <- ex_time(f2 <- bqr_lm_fit(X, y))
 c(base = c(t_base), blockqr = c(t_bqr), speedup = round(t_base / t_bqr, 2))
 #>    base blockqr speedup 
-#>   2.321   0.853   2.720
+#>   2.884   0.867   3.330
 all.equal(f1$coefficients, f2$coefficients)
 #> [1] TRUE
 ```
@@ -113,47 +113,6 @@ all.equal(anova(fit_lm), anova(fit_blm))
 all.equal(summary(fit_lm)$sigma, summary(fit_blm)$sigma)
 #> [1] TRUE
 ```
-
-## More columns, bigger gain
-
-The gain depends mostly on the number of model-matrix columns. The same
-QR step with 100 and 200 stores (the 300-store run is the one above),
-still with 100,000 rows:
-
-``` r
-
-time_qr <- function(n_stores) {
-    ds <- make_sales(n, n_stores)
-    Xs <- model.matrix(form, ds)
-    tibble(columns = ncol(Xs),
-           base    = c(ex_time(.lm.fit(Xs, ds$sales), times = 1)),
-           fast    = c(ex_time(bqr_lm_fit(Xs, ds$sales))))
-}
-by_stores <- rbind(time_qr(100), time_qr(200),
-                   tibble(columns = p, base = c(t_base), fast = c(t_bqr)))
-by_stores$speedup <- round(by_stores$base / by_stores$fast, 1)
-by_stores
-#> # A tibble: 3 × 4
-#>   columns  base  fast speedup
-#>     <int> <dbl> <dbl>   <dbl>
-#> 1     125 0.347 0.333     1  
-#> 2     225 1.05  1.07      1  
-#> 3     325 2.32  0.853     2.7
-```
-
-``` r
-
-ex_time_chart(tibble(case = paste(by_stores$columns, "columns"),
-                     base = by_stores$base, fast = by_stores$fast),
-              title = "QR step, 100,000 rows, live run",
-              fast_label = "bqr_lm_fit()", base_label = ".lm.fit()")
-```
-
-![Paired horizontal bar chart of seconds for the least-squares QR step
-with 100,000 rows and about 120, 220 and 320 columns, .lm.fit() against
-bqr_lm_fit(). Base R time grows quickly with the number of columns and
-the gap widens; each pair is labeled with its
-speedup.](large-model_files/figure-html/by-stores-1.png)
 
 ## A rank-deficient version
 
@@ -205,7 +164,7 @@ t_bglm <- ex_time(
     times = 1)
 c(glm = c(t_glm), blockqr = c(t_bglm), speedup = round(t_glm / t_bglm, 2))
 #>     glm blockqr speedup 
-#>   6.809   3.067   2.220
+#>   7.247   3.610   2.010
 all.equal(coef(g1), coef(g2))
 #> [1] TRUE
 c(base = g1$iter, blockqr = g2$iter)
@@ -231,48 +190,13 @@ logistic glm() against glm with method bqr_glm.fit on 50,000 rows.
 blockqr is faster in each case, by the most in the QR step; each pair is
 labeled with its speedup.](large-model_files/figure-html/summary-1.png)
 
-Here the QR step alone was 2.7x faster and the whole
-[`lm()`](https://rdrr.io/r/stats/lm.html) fit 2.2x. `blockqr` speeds up
+Here the QR step alone was 3.3x faster and the whole
+[`lm()`](https://rdrr.io/r/stats/lm.html) fit 2.6x. `blockqr` speeds up
 only the QR step: building the model frame and model matrix (and, for
 [`glm()`](https://rdrr.io/r/stats/glm.html), the bookkeeping between
 iterations) costs the same either way, so on most machines the
 whole-model gain is the smaller of the two. Timings of a single run
 vary, so the two can come out the other way round.
-
-## Larger problems (stored results)
-
-Sizes too slow to run while the site builds, from the package benchmarks
-on two 16-core Google Cloud machines (OpenBLAS, all cores), one run per
-case:
-
-``` r
-
-st <- do.call(rbind, lapply(c(x86 = "x86", arm = "arm"), function(m) {
-    s <- read.csv(system.file("bench", "gcp", m, "scale.csv",
-                              package = "blockqr"))
-    s <- s[s$case %in% c("qr_1e5_2000", "lm_1e6_500"), ]
-    s$machine <- if (m == "x86") "Xeon" else "ARM"
-    s
-}))
-st$label <- paste0(ifelse(st$case == "qr_1e5_2000",
-                          "qr(), 100,000 x 2,000", "lm(), 1,000,000 x 500"),
-                   " (", st$machine, ")")
-ex_time_chart(tibble(case = st$label, base = st$base_sec,
-                     fast = st$blockqr_sec),
-              title = "Stored: 16-core machines")
-```
-
-![Paired horizontal bar chart of seconds from stored benchmarks on a
-16-core Intel Xeon and a 16-core ARM Neoverse-V2: qr() of a 100,000 by
-2,000 matrix, about 7x faster with blockqr on both machines, and lm()
-with 1,000,000 rows and 500 columns, about 1.5x to 2x
-faster.](large-model_files/figure-html/stored-1.png)
-
-On a million rows and 500 columns,
-[`blm()`](https://ian-flores.github.io/blockqr/reference/blm.md) saves 4
-to 13 seconds per fit, but much of the remaining time is model-matrix
-construction, so the whole-model speedup stays near 2x. The QR itself,
-with 2,000 columns, is about 7x faster.
 
 ## When it does not help
 

@@ -39,18 +39,12 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><h6 class="dropdown-header" data-toc-skip>Examples</h6></li>
-    <li><a class="dropdown-item" href="../articles/large-model.html">Regression with many-level factors</a></li>
-    <li><a class="dropdown-item" href="../articles/ex-bootstrap.html">Refitting a model many times</a></li>
+    <li><a class="dropdown-item" href="../articles/large-model.html">A large regression</a></li>
     <li><a class="dropdown-item" href="../articles/ex-correlation.html">Correlating many variables</a></li>
-    <li><a class="dropdown-item" href="../articles/ex-rank-correlation.html">Rank correlation on long data</a></li>
-    <li><a class="dropdown-item" href="../articles/ex-clustering.html">Clustering and nearest neighbours</a></li>
-    <li><a class="dropdown-item" href="../articles/ex-binary.html">Presence/absence data</a></li>
-    <li><a class="dropdown-item" href="../articles/ex-scale.html">Standardizing before PCA</a></li>
-    <li><a class="dropdown-item" href="../articles/ex-acf.html">Autocorrelation at many lags</a></li>
-    <li><a class="dropdown-item" href="../articles/ex-filter.html">Smoothing a long signal</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-clustering.html">Clustering many observations</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Guides</h6></li>
-    <li><a class="dropdown-item" href="../articles/blas-openmp.html">OpenBLAS and OpenMP, for newcomers</a></li>
+    <li><a class="dropdown-item" href="../articles/blas-openmp.html">OpenBLAS and OpenMP</a></li>
     <li><a class="dropdown-item" href="../articles/compatibility.html">Compatibility with base R</a></li>
     <li><a class="dropdown-item" href="../articles/internals.html">How it works</a></li>
   </ul>
@@ -150,9 +144,9 @@ compared:</p>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 3 × 4</span></span></span>
 <span><span class="co">#&gt;   case             base   fast speedup</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> 2,000 customers 0.266 0.025<span style="text-decoration: underline;">0</span>    10.6</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> 4,000 customers 1.07  0.096<span style="text-decoration: underline;">0</span>    11.2</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> 6,000 customers 2.43  0.213     11.4</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> 2,000 customers 0.314 0.028<span style="text-decoration: underline;">0</span>    11.2</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> 4,000 customers 1.25  0.108     11.5</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> 6,000 customers 2.83  0.240     11.8</span></span></code></pre></div>
 <p>Every size matches <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> to rounding error (the
 <code><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot()</a></code> above would stop the build otherwise).</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
@@ -164,7 +158,7 @@ compared:</p>
 <h2 id="use-the-distances">Use the distances<a class="anchor" aria-label="anchor" href="#use-the-distances"></a>
 </h2>
 <p>The <code>"dist"</code> object goes straight into the usual
-functions. Here are the three common uses, on 4,000 customers.</p>
+functions. Here are two common uses, on 4,000 customers.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu">customers</span><span class="op">(</span><span class="fl">4000</span><span class="op">)</span></span>
 <span><span class="va">segment</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">x</span>, <span class="st">"segment"</span><span class="op">)</span></span>
@@ -181,47 +175,16 @@ functions. Here are the three common uses, on 4,000 customers.</p>
 <span><span class="co">#&gt;       4   0   5   0   0 665   0</span></span>
 <span><span class="co">#&gt;       5 682   0   0   0   0   0</span></span>
 <span><span class="co">#&gt;       6   0   1   0 636   0   2</span></span></code></pre></div>
-<p>Classical multidimensional scaling places the customers on a map. Its
-own eigen decomposition is slow for thousands of points, so this uses
-the first 1,500 customers. A <code>"dist"</code> object can be subset by
-converting to a matrix and back:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">sub</span> <span class="op">&lt;-</span> <span class="fl">1</span><span class="op">:</span><span class="fl">1500</span></span>
-<span><span class="va">map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/cmdscale.html" class="external-link">cmdscale</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">as.dist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">d</span><span class="op">)</span><span class="op">[</span><span class="va">sub</span>, <span class="va">sub</span><span class="op">]</span><span class="op">)</span>, k <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
-<span><span class="va">seg_cols</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">ex_pal</span><span class="op">$</span><span class="va">fast</span>, <span class="va">ex_pal</span><span class="op">$</span><span class="va">accent</span>, <span class="va">ex_pal</span><span class="op">$</span><span class="va">gold</span>, <span class="va">ex_pal</span><span class="op">$</span><span class="va">muted</span>,</span>
-<span>              <span class="st">"#4f7a3a"</span>, <span class="st">"#7a4f8a"</span><span class="op">)</span></span>
-<span><span class="va">op</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>bg <span class="op">=</span> <span class="va">ex_pal</span><span class="op">$</span><span class="va">bg</span>, col.axis <span class="op">=</span> <span class="va">ex_pal</span><span class="op">$</span><span class="va">muted</span>, fg <span class="op">=</span> <span class="va">ex_pal</span><span class="op">$</span><span class="va">muted</span>,</span>
-<span>          las <span class="op">=</span> <span class="fl">1</span>, mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, cex.axis <span class="op">=</span> <span class="fl">0.85</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">map</span>, pch <span class="op">=</span> <span class="fl">16</span>, cex <span class="op">=</span> <span class="fl">0.6</span>, col <span class="op">=</span> <span class="va">seg_cols</span><span class="op">[</span><span class="va">segment</span><span class="op">[</span><span class="va">sub</span><span class="op">]</span><span class="op">]</span>,</span>
-<span>     xlab <span class="op">=</span> <span class="st">"MDS 1"</span>, ylab <span class="op">=</span> <span class="st">"MDS 2"</span>, col.lab <span class="op">=</span> <span class="va">ex_pal</span><span class="op">$</span><span class="va">ink</span><span class="op">)</span></span></code></pre></div>
-<p><img src="ex-clustering_files/figure-html/mds-1.png" class="r-plt" alt="Scatter plot of the first two multidimensional scaling coordinates of 1,500 customers, colored by their true segment. Most segments form separate groups; three overlap in the middle of the map." width="1152"></p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">op</span><span class="op">)</span></span></code></pre></div>
 <p>k nearest neighbors: for each customer, the 10 closest other
 customers. Predicting a customer’s segment from the majority segment of
 its neighbors is almost always right:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">d</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="va">dm</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="cn">Inf</span></span>
 <span><span class="va">nn</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">dm</span>, <span class="fl">1</span>, <span class="kw">function</span><span class="op">(</span><span class="va">r</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">r</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">10</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">predicted</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">nn</span>, <span class="fl">1</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/which.min.html" class="external-link">which.max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tabulate.html" class="external-link">tabulate</a></span><span class="op">(</span><span class="va">segment</span><span class="op">[</span><span class="va">i</span><span class="op">]</span>, <span class="fl">6</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">predicted</span> <span class="op">==</span> <span class="va">segment</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 1</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="other-distance-measures">Other distance measures<a class="anchor" aria-label="anchor" href="#other-distance-measures"></a>
-</h2>
-<p>The euclidean case uses fast matrix products. The other methods use a
-cache-tiled kernel, which still helps. Manhattan distances on the same
-4,000 customers:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">t_base</span> <span class="op">&lt;-</span> <span class="fu">ex_time</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">x</span>, <span class="st">"manhattan"</span><span class="op">)</span>, times <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">t_fast</span> <span class="op">&lt;-</span> <span class="fu">ex_time</span><span class="op">(</span><span class="fu"><a href="../reference/bdist.html">bdist</a></span><span class="op">(</span><span class="va">x</span>, <span class="st">"manhattan"</span><span class="op">)</span>, times <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base <span class="op">=</span> <span class="va">t_base</span>, blockqr <span class="op">=</span> <span class="va">t_fast</span>, speedup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">t_base</span> <span class="op">/</span> <span class="va">t_fast</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;    base blockqr speedup </span></span>
-<span><span class="co">#&gt;   0.854   0.097   8.800</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">t_base</span>, <span class="st">"value"</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">t_fast</span>, <span class="st">"value"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="missing-values">Missing values<a class="anchor" aria-label="anchor" href="#missing-values"></a>
@@ -235,56 +198,20 @@ arithmetic. So the gain is smaller than on complete data, and it depends
 more on the machine: with 100 features, as here, it ranges from slower
 than <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> to several times faster, and it grows with the
 number of features:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">x_na</span> <span class="op">&lt;-</span> <span class="fu">customers</span><span class="op">(</span><span class="fl">4000</span><span class="op">)</span></span>
 <span><span class="va">x_na</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">x_na</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">x_na</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%/%</a></span> <span class="fl">100</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span>
 <span><span class="va">t_base</span> <span class="op">&lt;-</span> <span class="fu">ex_time</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">x_na</span><span class="op">)</span>, times <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">t_fast</span> <span class="op">&lt;-</span> <span class="fu">ex_time</span><span class="op">(</span><span class="fu"><a href="../reference/bdist.html">bdist</a></span><span class="op">(</span><span class="va">x_na</span><span class="op">)</span>, times <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base <span class="op">=</span> <span class="va">t_base</span>, blockqr <span class="op">=</span> <span class="va">t_fast</span>, speedup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">t_base</span> <span class="op">/</span> <span class="va">t_fast</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    base blockqr speedup </span></span>
-<span><span class="co">#&gt;   1.276   0.377   3.400</span></span>
+<span><span class="co">#&gt;   1.415   0.482   2.900</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">t_base</span>, <span class="st">"value"</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">t_fast</span>, <span class="st">"value"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span>
 <span><span class="va">na_speedup</span> <span class="op">&lt;-</span> <span class="va">t_base</span> <span class="op">/</span> <span class="va">t_fast</span></span></code></pre></div>
-<p>On this build, that was 3.4x. If you would fill in missing values
+<p>On this build, that was 2.9x. If you would fill in missing values
 before clustering anyway (with the column mean, say), do that first and
-you get the full speed of the complete-data path:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">x_filled</span> <span class="op">&lt;-</span> <span class="va">x_na</span></span>
-<span><span class="va">col_means</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">x_filled</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="va">x_filled</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">x_filled</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">col_means</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/col.html" class="external-link">col</a></span><span class="op">(</span><span class="va">x_filled</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">x_filled</span><span class="op">)</span><span class="op">]</span><span class="op">]</span></span>
-<span><span class="va">t_base</span> <span class="op">&lt;-</span> <span class="fu">ex_time</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">x_filled</span><span class="op">)</span>, times <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">t_fast</span> <span class="op">&lt;-</span> <span class="fu">ex_time</span><span class="op">(</span><span class="fu"><a href="../reference/bdist.html">bdist</a></span><span class="op">(</span><span class="va">x_filled</span><span class="op">)</span>, times <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base <span class="op">=</span> <span class="va">t_base</span>, blockqr <span class="op">=</span> <span class="va">t_fast</span>, speedup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">t_base</span> <span class="op">/</span> <span class="va">t_fast</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;    base blockqr speedup </span></span>
-<span><span class="co">#&gt;   1.088   0.095  11.500</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="larger-problems-stored-results">Larger problems, stored results<a class="anchor" aria-label="anchor" href="#larger-problems-stored-results"></a>
-</h2>
-<p>Bigger cases take too long to run while the site builds. These
-numbers come from the stored benchmarks in the package, run on a 16-core
-ARM server (Google Cloud, Neoverse-V2, OpenMP build), for 3,000
-observations with growing numbers of features:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">dir</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"bench"</span>, <span class="st">"gcp"</span>, <span class="st">"arm"</span>, package <span class="op">=</span> <span class="st">"blockqr"</span><span class="op">)</span></span>
-<span><span class="va">one</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">dir</span>, <span class="st">"dist-1.csv"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">all</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">dir</span>, <span class="st">"dist-16.csv"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co"># bdist() uses the BLAS (Gram) path with one thread, and with 16 threads</span></span>
-<span><span class="co"># on this machine from 300 columns; otherwise the tiled direct kernel.</span></span>
-<span><span class="va">pick</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">d</span>, <span class="va">label</span>, <span class="va">gram_min</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">d</span> <span class="op">&lt;-</span> <span class="va">d</span><span class="op">[</span><span class="va">d</span><span class="op">$</span><span class="va">method</span> <span class="op">==</span> <span class="st">"euclidean"</span> <span class="op">&amp;</span> <span class="va">d</span><span class="op">$</span><span class="va">n</span> <span class="op">==</span> <span class="fl">3000</span>, <span class="op">]</span></span>
-<span>    <span class="va">fast</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">p</span> <span class="op">&gt;=</span> <span class="va">gram_min</span>, <span class="va">d</span><span class="op">$</span><span class="va">gram_sec</span>, <span class="va">d</span><span class="op">$</span><span class="va">direct_sec</span><span class="op">)</span></span>
-<span>    <span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">d</span><span class="op">$</span><span class="va">p</span>, speedup <span class="op">=</span> <span class="va">d</span><span class="op">$</span><span class="va">base_sec</span> <span class="op">/</span> <span class="va">fast</span>, group <span class="op">=</span> <span class="va">label</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="fu">ex_speedup_chart</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu">pick</span><span class="op">(</span><span class="va">one</span>, <span class="st">"1 thread"</span>, <span class="fl">2</span><span class="op">)</span>, <span class="fu">pick</span><span class="op">(</span><span class="va">all</span>, <span class="st">"16 threads"</span>, <span class="fl">300</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>                 xlab <span class="op">=</span> <span class="st">"features (columns)"</span>,</span>
-<span>                 title <span class="op">=</span> <span class="st">"Stored results: euclidean dist(), 3,000 rows, ARM server"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="ex-clustering_files/figure-html/stored-1.png" class="r-plt" alt="Line chart of bdist()'s speedup over dist() for 3,000 observations against the number of features, on log scales, from a 16-core ARM server. With one thread the speedup rises from about 1x at 2 features to about 14x at 500. With 16 threads it is about 1x at 2 features, about 20x at 100 and about 50x at 500." width="1152"></p>
-<p>The gain grows with the number of features. On the same servers a
-<code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> of 70,000 rows (2.4 billion distances, a 20 GB
-result) took about a minute in base R and a few seconds with
-<code><a href="../reference/bdist.html">bdist()</a></code>.</p>
+you get the full speed of the complete-data path.</p>
 </div>
 <div class="section level2">
 <h2 id="when-it-does-not-help">When it does not help<a class="anchor" aria-label="anchor" href="#when-it-does-not-help"></a>

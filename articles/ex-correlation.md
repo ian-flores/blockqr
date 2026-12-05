@@ -81,9 +81,9 @@ complete
 #> # A tibble: 3 × 4
 #>   stocks  base   fast speedup
 #>    <dbl> <dbl>  <dbl>   <dbl>
-#> 1    250 0.286 0.0120    23.8
-#> 2    500 1.13  0.0350    32.4
-#> 3   1000 4.56  0.1000    45.6
+#> 1    250 0.365 0.0150    24.3
+#> 2    500 1.43  0.0470    30.5
+#> 3   1000 5.71  0.124     46
 ```
 
 Every size gives the same matrix as
@@ -98,7 +98,7 @@ r_fast <- bcor(returns)
 all.equal(r_base, r_fast)
 #> [1] TRUE
 max(abs(r_base - r_fast))
-#> [1] 4.440892e-16
+#> [1] 3.330669e-16
 ```
 
 ## Stocks listed partway through
@@ -136,11 +136,11 @@ pairwise <- do.call(rbind, lapply(sizes, function(p) {
 }))
 pairwise
 #> # A tibble: 3 × 4
-#>   stocks  base   fast speedup
-#>    <dbl> <dbl>  <dbl>   <dbl>
-#> 1    250 0.549 0.0480    11.4
-#> 2    500 2.25  0.162     13.9
-#> 3   1000 9.06  0.530     17.1
+#>   stocks   base   fast speedup
+#>    <dbl>  <dbl>  <dbl>   <dbl>
+#> 1    250  0.627 0.0610    10.3
+#> 2    500  2.59  0.188     13.8
+#> 3   1000 10.3   0.759     13.6
 ```
 
 Again the answers agree with [`cor()`](https://rdrr.io/r/stats/cor.html)
@@ -167,22 +167,6 @@ stocks (250, 500, 1,000), one line for complete data and one for
 pairwise-complete data with missing values. Both lines rise with the
 number of stocks and stay above the dashed 1x
 line.](ex-correlation_files/figure-html/growth-1.png)
-
-``` r
-
-ex_time_chart(tribble(
-    ~case,                 ~base,              ~fast,
-    "complete data",       complete$base[3],   complete$fast[3],
-    "pairwise, with NAs",  pairwise$base[3],   pairwise$fast[3]),
-    title = "1,000 stocks x 5,000 days", fast_label = "bcor()",
-    base_label = "cor()")
-```
-
-![Paired horizontal bar chart of seconds for the 1,000-stock correlation
-matrix, base R cor() against bcor(), for complete data and for
-pairwise-complete data with missing values. The bcor() bars are much
-shorter and each pair is labeled with its
-speedup.](ex-correlation_files/figure-html/full-size-1.png)
 
 Base R computes one dot product per pair of columns, so its time grows
 with the square of the number of columns.
@@ -213,41 +197,6 @@ table(found = cutree(tree, k = 10), sector = stocks$sector)
 #>    9    0   0   0   0   0   0   0   0 100   0
 #>    10   0   0   0   0   0   0   0   0   0 100
 ```
-
-## Larger problems (stored results)
-
-Sizes that would take minutes in base R are too slow to run while the
-site builds. These are stored results from the package benchmarks, run
-on a 16-core Intel Xeon (Google Cloud, OpenBLAS, all cores), one run per
-case.
-
-``` r
-
-sc <- read.csv(system.file("bench", "gcp", "x86", "scale.csv",
-                           package = "blockqr"))
-sc <- sc[grepl("cor_", sc$case), ]
-labels <- c(cor_1e5_1000  = "100,000 x 1,000",
-            cor_1e6_200   = "1,000,000 x 200",
-            cor_2e4_5000  = "20,000 x 5,000",
-            pcor_1e5_500  = "100,000 x 500, NAs",
-            pcor_2e4_2000 = "20,000 x 2,000, NAs")
-sc$case <- labels[sc$case]
-sc <- sc[order(sc$base_sec), ]
-ex_time_chart(tibble(case = sc$case, base = sc$base_sec,
-                     fast = sc$blockqr_sec),
-              title = "Stored: 16-core Xeon, all cores",
-              fast_label = "bcor()", base_label = "cor()")
-```
-
-![Paired horizontal bar chart of seconds from stored benchmarks on a
-16-core Intel Xeon. Five cases of cor() and pairwise cor() with 200 to
-5,000 columns. Base R takes from 33 to 387 seconds; bcor() takes about 1
-to 2 seconds in every case, between 14x and 190x
-faster.](ex-correlation_files/figure-html/stored-1.png)
-
-The rows marked “NAs” use `use = "pairwise.complete.obs"`. All results
-agree with [`cor()`](https://rdrr.io/r/stats/cor.html) to within `3e-16`
-(column `err_rel_to_max` in the same file).
 
 ## When it does not help
 

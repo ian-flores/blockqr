@@ -79,9 +79,9 @@ timing
 #> # A tibble: 3 × 4
 #>   case             base   fast speedup
 #>   <chr>           <dbl>  <dbl>   <dbl>
-#> 1 2,000 customers 0.266 0.0250    10.6
-#> 2 4,000 customers 1.07  0.0960    11.2
-#> 3 6,000 customers 2.43  0.213     11.4
+#> 1 2,000 customers 0.314 0.0280    11.2
+#> 2 4,000 customers 1.25  0.108     11.5
+#> 3 6,000 customers 2.83  0.240     11.8
 ```
 
 Every size matches [`dist()`](https://rdrr.io/r/stats/dist.html) to
@@ -102,8 +102,8 @@ speedup.](ex-clustering_files/figure-html/timing-chart-1.png)
 
 ## Use the distances
 
-The `"dist"` object goes straight into the usual functions. Here are the
-three common uses, on 4,000 customers.
+The `"dist"` object goes straight into the usual functions. Here are two
+common uses, on 4,000 customers.
 
 ``` r
 
@@ -128,33 +128,6 @@ table(cluster = cutree(tree, k = 6), segment = segment)
 #>       6   0   1   0 636   0   2
 ```
 
-Classical multidimensional scaling places the customers on a map. Its
-own eigen decomposition is slow for thousands of points, so this uses
-the first 1,500 customers. A `"dist"` object can be subset by converting
-to a matrix and back:
-
-``` r
-
-sub <- 1:1500
-map <- cmdscale(as.dist(as.matrix(d)[sub, sub]), k = 2)
-seg_cols <- c(ex_pal$fast, ex_pal$accent, ex_pal$gold, ex_pal$muted,
-              "#4f7a3a", "#7a4f8a")
-op <- par(bg = ex_pal$bg, col.axis = ex_pal$muted, fg = ex_pal$muted,
-          las = 1, mar = c(4, 4, 1, 1), cex.axis = 0.85)
-plot(map, pch = 16, cex = 0.6, col = seg_cols[segment[sub]],
-     xlab = "MDS 1", ylab = "MDS 2", col.lab = ex_pal$ink)
-```
-
-![Scatter plot of the first two multidimensional scaling coordinates of
-1,500 customers, colored by their true segment. Most segments form
-separate groups; three overlap in the middle of the
-map.](ex-clustering_files/figure-html/mds-1.png)
-
-``` r
-
-par(op)
-```
-
 k nearest neighbors: for each customer, the 10 closest other customers.
 Predicting a customer’s segment from the majority segment of its
 neighbors is almost always right:
@@ -167,23 +140,6 @@ nn <- t(apply(dm, 1, function(r) order(r)[1:10]))
 predicted <- apply(nn, 1, function(i) which.max(tabulate(segment[i], 6)))
 mean(predicted == segment)
 #> [1] 1
-```
-
-## Other distance measures
-
-The euclidean case uses fast matrix products. The other methods use a
-cache-tiled kernel, which still helps. Manhattan distances on the same
-4,000 customers:
-
-``` r
-
-t_base <- ex_time(dist(x, "manhattan"), times = 1)
-t_fast <- ex_time(bdist(x, "manhattan"), times = 3)
-c(base = t_base, blockqr = t_fast, speedup = round(t_base / t_fast, 1))
-#>    base blockqr speedup 
-#>   0.854   0.097   8.800
-all.equal(as.numeric(attr(t_base, "value")), as.numeric(attr(t_fast, "value")))
-#> [1] TRUE
 ```
 
 ## Missing values
@@ -207,64 +163,15 @@ t_base <- ex_time(dist(x_na), times = 1)
 t_fast <- ex_time(bdist(x_na), times = 3)
 c(base = t_base, blockqr = t_fast, speedup = round(t_base / t_fast, 1))
 #>    base blockqr speedup 
-#>   1.276   0.377   3.400
+#>   1.415   0.482   2.900
 all.equal(as.numeric(attr(t_base, "value")), as.numeric(attr(t_fast, "value")))
 #> [1] TRUE
 na_speedup <- t_base / t_fast
 ```
 
-On this build, that was 3.4x. If you would fill in missing values before
+On this build, that was 2.9x. If you would fill in missing values before
 clustering anyway (with the column mean, say), do that first and you get
-the full speed of the complete-data path:
-
-``` r
-
-x_filled <- x_na
-col_means <- colMeans(x_filled, na.rm = TRUE)
-x_filled[is.na(x_filled)] <- col_means[col(x_filled)[is.na(x_filled)]]
-t_base <- ex_time(dist(x_filled), times = 1)
-t_fast <- ex_time(bdist(x_filled), times = 3)
-c(base = t_base, blockqr = t_fast, speedup = round(t_base / t_fast, 1))
-#>    base blockqr speedup 
-#>   1.088   0.095  11.500
-```
-
-## Larger problems, stored results
-
-Bigger cases take too long to run while the site builds. These numbers
-come from the stored benchmarks in the package, run on a 16-core ARM
-server (Google Cloud, Neoverse-V2, OpenMP build), for 3,000 observations
-with growing numbers of features:
-
-``` r
-
-dir <- system.file("bench", "gcp", "arm", package = "blockqr")
-one <- read.csv(file.path(dir, "dist-1.csv"))
-all <- read.csv(file.path(dir, "dist-16.csv"))
-# bdist() uses the BLAS (Gram) path with one thread, and with 16 threads
-# on this machine from 300 columns; otherwise the tiled direct kernel.
-pick <- function(d, label, gram_min) {
-    d <- d[d$method == "euclidean" & d$n == 3000, ]
-    fast <- ifelse(d$p >= gram_min, d$gram_sec, d$direct_sec)
-    tibble(x = d$p, speedup = d$base_sec / fast, group = label)
-}
-ex_speedup_chart(rbind(pick(one, "1 thread", 2), pick(all, "16 threads", 300)),
-                 xlab = "features (columns)",
-                 title = "Stored results: euclidean dist(), 3,000 rows, ARM server")
-```
-
-![Line chart of bdist()'s speedup over dist() for 3,000 observations
-against the number of features, on log scales, from a 16-core ARM
-server. With one thread the speedup rises from about 1x at 2 features to
-about 14x at 500. With 16 threads it is about 1x at 2 features, about
-20x at 100 and about 50x at
-500.](ex-clustering_files/figure-html/stored-1.png)
-
-The gain grows with the number of features. On the same servers a
-[`dist()`](https://rdrr.io/r/stats/dist.html) of 70,000 rows (2.4
-billion distances, a 20 GB result) took about a minute in base R and a
-few seconds with
-[`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md).
+the full speed of the complete-data path.
 
 ## When it does not help
 
