@@ -64,23 +64,16 @@ The "all cores" figures for `dist()` and `filter()` need a build with
 OpenMP (here gcc); the default macOS toolchain builds without it, and
 there those two run on one thread. The
 [benchmarks](https://ian-flores.github.io/blockqr/articles/benchmarks.html)
-cover other sizes and machines, including two 16-core Linux servers.
+compare three machines, including two 16-core Linux servers.
 
 ## Where it helps
 
-What matters is the shape of the data, not the field it comes from:
-
-| your problem | data shape | use | worked example |
-|---|---|---|---|
-| Regression with fixed effects or many-level factors (stores, hospitals, counties), spline or polynomial bases, many interactions, one-hot encoded predictors | a few hundred model-matrix columns, tens of thousands of rows or more | `blm()`, `bqr_glm.fit()` | [example](https://ian-flores.github.io/blockqr/articles/large-model.html) |
-| Refitting one large model many times: bootstrap, permutation tests, simulation studies | the same, repeated | `blm()`, `bqr_lm_fit()` | [example](https://ian-flores.github.io/blockqr/articles/ex-bootstrap.html) |
-| Correlating many variables: gene expression, asset returns, survey items, sensor channels, screening features before a model | a few dozen columns or more | `bcor()`, `bcov()` | [example](https://ian-flores.github.io/blockqr/articles/ex-correlation.html) |
-| Rank correlation on long data | thousands of rows (Kendall), any number of columns | `bcor(method = "kendall")` | [example](https://ian-flores.github.io/blockqr/articles/ex-rank-correlation.html) |
-| Clustering, multidimensional scaling or nearest neighbors on observations | a few thousand rows or more | `bdist()` | [example](https://ian-flores.github.io/blockqr/articles/ex-clustering.html) |
-| Presence/absence data: species by site, basket contents, binary fingerprints | the same, with 0/1 values | `bdist(method = "binary")` | [example](https://ian-flores.github.io/blockqr/articles/ex-binary.html) |
-| Standardizing a large matrix before PCA or clustering | millions of cells | `bscale()` | [example](https://ian-flores.github.io/blockqr/articles/ex-scale.html) |
-| Autocorrelation of long series at many lags: sensor or tick data, MCMC chains | 100+ lags | `bacf()` | [example](https://ian-flores.github.io/blockqr/articles/ex-acf.html) |
-| Smoothing a long signal with a wide moving average or filter | filters of 8 terms or more | `bfilter()` | [example](https://ian-flores.github.io/blockqr/articles/ex-filter.html) |
+| your problem | use | worked example |
+|---|---|---|
+| Regression with many-level factors, splines or interactions: a few hundred model-matrix columns, tens of thousands of rows | `blm()`, `bqr_glm.fit()` | [example](https://ian-flores.github.io/blockqr/articles/large-model.html) |
+| Correlating many variables, with or without missing values | `bcor()`, `bcov()` | [example](https://ian-flores.github.io/blockqr/articles/ex-correlation.html) |
+| Clustering or nearest neighbors on a few thousand observations or more | `bdist()` | [example](https://ian-flores.github.io/blockqr/articles/ex-clustering.html) |
+| Standardizing a large matrix, autocorrelation at many lags, wide moving averages | `bscale()`, `bacf()`, `bfilter()` | [get started](https://ian-flores.github.io/blockqr/articles/blockqr.html) |
 
 It does not help with small data, with models that have many rows but
 only a handful of columns, or with many small models fitted in a loop. In
@@ -96,7 +89,7 @@ guide shows how to check which BLAS you have and how to switch.
 ## Learn more
 
 * [Get started](https://ian-flores.github.io/blockqr/articles/blockqr.html): every function on a small example
-* [OpenBLAS and OpenMP, for newcomers](https://ian-flores.github.io/blockqr/articles/blas-openmp.html): what they are, how to get them, and how `blockqr` uses them
+* [OpenBLAS and OpenMP](https://ian-flores.github.io/blockqr/articles/blas-openmp.html): how to check what you have and what each one buys you
 * [Compatibility](https://ian-flores.github.io/blockqr/articles/compatibility.html): what "same results" means, the known differences, and how it is checked
 * [How it works](https://ian-flores.github.io/blockqr/articles/internals.html): the algorithms, and why other fast packages are not drop-ins
 
