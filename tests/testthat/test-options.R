@@ -212,8 +212,8 @@ test_that("wtol and tol follow R-devel's lm.wfit() and glm.fit()", {
                  g0$aic)
     if (getRversion() >= "4.6.0" &&
         "wtol" %in% names(formals(stats::glm.fit))) {
-        expect_equal(bqr_glm.fit(x, yb, weights = w, family = poisson(),
-                                 wtol = 1e-6)$aic,
+        expect_equal(suppressWarnings(bqr_glm.fit(x, yb, weights = w,
+                         family = poisson(), wtol = 1e-6))$aic,
                      suppressWarnings(glm.fit(x, yb, weights = w,
                          family = poisson(), wtol = 1e-6))$aic)
         expect_equal(suppressWarnings(blm(y ~ x[, -1], weights = w,
