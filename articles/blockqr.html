@@ -39,18 +39,12 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><h6 class="dropdown-header" data-toc-skip>Examples</h6></li>
-    <li><a class="dropdown-item" href="../articles/large-model.html">Regression with many-level factors</a></li>
-    <li><a class="dropdown-item" href="../articles/ex-bootstrap.html">Refitting a model many times</a></li>
+    <li><a class="dropdown-item" href="../articles/large-model.html">A large regression</a></li>
     <li><a class="dropdown-item" href="../articles/ex-correlation.html">Correlating many variables</a></li>
-    <li><a class="dropdown-item" href="../articles/ex-rank-correlation.html">Rank correlation on long data</a></li>
-    <li><a class="dropdown-item" href="../articles/ex-clustering.html">Clustering and nearest neighbours</a></li>
-    <li><a class="dropdown-item" href="../articles/ex-binary.html">Presence/absence data</a></li>
-    <li><a class="dropdown-item" href="../articles/ex-scale.html">Standardizing before PCA</a></li>
-    <li><a class="dropdown-item" href="../articles/ex-acf.html">Autocorrelation at many lags</a></li>
-    <li><a class="dropdown-item" href="../articles/ex-filter.html">Smoothing a long signal</a></li>
+    <li><a class="dropdown-item" href="../articles/ex-clustering.html">Clustering many observations</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Guides</h6></li>
-    <li><a class="dropdown-item" href="../articles/blas-openmp.html">OpenBLAS and OpenMP, for newcomers</a></li>
+    <li><a class="dropdown-item" href="../articles/blas-openmp.html">OpenBLAS and OpenMP</a></li>
     <li><a class="dropdown-item" href="../articles/compatibility.html">Compatibility with base R</a></li>
     <li><a class="dropdown-item" href="../articles/internals.html">How it works</a></li>
   </ul>
@@ -201,7 +195,7 @@ gets exactly the same answer:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">k_base</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">scores</span>, method <span class="op">=</span> <span class="st">"kendall"</span><span class="op">)</span><span class="op">)</span><span class="op">[[</span><span class="st">"elapsed"</span><span class="op">]</span><span class="op">]</span>,</span>
 <span>  blockqr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">k_fast</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bcor.html">bcor</a></span><span class="op">(</span><span class="va">scores</span>, method <span class="op">=</span> <span class="st">"kendall"</span><span class="op">)</span><span class="op">)</span><span class="op">[[</span><span class="st">"elapsed"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    base blockqr </span></span>
-<span><span class="co">#&gt;   0.333   0.001</span></span>
+<span><span class="co">#&gt;   0.407   0.001</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">k_base</span>, <span class="va">k_fast</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 </div>
@@ -290,7 +284,8 @@ ship with. The QR and model fits need one: with the reference BLAS,
 <code><a href="../reference/bqr_use_blocked.html">?bqr_use_blocked</a></code>), while the correlation, distance and
 other functions stay fast. You can check which one your R uses:</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span><span class="op">$</span><span class="va">BLAS</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span><span class="op">$</span><span class="va">BLAS</span></span>
+<span><span class="co">#&gt; [1] "/usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3"</span></span></code></pre></div>
 <p>On a large model you can expect roughly 2x faster fits on one core,
 and more with a multithreaded BLAS; correlations and distances gain much
 more (10-30x is typical). The <a href="https://ian-flores.github.io/blockqr/articles/benchmarks.html">benchmarks</a>

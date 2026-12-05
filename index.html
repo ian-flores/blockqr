@@ -41,18 +41,12 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><h6 class="dropdown-header" data-toc-skip>Examples</h6></li>
-    <li><a class="dropdown-item" href="articles/large-model.html">Regression with many-level factors</a></li>
-    <li><a class="dropdown-item" href="articles/ex-bootstrap.html">Refitting a model many times</a></li>
+    <li><a class="dropdown-item" href="articles/large-model.html">A large regression</a></li>
     <li><a class="dropdown-item" href="articles/ex-correlation.html">Correlating many variables</a></li>
-    <li><a class="dropdown-item" href="articles/ex-rank-correlation.html">Rank correlation on long data</a></li>
-    <li><a class="dropdown-item" href="articles/ex-clustering.html">Clustering and nearest neighbours</a></li>
-    <li><a class="dropdown-item" href="articles/ex-binary.html">Presence/absence data</a></li>
-    <li><a class="dropdown-item" href="articles/ex-scale.html">Standardizing before PCA</a></li>
-    <li><a class="dropdown-item" href="articles/ex-acf.html">Autocorrelation at many lags</a></li>
-    <li><a class="dropdown-item" href="articles/ex-filter.html">Smoothing a long signal</a></li>
+    <li><a class="dropdown-item" href="articles/ex-clustering.html">Clustering many observations</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Guides</h6></li>
-    <li><a class="dropdown-item" href="articles/blas-openmp.html">OpenBLAS and OpenMP, for newcomers</a></li>
+    <li><a class="dropdown-item" href="articles/blas-openmp.html">OpenBLAS and OpenMP</a></li>
     <li><a class="dropdown-item" href="articles/compatibility.html">Compatibility with base R</a></li>
     <li><a class="dropdown-item" href="articles/internals.html">How it works</a></li>
   </ul>
@@ -199,85 +193,48 @@
 </tr>
 </tbody>
 </table>
-<p>The “all cores” figures for <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> and <code><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter()</a></code> need a build with OpenMP (here gcc); the default macOS toolchain builds without it, and there those two run on one thread. The <a href="https://ian-flores.github.io/blockqr/articles/benchmarks.html">benchmarks</a> cover other sizes and machines, including two 16-core Linux servers.</p>
+<p>The “all cores” figures for <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> and <code><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter()</a></code> need a build with OpenMP (here gcc); the default macOS toolchain builds without it, and there those two run on one thread. The <a href="https://ian-flores.github.io/blockqr/articles/benchmarks.html">benchmarks</a> compare three machines, including two 16-core Linux servers.</p>
 </div>
 <div class="section level2">
 <h2 id="where-it-helps">Where it helps<a class="anchor" aria-label="anchor" href="#where-it-helps"></a>
 </h2>
-<p>What matters is the shape of the data, not the field it comes from:</p>
 <table class="table">
 <colgroup>
-<col width="25%">
-<col width="25%">
-<col width="25%">
-<col width="25%">
+<col width="33%">
+<col width="33%">
+<col width="33%">
 </colgroup>
 <thead><tr>
 <th>your problem</th>
-<th>data shape</th>
 <th>use</th>
 <th>worked example</th>
 </tr></thead>
 <tbody>
 <tr>
-<td>Regression with fixed effects or many-level factors (stores, hospitals, counties), spline or polynomial bases, many interactions, one-hot encoded predictors</td>
-<td>a few hundred model-matrix columns, tens of thousands of rows or more</td>
+<td>Regression with many-level factors, splines or interactions: a few hundred model-matrix columns, tens of thousands of rows</td>
 <td>
 <code><a href="reference/blm.html">blm()</a></code>, <code><a href="reference/bqr_glm.fit.html">bqr_glm.fit()</a></code>
 </td>
 <td><a href="https://ian-flores.github.io/blockqr/articles/large-model.html">example</a></td>
 </tr>
 <tr>
-<td>Refitting one large model many times: bootstrap, permutation tests, simulation studies</td>
-<td>the same, repeated</td>
-<td>
-<code><a href="reference/blm.html">blm()</a></code>, <code><a href="reference/bqr_lm_fit.html">bqr_lm_fit()</a></code>
-</td>
-<td><a href="https://ian-flores.github.io/blockqr/articles/ex-bootstrap.html">example</a></td>
-</tr>
-<tr>
-<td>Correlating many variables: gene expression, asset returns, survey items, sensor channels, screening features before a model</td>
-<td>a few dozen columns or more</td>
+<td>Correlating many variables, with or without missing values</td>
 <td>
 <code><a href="reference/bcor.html">bcor()</a></code>, <code><a href="reference/bcor.html">bcov()</a></code>
 </td>
 <td><a href="https://ian-flores.github.io/blockqr/articles/ex-correlation.html">example</a></td>
 </tr>
 <tr>
-<td>Rank correlation on long data</td>
-<td>thousands of rows (Kendall), any number of columns</td>
-<td><code>bcor(method = "kendall")</code></td>
-<td><a href="https://ian-flores.github.io/blockqr/articles/ex-rank-correlation.html">example</a></td>
-</tr>
-<tr>
-<td>Clustering, multidimensional scaling or nearest neighbors on observations</td>
-<td>a few thousand rows or more</td>
+<td>Clustering or nearest neighbors on a few thousand observations or more</td>
 <td><code><a href="reference/bdist.html">bdist()</a></code></td>
 <td><a href="https://ian-flores.github.io/blockqr/articles/ex-clustering.html">example</a></td>
 </tr>
 <tr>
-<td>Presence/absence data: species by site, basket contents, binary fingerprints</td>
-<td>the same, with 0/1 values</td>
-<td><code>bdist(method = "binary")</code></td>
-<td><a href="https://ian-flores.github.io/blockqr/articles/ex-binary.html">example</a></td>
-</tr>
-<tr>
-<td>Standardizing a large matrix before PCA or clustering</td>
-<td>millions of cells</td>
-<td><code><a href="reference/bscale.html">bscale()</a></code></td>
-<td><a href="https://ian-flores.github.io/blockqr/articles/ex-scale.html">example</a></td>
-</tr>
-<tr>
-<td>Autocorrelation of long series at many lags: sensor or tick data, MCMC chains</td>
-<td>100+ lags</td>
-<td><code><a href="reference/bacf.html">bacf()</a></code></td>
-<td><a href="https://ian-flores.github.io/blockqr/articles/ex-acf.html">example</a></td>
-</tr>
-<tr>
-<td>Smoothing a long signal with a wide moving average or filter</td>
-<td>filters of 8 terms or more</td>
-<td><code><a href="reference/bfilter.html">bfilter()</a></code></td>
-<td><a href="https://ian-flores.github.io/blockqr/articles/ex-filter.html">example</a></td>
+<td>Standardizing a large matrix, autocorrelation at many lags, wide moving averages</td>
+<td>
+<code><a href="reference/bscale.html">bscale()</a></code>, <code><a href="reference/bacf.html">bacf()</a></code>, <code><a href="reference/bfilter.html">bfilter()</a></code>
+</td>
+<td><a href="https://ian-flores.github.io/blockqr/articles/blockqr.html">get started</a></td>
 </tr>
 </tbody>
 </table>
@@ -291,7 +248,7 @@
 <li>
 <a href="https://ian-flores.github.io/blockqr/articles/blockqr.html">Get started</a>: every function on a small example</li>
 <li>
-<a href="https://ian-flores.github.io/blockqr/articles/blas-openmp.html">OpenBLAS and OpenMP, for newcomers</a>: what they are, how to get them, and how <code>blockqr</code> uses them</li>
+<a href="https://ian-flores.github.io/blockqr/articles/blas-openmp.html">OpenBLAS and OpenMP</a>: how to check what you have and what each one buys you</li>
 <li>
 <a href="https://ian-flores.github.io/blockqr/articles/compatibility.html">Compatibility</a>: what “same results” means, the known differences, and how it is checked</li>
 <li>

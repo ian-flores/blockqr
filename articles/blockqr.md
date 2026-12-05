@@ -149,7 +149,7 @@ scores <- matrix(rnorm(2000 * 4), 2000, 4)
 c(base = system.time(k_base <- cor(scores, method = "kendall"))[["elapsed"]],
   blockqr = system.time(k_fast <- bcor(scores, method = "kendall"))[["elapsed"]])
 #>    base blockqr 
-#>   0.333   0.001
+#>   0.407   0.001
 identical(k_base, k_fast)
 #> [1] TRUE
 ```
@@ -256,6 +256,7 @@ check which one your R uses:
 ``` r
 
 sessionInfo()$BLAS
+#> [1] "/usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3"
 ```
 
 On a large model you can expect roughly 2x faster fits on one core, and
