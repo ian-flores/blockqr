@@ -19,7 +19,7 @@ computation in that form:
 
 Because base R's code makes many tiny operations, an optimized BLAS and
 extra cores barely help it. Multithreaded OpenBLAS even made `qr()` about
-2x slower at 100,000 rows in our [benchmarks](benchmarks.html).
+2x slower at 100,000 rows on an Apple Silicon Mac.
 
 ## Why `lm()` cannot simply use LAPACK
 

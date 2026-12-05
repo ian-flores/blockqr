@@ -27,27 +27,15 @@ navbar:
       text: Articles
       menu:
       - text: "Examples"
-      - text: "Regression with many-level factors"
+      - text: "A large regression"
         href: articles/large-model.html
-      - text: "Refitting a model many times"
-        href: articles/ex-bootstrap.html
       - text: "Correlating many variables"
         href: articles/ex-correlation.html
-      - text: "Rank correlation on long data"
-        href: articles/ex-rank-correlation.html
-      - text: "Clustering and nearest neighbours"
+      - text: "Clustering many observations"
         href: articles/ex-clustering.html
-      - text: "Presence/absence data"
-        href: articles/ex-binary.html
-      - text: "Standardizing before PCA"
-        href: articles/ex-scale.html
-      - text: "Autocorrelation at many lags"
-        href: articles/ex-acf.html
-      - text: "Smoothing a long signal"
-        href: articles/ex-filter.html
       - text: "---------"
       - text: "Guides"
-      - text: "OpenBLAS and OpenMP, for newcomers"
+      - text: "OpenBLAS and OpenMP"
         href: articles/blas-openmp.html
       - text: Compatibility with base R
         href: articles/compatibility.html
@@ -57,6 +45,12 @@ redirects:
 - ["articles/why.html", "articles/internals.html"]
 - ["articles/validation.html", "articles/compatibility.html"]
 - ["articles/large-matrix.html", "articles/ex-correlation.html"]
+- ["articles/ex-bootstrap.html", "articles/large-model.html"]
+- ["articles/ex-rank-correlation.html", "articles/ex-correlation.html"]
+- ["articles/ex-binary.html", "articles/ex-clustering.html"]
+- ["articles/ex-scale.html", "reference/bscale.html"]
+- ["articles/ex-acf.html", "reference/bacf.html"]
+- ["articles/ex-filter.html", "reference/bfilter.html"]
 
 home:
   sidebar:
@@ -98,14 +92,8 @@ articles:
   navbar: ~
   contents:
   - articles/large-model
-  - articles/ex-bootstrap
   - articles/ex-correlation
-  - articles/ex-rank-correlation
   - articles/ex-clustering
-  - articles/ex-binary
-  - articles/ex-scale
-  - articles/ex-acf
-  - articles/ex-filter
 - title: Guides
   navbar: ~
   contents:
