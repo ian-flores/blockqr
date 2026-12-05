@@ -149,7 +149,7 @@ scores <- matrix(rnorm(2000 * 4), 2000, 4)
 c(base = system.time(k_base <- cor(scores, method = "kendall"))[["elapsed"]],
   blockqr = system.time(k_fast <- bcor(scores, method = "kendall"))[["elapsed"]])
 #>    base blockqr 
-#>   0.335   0.001
+#>   0.333   0.001
 identical(k_base, k_fast)
 #> [1] TRUE
 ```
@@ -180,7 +180,7 @@ identical(as.numeric(bdist(presence, "binary", threads = 2, path = "blocked")),
 (standard on Linux and Windows). Euclidean distances also use your BLAS,
 which may be multithreaded.
 
-## Centring and scaling: `bscale()`
+## Centering and scaling: `bscale()`
 
 Bit-for-bit the same as [`scale()`](https://rdrr.io/r/base/scale.html),
 attributes included:
@@ -247,7 +247,11 @@ the FFT from 128 lags.
 
 `blockqr` is fastest with an optimized BLAS (OpenBLAS, MKL or Apple
 Accelerate) rather than the reference BLAS that some R builds ship with.
-You can check which one your R uses:
+The QR and model fits need one: with the reference BLAS, `path = "auto"`
+leaves them to base R (see
+[`?bqr_use_blocked`](https://ian-flores.github.io/blockqr/reference/bqr_use_blocked.md)),
+while the correlation, distance and other functions stay fast. You can
+check which one your R uses:
 
 ``` r
 

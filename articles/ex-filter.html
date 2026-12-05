@@ -86,7 +86,7 @@
     
 <p>A vibration sensor records 100 readings a second, so one day of data
 is 8.64 million values. To see the slow trend under the noise, an
-engineer smooths it with a centred moving average a few seconds wide,
+engineer smooths it with a centered moving average a few seconds wide,
 that is, hundreds of terms. <code><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter()</a></code> computes each output
 with its own loop over the filter terms, so its cost grows with the
 width of the filter. <code><a href="../reference/bfilter.html">bfilter()</a></code> computes blocks of outputs
@@ -166,18 +166,18 @@ windows that touch a dropout) are in the same places:</p>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 5 × 6</span></span></span>
 <span><span class="co">#&gt;   width   base  fast speedup same_values same_na</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>  </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>     5  0.138 0.138     1   TRUE        TRUE   </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>    11  0.244 0.133     1.8 TRUE        TRUE   </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>    51  1.20  0.157     7.6 TRUE        TRUE   </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span>   101  2.61  0.204    12.8 TRUE        TRUE   </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span>   501 14.0   0.560    24.9 TRUE        TRUE</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>     5  0.137 0.138     1   TRUE        TRUE   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>    11  0.246 0.125     2   TRUE        TRUE   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>    51  1.19  0.156     7.6 TRUE        TRUE   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span>   101  2.61  0.205    12.7 TRUE        TRUE   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span>   501 13.9   0.554    25.2 TRUE        TRUE</span></span></code></pre></div>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">show</span> <span class="op">&lt;-</span> <span class="va">timing</span><span class="op">[</span><span class="va">timing</span><span class="op">$</span><span class="va">width</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">11</span>, <span class="fl">101</span>, <span class="fl">501</span><span class="op">)</span>, <span class="op">]</span></span>
 <span><span class="fu">ex_time_chart</span><span class="op">(</span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span>case <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"%d terms"</span>, <span class="va">show</span><span class="op">$</span><span class="va">width</span><span class="op">)</span>,</span>
 <span>                     base <span class="op">=</span> <span class="va">show</span><span class="op">$</span><span class="va">base</span>, fast <span class="op">=</span> <span class="va">show</span><span class="op">$</span><span class="va">fast</span><span class="op">)</span>,</span>
 <span>              title <span class="op">=</span> <span class="st">"Moving average of one day at 100 Hz"</span>,</span>
 <span>              base_label <span class="op">=</span> <span class="st">"filter()"</span>, fast_label <span class="op">=</span> <span class="st">"bfilter()"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="ex-filter_files/figure-html/timing-chart-1.png" class="r-plt" alt="Paired horizontal bars of seconds taken by filter() and bfilter() for centred moving averages of 11, 101 and 501 terms on 8.64 million readings. The filter() bar grows roughly in proportion to the width; the bfilter() bar grows much more slowly. Each pair is labelled with the speedup." width="1152"></p>
+<p><img src="ex-filter_files/figure-html/timing-chart-1.png" class="r-plt" alt="Paired horizontal bars of seconds taken by filter() and bfilter() for centered moving averages of 11, 101 and 501 terms on 8.64 million readings. The filter() bar grows roughly in proportion to the width; the bfilter() bar grows much more slowly. Each pair is labeled with the speedup." width="1152"></p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">ex_speedup_chart</span><span class="op">(</span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">timing</span><span class="op">$</span><span class="va">width</span>, speedup <span class="op">=</span> <span class="va">timing</span><span class="op">$</span><span class="va">base</span> <span class="op">/</span> <span class="va">timing</span><span class="op">$</span><span class="va">fast</span>,</span>
 <span>                        group <span class="op">=</span> <span class="st">"bfilter()"</span><span class="op">)</span>,</span>

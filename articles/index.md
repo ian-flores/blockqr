@@ -10,7 +10,7 @@
   variables](https://ian-flores.github.io/blockqr/articles/ex-correlation.md):
 - [Example: rank correlation on long
   data](https://ian-flores.github.io/blockqr/articles/ex-rank-correlation.md):
-- [Example: clustering and nearest neighbours on many
+- [Example: clustering and nearest neighbors on many
   observations](https://ian-flores.github.io/blockqr/articles/ex-clustering.md):
 - [Example: comparing sites by which species they
   contain](https://ian-flores.github.io/blockqr/articles/ex-binary.md):

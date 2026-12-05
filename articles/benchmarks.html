@@ -817,6 +817,170 @@ Table
 </div>
 </div>
 </div>
+<div class="section level2">
+<h2 id="reference-blas">Reference BLAS<a class="anchor" aria-label="anchor" href="#reference-blas"></a>
+</h2>
+<p>The QR and model fits do most of their work in level-3 BLAS calls, so
+they need an optimized BLAS. R’s reference BLAS (the default on Windows
+and in CRAN’s macOS build, and Debian/Ubuntu’s <code>libblas3</code>)
+runs those calls as plain loops. This comparison ran on one core of a
+Debian container (ARM64, Apple M-series host), with the blocked path
+forced (<code>path = "blocked"</code>) and only the BLAS switched:
+OpenBLAS with one thread, or the netlib reference BLAS.</p>
+<ul>
+<li>
+<strong>With OpenBLAS</strong> the blocked code is 0.9x-3.9x the
+speed of base R for the QR and 0.8x-3.7x for least squares, the low ends
+at 64 columns.</li>
+<li>
+<strong>With the reference BLAS</strong> it is slower at every size:
+0.63x-0.87x for the QR and 0.43x-0.83x for least squares. Blocking buys
+nothing when the matrix products are plain loops, and forming the block
+reflectors is extra work.</li>
+</ul>
+<p>So when the loaded BLAS looks like the reference one,
+<code>path = "auto"</code> leaves <code><a href="../reference/bqr.html">bqr()</a></code>,
+<code><a href="../reference/blm.html">blm()</a></code>, <code><a href="../reference/bqr_glm.fit.html">bqr_glm.fit()</a></code> and the other QR
+functions to base R, and they run at base R’s speed (see
+<code><a href="../reference/bqr_use_blocked.html">bqr_use_blocked()</a></code> and its <code>fast_blas</code> argument).
+The other functions do not need an optimized BLAS and keep their
+speedups with the reference one (in the same container,
+<code><a href="../reference/bcor.html">bcor()</a></code> was 38-47x and <code><a href="../reference/bdist.html">bdist()</a></code> 3-19x faster
+than base R).</p>
+<p><img src="benchmarks_files/figure-html/refblas-plot-1.png" class="r-plt" alt="Dot plot of the speedup of blockqr's blocked QR and least squares over base R for 16 matrix sizes from 5,000 x 64 to 100,000 x 200, on one core, log scale. With OpenBLAS (filled points) the speedup is 0.9x-3.9x for the QR and 0.8x-3.7x for least squares; with the reference BLAS (hollow points) it is 0.63x-0.87x and 0.43x-0.83x, below 1 at every size." width="1152"></p>
+<details><summary>
+Table
+</summary><table class="table">
+<colgroup>
+<col width="15%">
+<col width="14%">
+<col width="15%">
+<col width="26%">
+<col width="27%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">size</th>
+<th align="right">QR, OpenBLAS</th>
+<th align="right">QR, reference</th>
+<th align="right">least squares, OpenBLAS</th>
+<th align="right">least squares, reference</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">5,000 x 64</td>
+<td align="right">1.00x</td>
+<td align="right">0.63x</td>
+<td align="right">0.91x</td>
+<td align="right">0.43x</td>
+</tr>
+<tr class="even">
+<td align="left">5,000 x 100</td>
+<td align="right">1.41x</td>
+<td align="right">0.69x</td>
+<td align="right">1.10x</td>
+<td align="right">0.51x</td>
+</tr>
+<tr class="odd">
+<td align="left">5,000 x 150</td>
+<td align="right">1.94x</td>
+<td align="right">0.76x</td>
+<td align="right">1.66x</td>
+<td align="right">0.62x</td>
+</tr>
+<tr class="even">
+<td align="left">5,000 x 200</td>
+<td align="right">2.24x</td>
+<td align="right">0.77x</td>
+<td align="right">2.06x</td>
+<td align="right">0.65x</td>
+</tr>
+<tr class="odd">
+<td align="left">5,000 x 300</td>
+<td align="right">2.87x</td>
+<td align="right">0.78x</td>
+<td align="right">2.66x</td>
+<td align="right">0.72x</td>
+</tr>
+<tr class="even">
+<td align="left">5,000 x 500</td>
+<td align="right">3.86x</td>
+<td align="right">0.87x</td>
+<td align="right">3.67x</td>
+<td align="right">0.73x</td>
+</tr>
+<tr class="odd">
+<td align="left">20,000 x 64</td>
+<td align="right">0.93x</td>
+<td align="right">0.67x</td>
+<td align="right">0.84x</td>
+<td align="right">0.45x</td>
+</tr>
+<tr class="even">
+<td align="left">20,000 x 100</td>
+<td align="right">1.38x</td>
+<td align="right">0.73x</td>
+<td align="right">1.20x</td>
+<td align="right">0.51x</td>
+</tr>
+<tr class="odd">
+<td align="left">20,000 x 150</td>
+<td align="right">1.85x</td>
+<td align="right">0.83x</td>
+<td align="right">1.68x</td>
+<td align="right">0.60x</td>
+</tr>
+<tr class="even">
+<td align="left">20,000 x 200</td>
+<td align="right">2.30x</td>
+<td align="right">0.83x</td>
+<td align="right">2.03x</td>
+<td align="right">0.69x</td>
+</tr>
+<tr class="odd">
+<td align="left">20,000 x 300</td>
+<td align="right">2.89x</td>
+<td align="right">0.86x</td>
+<td align="right">2.62x</td>
+<td align="right">0.76x</td>
+</tr>
+<tr class="even">
+<td align="left">20,000 x 500</td>
+<td align="right">3.85x</td>
+<td align="right">0.86x</td>
+<td align="right">3.48x</td>
+<td align="right">0.83x</td>
+</tr>
+<tr class="odd">
+<td align="left">100,000 x 64</td>
+<td align="right">0.92x</td>
+<td align="right">0.68x</td>
+<td align="right">0.83x</td>
+<td align="right">0.44x</td>
+</tr>
+<tr class="even">
+<td align="left">100,000 x 100</td>
+<td align="right">1.29x</td>
+<td align="right">0.73x</td>
+<td align="right">1.13x</td>
+<td align="right">0.56x</td>
+</tr>
+<tr class="odd">
+<td align="left">100,000 x 150</td>
+<td align="right">1.91x</td>
+<td align="right">0.73x</td>
+<td align="right">1.69x</td>
+<td align="right">0.58x</td>
+</tr>
+<tr class="even">
+<td align="left">100,000 x 200</td>
+<td align="right">2.24x</td>
+<td align="right">0.79x</td>
+<td align="right">1.99x</td>
+<td align="right">0.69x</td>
+</tr>
+</tbody>
+</table></details>
+</div>
 <div class="section level2 tabset">
 <h2 class="tabset" id="correlation-and-covariance">Correlation and covariance<a class="anchor" aria-label="anchor" href="#correlation-and-covariance"></a>
 </h2>

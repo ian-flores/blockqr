@@ -102,7 +102,7 @@ t_base <- ex_time(cb_base <- boot_coef(.lm.fit, X, y, idx), times = 1)
 t_fast <- ex_time(cb_fast <- boot_coef(bqr_lm_fit, X, y, idx), times = 1)
 c(base = c(t_base), blockqr = c(t_fast), speedup = round(t_base / t_fast, 1))
 #>    base blockqr speedup 
-#>   9.394   5.468   1.700
+#>   9.207   5.482   1.700
 ```
 
 `boot_coef()` puts the coefficients back in column order, using the
@@ -163,9 +163,9 @@ by_size
 #> # A tibble: 3 × 4
 #>   columns  base  fast speedup
 #>     <int> <dbl> <dbl>   <dbl>
-#> 1     113 0.329 0.367     0.9
-#> 2     213 1.14  0.716     1.6
-#> 3     313 2.07  1.12      1.8
+#> 1     113 0.317 0.371     0.9
+#> 2     213 0.954 0.708     1.3
+#> 3     313 1.92  1.12      1.7
 ```
 
 ``` r
@@ -179,7 +179,7 @@ ex_time_chart(tibble(case = paste(by_size$columns, "columns"),
 ![Paired horizontal bar chart of seconds for five bootstrap refits with
 about 110, 210 and 310 model columns, .lm.fit() against bqr_lm_fit().
 The gap between the bars widens as the number of columns grows, and each
-pair is labelled with its
+pair is labeled with its
 speedup.](ex-bootstrap_files/figure-html/by-size-1.png)
 
 For the full bootstrap, the saving per replicate is multiplied by `B`.
@@ -191,7 +191,7 @@ measurement):
 round(c(base_minutes = c(t_base) * 1000 / B / 60,
         blockqr_minutes = c(t_fast) * 1000 / B / 60), 1)
 #>    base_minutes blockqr_minutes 
-#>             7.8             4.6
+#>             7.7             4.6
 ```
 
 ## Larger problems (stored results)

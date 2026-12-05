@@ -81,9 +81,9 @@ complete
 #> # A tibble: 3 × 4
 #>   stocks  base   fast speedup
 #>    <dbl> <dbl>  <dbl>   <dbl>
-#> 1    250 0.287 0.0120    23.9
-#> 2    500 1.15  0.0340    33.7
-#> 3   1000 4.62  0.0980    47.1
+#> 1    250 0.286 0.0120    23.8
+#> 2    500 1.13  0.0350    32.4
+#> 3   1000 4.56  0.1000    45.6
 ```
 
 Every size gives the same matrix as
@@ -138,9 +138,9 @@ pairwise
 #> # A tibble: 3 × 4
 #>   stocks  base   fast speedup
 #>    <dbl> <dbl>  <dbl>   <dbl>
-#> 1    250 0.560 0.0490    11.4
-#> 2    500 2.27  0.151     15  
-#> 3   1000 9.12  0.526     17.3
+#> 1    250 0.549 0.0480    11.4
+#> 2    500 2.25  0.162     13.9
+#> 3   1000 9.06  0.530     17.1
 ```
 
 Again the answers agree with [`cor()`](https://rdrr.io/r/stats/cor.html)
@@ -181,7 +181,7 @@ ex_time_chart(tribble(
 ![Paired horizontal bar chart of seconds for the 1,000-stock correlation
 matrix, base R cor() against bcor(), for complete data and for
 pairwise-complete data with missing values. The bcor() bars are much
-shorter and each pair is labelled with its
+shorter and each pair is labeled with its
 speedup.](ex-correlation_files/figure-html/full-size-1.png)
 
 Base R computes one dot product per pair of columns, so its time grows

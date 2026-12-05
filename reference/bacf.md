@@ -64,7 +64,7 @@ bacf(
 - path:
 
   `"auto"` (default) uses the FFT when
-  `lag.max >= getOption("blockqr.acf_fft_min_lag", 128)` and
+  `lag.max >= .opt_num("blockqr.acf_fft_min_lag", 128)` and
   [`stats::acf()`](https://rdrr.io/r/stats/acf.html) otherwise;
   `"blocked"` and `"base"` force one or the other. Defaults to
   `getOption("blockqr.path", "auto")`.
@@ -78,7 +78,10 @@ As for [`stats::acf()`](https://rdrr.io/r/stats/acf.html).
 Values agree with [`stats::acf()`](https://rdrr.io/r/stats/acf.html) to
 rounding error (absolute differences of order `1e-15` relative to the
 lag-0 value), not bit for bit. `type = "partial"` is passed to
-[`stats::pacf()`](https://rdrr.io/r/stats/acf.html).
+[`stats::pacf()`](https://rdrr.io/r/stats/acf.html), and series
+containing `Inf` or values whose squares overflow to
+[`stats::acf()`](https://rdrr.io/r/stats/acf.html), because the FFT
+would spread such values over every lag.
 
 ## See also
 

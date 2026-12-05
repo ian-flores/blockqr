@@ -30,6 +30,7 @@ bqr_lm.wfit(
   offset = NULL,
   method = "qr",
   tol = 1e-07,
+  wtol = 0,
   singular.ok = TRUE,
   ...
 )
@@ -72,6 +73,13 @@ bqr_lm.wfit(
   vector of weights (length `n`) to be used in the fitting process for
   the `wfit` functions. Weighted least squares is used with weights `w`,
   i.e., `sum(w * e^2)` is minimized.
+
+- wtol:
+
+  Weights of at most `wtol * sum(w)` are treated as zero, as in the
+  `wtol` argument that R-devel adds to
+  [`stats::lm.wfit()`](https://rdrr.io/r/stats/lmfit.html); the default
+  0 drops only zero weights, as every R version does.
 
 ## Value
 

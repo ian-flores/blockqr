@@ -46,7 +46,7 @@ Drop-in replacements for [`scale()`](https://rdrr.io/r/base/scale.html),
 [`filter()`](https://rdrr.io/r/stats/filter.html).
 
 - [`bscale()`](https://ian-flores.github.io/blockqr/reference/bscale.md)
-  : Fast centring and scaling of matrix columns
+  : Fast centering and scaling of matrix columns
 - [`bacf()`](https://ian-flores.github.io/blockqr/reference/bacf.md) :
   Fast auto- and cross-correlation via the FFT
 - [`bfilter()`](https://ian-flores.github.io/blockqr/reference/bfilter.md)

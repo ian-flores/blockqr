@@ -9,7 +9,7 @@ same computation in that form:
 | function | base R | `blockqr` |
 |----|----|----|
 | [`qr()`](https://rdrr.io/r/base/qr.html), [`lm()`](https://rdrr.io/r/stats/lm.html), [`glm()`](https://rdrr.io/r/stats/glm.html) | one column at a time (LINPACK `dqrdc2`) | 32 columns at a time, so most work is matrix multiplication |
-| [`cor()`](https://rdrr.io/r/stats/cor.html), [`cov()`](https://rdrr.io/r/stats/cor.html), [`var()`](https://rdrr.io/r/stats/cor.html) | one pair of columns at a time | centre once, then every pair in one matrix multiplication |
+| [`cor()`](https://rdrr.io/r/stats/cor.html), [`cov()`](https://rdrr.io/r/stats/cor.html), [`var()`](https://rdrr.io/r/stats/cor.html) | one pair of columns at a time | center once, then every pair in one matrix multiplication |
 | [`dist()`](https://rdrr.io/r/stats/dist.html) | one pair of rows at a time, jumping through memory | contiguous rows in cache-sized tiles; matrix multiplication for euclidean, bit operations for binary |
 | [`acf()`](https://rdrr.io/r/stats/acf.html) | one lag at a time | every lag at once with fast Fourier transforms |
 | [`filter()`](https://rdrr.io/r/stats/filter.html) | one output at a time | 256 outputs at a time in vector instructions |
@@ -124,10 +124,12 @@ with `qraux[j] == 0`.
 With `path = "auto"` (the default), the blocked code runs only when
 `p >= 64` and `n * p^2 >= 2e8`; on Linux with a multithreaded BLAS it
 also needs `p >= 300` or `n / p <= 300`, because there the BLAS’s
-threads speed up base R’s code on very tall, narrow matrices. Otherwise
+threads speed up base R’s code on very tall, narrow matrices. It also
+needs an optimized BLAS: with R’s reference BLAS the blocked code is
+slower everywhere, so it is not used (`blockqr.fast_blas`). Otherwise
 the call goes to base R. The thresholds come from the benchmarks and can
 be changed with
-`options(blockqr.p_min = , blockqr.work_min = , blockqr.tall_max = , blockqr.tall_p_min = )`.
+`options(blockqr.p_min = , blockqr.work_min = , blockqr.tall_max = , blockqr.tall_p_min = , blockqr.fast_blas = )`.
 Use `path = "blocked"`, `path = "base"`, or `options(blockqr.path = )`
 to force one route.
 
@@ -136,10 +138,12 @@ to force one route.
 Base R’s `C_cov` loops over every pair of columns and forms one
 long-double dot product per pair, with the means subtracted inside the
 loop. [`bcov()`](https://ian-flores.github.io/blockqr/reference/bcor.md)
-centres each column once, using base R’s two-pass mean, and then gets
+centers each column once, using base R’s two-pass mean, and then gets
 every cross product from a single `dsyrk` (or `dgemm` for `cor(x, y)`)
-call. Variances and the scales of correlations are still summed in long
-double, as in base R.
+call. Variances and the scales of correlations use compensated
+(Neumaier) summation in double precision: at least as accurate as base
+R’s long double, and fast on ARM64 Linux, where long double is a
+software type.
 
 For `use = "pairwise.complete.obs"`, each pair has its own set of rows.
 With `z` the zero-filled data and `m` its 0/1 missingness pattern, every
@@ -147,8 +151,8 @@ pairwise count, sum and sum of squares is a matrix product:
 `t(m) %*% m`, `t(z) %*% m`, `t(z^2) %*% m` and `t(z) %*% z`. Columns are
 first shifted by their means (correlations do not change), which keeps
 the one-pass variance formula accurate. A pair whose sum of squares is
-more than 1,000 times its centred sum of squares is recomputed with base
-R’s two-pass loop.
+more than 1,000 times its centered sum of squares is recomputed with
+base R’s two-pass loop.
 
 ### Kendall’s tau
 
@@ -182,15 +186,15 @@ per-pair functions are base R’s, with versions unrolled into four
 accumulators for data without `NA` or `Inf`.
 
 Euclidean distances on finite data use the Gram matrix: the columns are
-centred, the inner products come from 512 x 512 tiles of `dgemm`, and
+centered, the inner products come from 512 x 512 tiles of `dgemm`, and
 `d^2 = |a|^2 + |b|^2 - 2 a.b`. That identity cancels digits when a pair
 is close relative to the norms. So every pair with
 `|a|^2 + |b|^2 > 64 d^2` is recomputed directly.
 
 With missing values, base R sums only the coordinates present in both
-rows and scales the sum up to all columns. With `z` the centred data set
-to 0 where missing, `q = z^2` and `m` the 0/1 presence pattern, the sums
-for every pair are again matrix products: `z z'` (cross products),
+rows and scales the sum up to all columns. With `z` the centered data
+set to 0 where missing, `q = z^2` and `m` the 0/1 presence pattern, the
+sums for every pair are again matrix products: `z z'` (cross products),
 `q m'` and `m q'` (each row’s squared norm over the shared coordinates)
 and `m m'` (how many coordinates are shared). The same accuracy test and
 direct recomputation apply.
@@ -202,10 +206,11 @@ The counts are exact integers, so the result is identical to base R.
 
 ## Scaling
 
-[`scale()`](https://rdrr.io/r/base/scale.html) builds the centred matrix
-with [`sweep()`](https://rdrr.io/r/base/sweep.html), then computes
-column scales with [`apply()`](https://rdrr.io/r/base/apply.html), then
-divides with another [`sweep()`](https://rdrr.io/r/base/sweep.html).
+[`scale()`](https://rdrr.io/r/base/scale.html) builds the centered
+matrix with [`sweep()`](https://rdrr.io/r/base/sweep.html), then
+computes column scales with
+[`apply()`](https://rdrr.io/r/base/apply.html), then divides with
+another [`sweep()`](https://rdrr.io/r/base/sweep.html).
 [`bscale()`](https://ian-flores.github.io/blockqr/reference/bscale.md)
 does each column in one pass in C, with the same arithmetic:
 `x - center`, then `sum(v^2)` over the non-missing values with

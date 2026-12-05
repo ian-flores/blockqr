@@ -13,11 +13,11 @@ off for many right-hand sides.
 ## Usage
 
 ``` r
-bqr_qty(qr, y, nb = 32L)
+bqr_qty(qr, y, nb = getOption("blockqr.nb", 32L))
 
-bqr_qy(qr, y, nb = 32L)
+bqr_qy(qr, y, nb = getOption("blockqr.nb", 32L))
 
-bqr_coef(qr, y, nb = 32L)
+bqr_coef(qr, y, nb = getOption("blockqr.nb", 32L))
 ```
 
 ## Arguments
@@ -32,7 +32,7 @@ bqr_coef(qr, y, nb = 32L)
 
 - nb:
 
-  block size.
+  block size. Defaults to `getOption("blockqr.nb", 32)`.
 
 ## Value
 

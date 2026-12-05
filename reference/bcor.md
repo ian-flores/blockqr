@@ -7,7 +7,7 @@ values as [`stats::cor()`](https://rdrr.io/r/stats/cor.html),
 `use =` option, missing-value handling, dimnames, the clamping of
 correlations to \[-1, 1\] and the "standard deviation is zero" warning.
 The difference is the Pearson kernel: base R computes one long-double
-dot product per pair of columns, while these functions centre the data
+dot product per pair of columns, while these functions center the data
 once (with base R's two-pass mean) and form all cross products with a
 single level-3 BLAS call (`dsyrk` / `dgemm`), which is much faster for
 many columns and benefits from a multithreaded BLAS.
@@ -20,6 +20,7 @@ bcor(
   y = NULL,
   use = "everything",
   method = c("pearson", "kendall", "spearman"),
+  threads = getOption("blockqr.threads"),
   path = getOption("blockqr.path", "auto")
 )
 
@@ -28,6 +29,7 @@ bcov(
   y = NULL,
   use = "everything",
   method = c("pearson", "kendall", "spearman"),
+  threads = getOption("blockqr.threads"),
   path = getOption("blockqr.path", "auto")
 )
 
@@ -59,6 +61,14 @@ bvar(x, y = NULL, na.rm = FALSE, use, path = getOption("blockqr.path", "auto"))
   covariance) is to be computed. One of `"pearson"` (default),
   `"kendall"`, or `"spearman"`: can be abbreviated.
 
+- threads:
+
+  Number of threads for the Kendall and Spearman kernels (ignored if the
+  package was built without OpenMP support; the Pearson kernel uses the
+  BLAS's own threads). Defaults to `getOption("blockqr.threads")`, or
+  else the number of physical cores. `bvar()` has no such argument,
+  since it only computes Pearson (co)variances.
+
 - path:
 
   `"auto"` (default) uses the fast kernels when base R's work is at
@@ -82,16 +92,22 @@ As for [`stats::cor()`](https://rdrr.io/r/stats/cor.html),
 
 ## Details
 
-Results agree with base R to rounding error (relative differences of
-order `1e-14`), not bit for bit, because BLAS accumulates in double
-rather than long double precision. Column means, variances and the
-scales of correlations are still accumulated in long double.
+Results agree with base R to rounding error (relative differences
+typically of order `1e-14`), not bit for bit, because BLAS accumulates
+in double rather than long double precision. Column means, variances and
+the scales of correlations use compensated (Neumaier) summation in
+double precision, which is at least as accurate as base R's long double
+and, unlike long double, runs at full speed on every platform.
 
 For `use = "pairwise.complete.obs"`, all pairwise sums are built from a
 few matrix products of the zero-filled data and its missingness pattern,
 after shifting every column by its mean. Any pair for which that
 one-pass formula would lose more than about three digits is recomputed
-with base R's exact two-pass loop.
+with base R's exact two-pass loop. Pairs within that limit keep the
+one-pass result, so on badly scaled data (for example columns sharing a
+large offset such as `1e8`, with missingness that differs between pairs)
+the difference from base R can be larger than usual: up to about `1e-11`
+has been measured.
 
 Spearman correlations rank the data as base R does and then use the fast
 Pearson kernel. With `use = "pairwise.complete.obs"`, base R re-ranks
@@ -107,9 +123,8 @@ exact integers and the final arithmetic follows base R, so results are
 identical to [`stats::cor()`](https://rdrr.io/r/stats/cor.html),
 including every `use =` option and the per-pair warnings of
 `use = "pairwise.complete.obs"`. Pairs of columns are spread over
-threads where the package was built with OpenMP
-(`getOption("blockqr.threads")`, or else the number of physical cores);
-results do not depend on the number of threads. One difference: with
+`threads` threads where the package was built with OpenMP; results do
+not depend on the number of threads. One difference: with
 `use = "everything"`, no `y` and a column containing `NA`, base R reads
 an uninitialized value and may warn "the standard deviation is zero" at
 random; `bcor()` does not.

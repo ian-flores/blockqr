@@ -35,7 +35,7 @@ For every function:
 | function | values | same as base R, exactly |
 |----|----|----|
 | [`blm()`](https://ian-flores.github.io/blockqr/reference/blm.md), [`bqr_glm.fit()`](https://ian-flores.github.io/blockqr/reference/bqr_glm.fit.md), [`bqr()`](https://ian-flores.github.io/blockqr/reference/bqr.md) | agree to rounding (about `1e-15` relative on well-conditioned designs) | rank, pivoting, `NA` coefficients, object layout, errors |
-| [`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md), [`bcov()`](https://ian-flores.github.io/blockqr/reference/bcor.md), [`bvar()`](https://ian-flores.github.io/blockqr/reference/bcor.md) | agree to rounding (about `1e-16` relative); Kendall: identical | `NA` pattern for every `use =` option, dimnames, clamping to \[-1, 1\], errors, “standard deviation is zero” warning |
+| [`bcor()`](https://ian-flores.github.io/blockqr/reference/bcor.md), [`bcov()`](https://ian-flores.github.io/blockqr/reference/bcor.md), [`bvar()`](https://ian-flores.github.io/blockqr/reference/bcor.md) | agree to rounding (typically `1e-16` to `1e-14` relative; `use = "pairwise.complete.obs"` on badly scaled data up to about `1e-11`, see below); Kendall: identical | `NA` pattern for every `use =` option, dimnames, clamping to \[-1, 1\], errors, “standard deviation is zero” warning |
 | [`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md) | agree to rounding (about `1e-15` relative); binary: identical | `NA` handling and rescaling when coordinates are missing, all attributes except `call` |
 | [`bscale()`](https://ian-flores.github.io/blockqr/reference/bscale.md) | identical, bit for bit | `"scaled:center"` / `"scaled:scale"` attributes, dimnames, errors |
 | [`bacf()`](https://ian-flores.github.io/blockqr/reference/bacf.md) | agree to rounding (about `1e-15` relative to the lag-0 value) | every component of the `"acf"` object except the values |
@@ -61,6 +61,12 @@ For every function:
     merges. Set `options(blockqr.dist_gram_min = Inf)` to get base R’s
     exact bits from euclidean
     [`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md).
+    Pairwise-complete correlations (`use = "pairwise.complete.obs"`) use
+    a one-pass formula and recompute with base R’s two-pass loop any
+    pair that would lose more than about three digits; pairs within that
+    limit can differ more than usual on badly scaled data (a large
+    common offset such as `1e8` with missingness that differs between
+    pairs), by up to about `1e-11` in our tests.
 2.  **A column right at the rank tolerance.** The decision to drop a
     column can differ from base R when the column’s remaining relative
     norm is within about `1e-9` of `tol`. Real data essentially never
@@ -73,12 +79,12 @@ For every function:
     designs about as far. Both stay far inside what the condition number
     allows.
 4.  **[`glm()`](https://rdrr.io/r/stats/glm.html) with
-    `method = bqr_glm.fit`.** Pass the name, `method = "bqr_glm.fit"`,
-    with `blockqr` attached. If you pass the function itself,
-    `fit$method` stores the whole function.
-    [`glm()`](https://rdrr.io/r/stats/glm.html) also fills in default
-    `control` settings only for `"glm.fit"`, so `fit$control` holds
-    exactly what you passed.
+    [`bqr_glm.fit()`](https://ian-flores.github.io/blockqr/reference/bqr_glm.fit.md).**
+    Pass the name, `method = "bqr_glm.fit"`, with `blockqr` attached. If
+    you pass the function itself, `fit$method` stores the whole
+    function. [`glm()`](https://rdrr.io/r/stats/glm.html) also fills in
+    default `control` settings only for `"glm.fit"`, so `fit$control`
+    holds exactly what you passed.
 5.  **`call`** records the call to the `blockqr` function.
 6.  **One warning base R raises by accident is not reproduced.** For
     Kendall correlations with `use = "everything"` and a column

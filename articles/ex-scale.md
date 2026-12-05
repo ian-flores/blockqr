@@ -2,7 +2,7 @@
 
 An analyst has 100 measurements on a few hundred thousand households and
 wants their principal components. The variables are on different scales,
-so each column is first centred and divided by its standard deviation,
+so each column is first centered and divided by its standard deviation,
 with [`scale()`](https://rdrr.io/r/base/scale.html) or with
 `prcomp(scale. = TRUE)`, which calls
 [`scale()`](https://rdrr.io/r/base/scale.html). On tens of millions of
@@ -71,22 +71,22 @@ timing
 #> # A tibble: 3 × 5
 #>   case           base   fast speedup identical
 #>   <chr>         <dbl>  <dbl>   <dbl> <lgl>    
-#> 1 100,000 x 100 0.481 0.0710     6.8 TRUE     
-#> 2 200,000 x 100 1.13  0.143      7.9 TRUE     
-#> 3 400,000 x 100 2.05  0.285      7.2 TRUE
+#> 1 100,000 x 100  0.49 0.0710     6.9 TRUE     
+#> 2 200,000 x 100  1.06 0.141      7.5 TRUE     
+#> 3 400,000 x 100  2.01 0.279      7.2 TRUE
 ```
 
 ``` r
 
 ex_time_chart(timing[, c("case", "base", "fast")],
-              title = "Centring and scaling 100 columns",
+              title = "Centering and scaling 100 columns",
               base_label = "scale()", fast_label = "bscale()")
 ```
 
 ![Paired horizontal bars of seconds taken by scale() and bscale() on
 matrices of 100,000, 200,000 and 400,000 rows by 100 columns. The
 scale() bars are several times longer than the bscale() bars at every
-size, and each pair is labelled with the
+size, and each pair is labeled with the
 speedup.](ex-scale_files/figure-html/timing-chart-1.png)
 
 The missing values are handled exactly as
@@ -101,7 +101,7 @@ missing.
 standardization with
 [`bscale()`](https://ian-flores.github.io/blockqr/reference/bscale.md)
 first and then calling `prcomp(center = FALSE)` (the data are already
-centred) gives the identical result, including the stored centres and
+centered) gives the identical result, including the stored centers and
 scales. Missing values must be removed before PCA; here incomplete rows
 are dropped.
 
@@ -117,7 +117,7 @@ pca_base <- attr(t_base, "value")
 pca_fast <- attr(t_fast, "value")
 c(base = t_base, blockqr = t_fast, speedup = round(t_base / t_fast, 2))
 #>    base blockqr speedup 
-#>   2.707   2.114   1.280
+#>   2.940   2.081   1.410
 parts <- c("sdev", "rotation", "center", "scale", "x")
 identical(pca_base[parts], pca_fast[parts])
 #> [1] TRUE

@@ -106,9 +106,9 @@ timing
 #> # A tibble: 3 × 7
 #>   case               base   fast speedup ess_acf ess_bacf ess_true
 #>   <chr>             <dbl>  <dbl>   <dbl>   <dbl>    <dbl>    <dbl>
-#> 1 4 x 100,000 draws 0.664 0.0390      17    1008     1008     1003
-#> 2 4 x 200,000 draws 1.34  0.0590      23    2111     2111     2005
-#> 3 4 x 400,000 draws 2.68  0.134       20    3985     3985     4010
+#> 1 4 x 100,000 draws 0.664 0.0310      21    1008     1008     1003
+#> 2 4 x 200,000 draws 1.33  0.0620      21    2111     2111     2005
+#> 3 4 x 400,000 draws 2.65  0.198       13    3985     3985     4010
 ```
 
 Both functions give the same effective sample size, close to the true
@@ -133,7 +133,7 @@ ex_time_chart(timing[, c("case", "base", "fast")],
 sample size of four chains with acf() and with bacf(), at 2,000 lags,
 for chains of 100,000, 200,000 and 400,000 draws. The acf() bars grow
 with chain length while the bacf() bars stay very short. Each pair is
-labelled with the speedup.](ex-acf_files/figure-html/timing-chart-1.png)
+labeled with the speedup.](ex-acf_files/figure-html/timing-chart-1.png)
 
 ## How many lags?
 
@@ -162,13 +162,13 @@ lag_runs <- lapply(lag_counts, function(L) {
 lag_timing <- do.call(rbind, lag_runs)
 lag_timing
 #> # A tibble: 5 × 4
-#>    lags   base   auto    fft
-#>   <dbl>  <dbl>  <dbl>  <dbl>
-#> 1    16 0.0290 0.0290 0.120 
-#> 2    64 0.0690 0.0700 0.136 
-#> 3   256 0.227  0.111  0.1000
-#> 4  1000 0.839  0.0990 0.0970
-#> 5  4000 3.31   0.1000 0.101
+#>    lags   base   auto   fft
+#>   <dbl>  <dbl>  <dbl> <dbl>
+#> 1    16 0.0290 0.0290 0.190
+#> 2    64 0.0690 0.0690 0.198
+#> 3   256 0.226  0.203  0.213
+#> 4  1000 0.843  0.190  0.191
+#> 5  4000 3.31   0.199  0.207
 ```
 
 ``` r

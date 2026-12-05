@@ -47,9 +47,10 @@ bfilter(
 - sides:
 
   for convolution filters only. If `sides = 1` the filter coefficients
-  are for past values only; if `sides = 2` they are centred around
-  lag 0. In this case the length of the filter should be odd, but if it
-  is even, more of the filter is forward in time than backward.
+  are for past values only; if `sides = 2` they are centered around
+  lag 0. In that case the length of the filter should be odd, but if it
+  is even, more of the filter is forward in time than backward. As in
+  [`stats::filter()`](https://rdrr.io/r/stats/filter.html).
 
 - circular:
 

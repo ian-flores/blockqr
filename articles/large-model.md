@@ -82,7 +82,7 @@ t_lm  <- ex_time(fit_lm  <- lm(form, data = d), times = 1)
 t_blm <- ex_time(fit_blm <- blm(form, data = d), times = 1)
 c(lm = c(t_lm), blm = c(t_blm), speedup = round(t_lm / t_blm, 2))
 #>      lm     blm speedup 
-#>   2.387   1.041   2.290
+#>   2.337   1.046   2.230
 ```
 
 Part of the time in both fits is spent building the model matrix, which
@@ -97,7 +97,7 @@ t_base <- ex_time(f1 <- .lm.fit(X, y), times = 1)
 t_bqr  <- ex_time(f2 <- bqr_lm_fit(X, y))
 c(base = c(t_base), blockqr = c(t_bqr), speedup = round(t_base / t_bqr, 2))
 #>    base blockqr speedup 
-#>    2.08    0.80    2.60
+#>   2.321   0.853   2.720
 all.equal(f1$coefficients, f2$coefficients)
 #> [1] TRUE
 ```
@@ -136,9 +136,9 @@ by_stores
 #> # A tibble: 3 × 4
 #>   columns  base  fast speedup
 #>     <int> <dbl> <dbl>   <dbl>
-#> 1     125 0.370 0.329     1.1
-#> 2     225 1.06  1.05      1  
-#> 3     325 2.08  0.800     2.6
+#> 1     125 0.347 0.333     1  
+#> 2     225 1.05  1.07      1  
+#> 3     325 2.32  0.853     2.7
 ```
 
 ``` r
@@ -152,7 +152,7 @@ ex_time_chart(tibble(case = paste(by_stores$columns, "columns"),
 ![Paired horizontal bar chart of seconds for the least-squares QR step
 with 100,000 rows and about 120, 220 and 320 columns, .lm.fit() against
 bqr_lm_fit(). Base R time grows quickly with the number of columns and
-the gap widens; each pair is labelled with its
+the gap widens; each pair is labeled with its
 speedup.](large-model_files/figure-html/by-stores-1.png)
 
 ## A rank-deficient version
@@ -205,7 +205,7 @@ t_bglm <- ex_time(
     times = 1)
 c(glm = c(t_glm), blockqr = c(t_bglm), speedup = round(t_glm / t_bglm, 2))
 #>     glm blockqr speedup 
-#>   6.722   3.122   2.150
+#>   6.809   3.067   2.220
 all.equal(coef(g1), coef(g2))
 #> [1] TRUE
 c(base = g1$iter, blockqr = g2$iter)
@@ -229,10 +229,10 @@ ex_time_chart(tribble(
 model: lm() against blm() and the QR step alone on 100,000 rows, and
 logistic glm() against glm with method bqr_glm.fit on 50,000 rows.
 blockqr is faster in each case, by the most in the QR step; each pair is
-labelled with its speedup.](large-model_files/figure-html/summary-1.png)
+labeled with its speedup.](large-model_files/figure-html/summary-1.png)
 
-Here the QR step alone was 2.6x faster and the whole
-[`lm()`](https://rdrr.io/r/stats/lm.html) fit 2.3x. `blockqr` speeds up
+Here the QR step alone was 2.7x faster and the whole
+[`lm()`](https://rdrr.io/r/stats/lm.html) fit 2.2x. `blockqr` speeds up
 only the QR step: building the model frame and model matrix (and, for
 [`glm()`](https://rdrr.io/r/stats/glm.html), the bookkeeping between
 iterations) costs the same either way, so on most machines the
@@ -284,8 +284,9 @@ them to [`lm()`](https://rdrr.io/r/stats/lm.html)’s own code (see
 the blocked path is used when there are at least 64 columns and rows
 times columns squared is at least `2e8`, and, on Linux with a
 multithreaded BLAS, at least 300 columns or at most 300 rows per
-column). When most of the time goes into
-[`model.frame()`](https://rdrr.io/r/stats/model.frame.html) and
+column). With R’s reference BLAS (the default on Windows) it is never
+used, because there it is slower everywhere. When most of the time goes
+into [`model.frame()`](https://rdrr.io/r/stats/model.frame.html) and
 [`model.matrix()`](https://rdrr.io/r/stats/model.matrix.html), for
 example with many character columns converted to factors on every call,
 [`blm()`](https://ian-flores.github.io/blockqr/reference/blm.md) cannot

@@ -150,16 +150,16 @@ results are not only close, they are identical:</p>
 <span><span class="va">timing</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="va">runs</span><span class="op">)</span></span>
 <span><span class="va">timing</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 3 × 5</span></span></span>
-<span><span class="co">#&gt;   case          base    fast speedup identical</span></span>
-<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>    </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> 1,000 sites  0.597 0.006<span style="text-decoration: underline;">00</span>      99 TRUE     </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> 2,000 sites  2.42  0.013<span style="text-decoration: underline;">0</span>      186 TRUE     </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> 4,000 sites 10.1   0.044<span style="text-decoration: underline;">0</span>      229 TRUE</span></span></code></pre></div>
+<span><span class="co">#&gt;   case         base    fast speedup identical</span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>    </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> 1,000 sites 0.599 0.005<span style="text-decoration: underline;">00</span>     120 TRUE     </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> 2,000 sites 2.39  0.015<span style="text-decoration: underline;">0</span>      159 TRUE     </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> 4,000 sites 9.75  0.043<span style="text-decoration: underline;">0</span>      227 TRUE</span></span></code></pre></div>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">ex_time_chart</span><span class="op">(</span><span class="va">timing</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"case"</span>, <span class="st">"base"</span>, <span class="st">"fast"</span><span class="op">)</span><span class="op">]</span>,</span>
 <span>              title <span class="op">=</span> <span class="st">"Binary (Jaccard) distances, 300 species"</span>,</span>
 <span>              base_label <span class="op">=</span> <span class="st">"dist()"</span>, fast_label <span class="op">=</span> <span class="st">"bdist()"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="ex-binary_files/figure-html/timing-chart-1.png" class="r-plt" alt="Paired horizontal bars of seconds taken by dist(method = 'binary') and bdist(method = 'binary') for 1,000, 2,000 and 4,000 sites with 300 species. The base R bars take seconds and grow with size; the blockqr bars are barely visible. Each pair is labelled with the speedup." width="1152"></p>
+<p><img src="ex-binary_files/figure-html/timing-chart-1.png" class="r-plt" alt="Paired horizontal bars of seconds taken by dist(method = 'binary') and bdist(method = 'binary') for 1,000, 2,000 and 4,000 sites with 300 species. The base R bars take seconds and grow with size; the blockqr bars are barely visible. Each pair is labeled with the speedup." width="1152"></p>
 </div>
 <div class="section level2">
 <h2 id="use-the-distances">Use the distances<a class="anchor" aria-label="anchor" href="#use-the-distances"></a>

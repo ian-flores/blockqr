@@ -77,7 +77,9 @@ base functions such as <code><a href="https://rdrr.io/r/base/qr.html" class="ext
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">bqr</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
 <span>  tol <span class="op">=</span> <span class="fl">1e-07</span>,</span>
-<span>  nb <span class="op">=</span> <span class="fl">32L</span>,</span>
+<span>  LAPACK <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  <span class="va">...</span>,</span>
+<span>  nb <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"blockqr.nb"</span>, <span class="fl">32L</span><span class="op">)</span>,</span>
 <span>  path <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"blockqr.path"</span>, <span class="st">"auto"</span><span class="op">)</span>,</span>
 <span>  panel <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"level2"</span>, <span class="st">"level1"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -96,8 +98,19 @@ Non-finite values are an error, as in <code><a href="https://rdrr.io/r/base/qr.h
 <dd><p>tolerance for detecting linear dependencies, as in <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr()</a></code>.</p></dd>
 
 
+<dt id="arg-lapack">LAPACK<a class="anchor" aria-label="anchor" href="#arg-lapack"></a></dt>
+<dd><p>logical, as in <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr()</a></code>: if <code>TRUE</code>, use LAPACK via
+<code><a href="https://rdrr.io/r/base/qr.html" class="external-link">base::qr()</a></code> (see Details).</p></dd>
+
+
+<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
+<dd><p>further arguments passed to <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">base::qr()</a></code> when the call is
+forwarded to it, and otherwise ignored, as in <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr()</a></code>.</p></dd>
+
+
 <dt id="arg-nb">nb<a class="anchor" aria-label="anchor" href="#arg-nb"></a></dt>
-<dd><p>block (panel) size of the blocked algorithm.</p></dd>
+<dd><p>block (panel) size of the blocked algorithm. Defaults to
+<code>getOption("blockqr.nb", 32)</code>.</p></dd>
 
 
 <dt id="arg-path">path<a class="anchor" aria-label="anchor" href="#arg-path"></a></dt>
@@ -125,7 +138,9 @@ panel with <code>dgemv</code>; <code>"level1"</code> uses <code>dqrdc2</code>-st
 cancellation noise in both algorithms and are not comparable.</p>
 <p>For small problems blocking does not pay off, and with <code>path = "auto"</code>
 the call is forwarded to <code>base::qr(x, tol, LAPACK = FALSE)</code>; see
-<code><a href="bqr_use_blocked.html">bqr_use_blocked()</a></code> for the rule.</p>
+<code><a href="bqr_use_blocked.html">bqr_use_blocked()</a></code> for the rule. With <code>LAPACK = TRUE</code> the call always
+goes to <code>base::qr(x, tol = tol, LAPACK = TRUE, ...)</code> (LAPACK's
+<code>dgeqp3</code>, which pivots differently and has no blocked counterpart here).</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
