@@ -46,6 +46,55 @@ Three things explain most of the differences between machines:
   there they run on one thread; the Mac figures here come from a gcc
   build with 8 threads.
 
+## By number of rows
+
+The same tasks on the Mac at each size from 1,000 rows up, with the
+default settings a user gets. A dot marks a size that was not run
+because it does not fit in this Mac’s 16 GB of memory.
+[`dist()`](https://rdrr.io/r/stats/dist.html) stops earliest because it
+returns rows² / 2 distances. The Mac was busy with other work during the
+run, so the figures are rough:
+[`filter()`](https://rdrr.io/r/stats/filter.html), which runs on one
+thread in both tables, differs between them by up to half.
+
+One thread:
+
+| task                        |   1K |  10K | 100K |   1M |  10M | 100M |
+|:----------------------------|-----:|-----:|-----:|-----:|-----:|-----:|
+| lm(), 100 columns           | 1.0x | 1.0x | 1.3x | 1.3x |    . |    . |
+| glm() logistic, 100 columns | 1.1x | 1.0x | 1.2x | 0.9x |    . |    . |
+| qr(), 100 columns           | 1.0x | 1.0x | 1.4x | 1.4x |    . |    . |
+| cor(), 100 columns          | 6.7x | 8.0x | 8.2x | 8.0x |    . |    . |
+| dist(), 100 columns         |  12x |  19x |    . |    . |    . |    . |
+| scale(), 10 columns         | 6.0x | 7.1x | 7.7x | 5.7x |  13x |    . |
+| acf(), 1,000 lags           | 3.7x |  17x |  19x |  15x | 7.5x |    . |
+| filter(), 101 terms         | 3.1x | 6.1x |  12x |  12x | 7.9x | 3.2x |
+
+All cores (8 BLAS threads; this build has no OpenMP, so
+[`filter()`](https://rdrr.io/r/stats/filter.html),
+[`acf()`](https://rdrr.io/r/stats/acf.html) and
+[`scale()`](https://rdrr.io/r/base/scale.html) still run on one thread):
+
+| task                        |   1K |  10K | 100K |   1M |  10M | 100M |
+|:----------------------------|-----:|-----:|-----:|-----:|-----:|-----:|
+| lm(), 100 columns           | 1.0x | 1.0x | 4.4x | 1.1x |    . |    . |
+| glm() logistic, 100 columns | 1.0x | 1.1x | 3.1x | 0.6x |    . |    . |
+| qr(), 100 columns           | 1.0x | 0.9x | 5.0x | 1.2x |    . |    . |
+| cor(), 100 columns          | 6.6x | 8.1x | 7.9x | 6.9x |    . |    . |
+| dist(), 100 columns         |  18x |  31x |    . |    . |    . |    . |
+| scale(), 10 columns         | 6.7x | 7.3x | 7.4x | 6.2x |  11x |    . |
+| acf(), 1,000 lags           | 3.3x |  18x |  19x |  15x | 7.2x |    . |
+| filter(), 101 terms         | 2.9x | 7.0x | 8.0x | 6.6x | 6.5x | 2.4x |
+
+- [`lm()`](https://rdrr.io/r/stats/lm.html),
+  [`glm()`](https://rdrr.io/r/stats/glm.html) and
+  [`qr()`](https://rdrr.io/r/base/qr.html) show 1.0x up to 10,000 rows
+  because fits that small are passed to base R.
+- [`glm()`](https://rdrr.io/r/stats/glm.html) at 1,000,000 rows with all
+  cores is slower than base R here, and stayed so when repeated. With
+  100 columns a fit this tall gains little from the blocked code; the
+  examples above use 200 columns or more.
+
 ## When it does not help
 
 Small inputs, and models with many rows but only a few columns, are

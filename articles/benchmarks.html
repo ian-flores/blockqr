@@ -206,6 +206,202 @@ gcc build with 8 threads.</li>
 </ul>
 </div>
 <div class="section level2">
+<h2 id="by-number-of-rows">By number of rows<a class="anchor" aria-label="anchor" href="#by-number-of-rows"></a>
+</h2>
+<p>The same tasks on the Mac at each size from 1,000 rows up, with the
+default settings a user gets. A dot marks a size that was not run
+because it does not fit in this Mac’s 16 GB of memory.
+<code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> stops earliest because it returns rows<sup>2</sup> /
+2 distances. The Mac was busy with other work during the run, so the
+figures are rough: <code><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter()</a></code>, which runs on one thread in
+both tables, differs between them by up to half.</p>
+<p>One thread:</p>
+<table class="table">
+<thead><tr class="header">
+<th align="left">task</th>
+<th align="right">1K</th>
+<th align="right">10K</th>
+<th align="right">100K</th>
+<th align="right">1M</th>
+<th align="right">10M</th>
+<th align="right">100M</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">lm(), 100 columns</td>
+<td align="right">1.0x</td>
+<td align="right">1.0x</td>
+<td align="right">1.3x</td>
+<td align="right">1.3x</td>
+<td align="right">.</td>
+<td align="right">.</td>
+</tr>
+<tr class="even">
+<td align="left">glm() logistic, 100 columns</td>
+<td align="right">1.1x</td>
+<td align="right">1.0x</td>
+<td align="right">1.2x</td>
+<td align="right">0.9x</td>
+<td align="right">.</td>
+<td align="right">.</td>
+</tr>
+<tr class="odd">
+<td align="left">qr(), 100 columns</td>
+<td align="right">1.0x</td>
+<td align="right">1.0x</td>
+<td align="right">1.4x</td>
+<td align="right">1.4x</td>
+<td align="right">.</td>
+<td align="right">.</td>
+</tr>
+<tr class="even">
+<td align="left">cor(), 100 columns</td>
+<td align="right">6.7x</td>
+<td align="right">8.0x</td>
+<td align="right">8.2x</td>
+<td align="right">8.0x</td>
+<td align="right">.</td>
+<td align="right">.</td>
+</tr>
+<tr class="odd">
+<td align="left">dist(), 100 columns</td>
+<td align="right">12x</td>
+<td align="right">19x</td>
+<td align="right">.</td>
+<td align="right">.</td>
+<td align="right">.</td>
+<td align="right">.</td>
+</tr>
+<tr class="even">
+<td align="left">scale(), 10 columns</td>
+<td align="right">6.0x</td>
+<td align="right">7.1x</td>
+<td align="right">7.7x</td>
+<td align="right">5.7x</td>
+<td align="right">13x</td>
+<td align="right">.</td>
+</tr>
+<tr class="odd">
+<td align="left">acf(), 1,000 lags</td>
+<td align="right">3.7x</td>
+<td align="right">17x</td>
+<td align="right">19x</td>
+<td align="right">15x</td>
+<td align="right">7.5x</td>
+<td align="right">.</td>
+</tr>
+<tr class="even">
+<td align="left">filter(), 101 terms</td>
+<td align="right">3.1x</td>
+<td align="right">6.1x</td>
+<td align="right">12x</td>
+<td align="right">12x</td>
+<td align="right">7.9x</td>
+<td align="right">3.2x</td>
+</tr>
+</tbody>
+</table>
+<p>All cores (8 BLAS threads; this build has no OpenMP, so
+<code><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter()</a></code>, <code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code> and <code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code> still
+run on one thread):</p>
+<table class="table">
+<thead><tr class="header">
+<th align="left">task</th>
+<th align="right">1K</th>
+<th align="right">10K</th>
+<th align="right">100K</th>
+<th align="right">1M</th>
+<th align="right">10M</th>
+<th align="right">100M</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">lm(), 100 columns</td>
+<td align="right">1.0x</td>
+<td align="right">1.0x</td>
+<td align="right">4.4x</td>
+<td align="right">1.1x</td>
+<td align="right">.</td>
+<td align="right">.</td>
+</tr>
+<tr class="even">
+<td align="left">glm() logistic, 100 columns</td>
+<td align="right">1.0x</td>
+<td align="right">1.1x</td>
+<td align="right">3.1x</td>
+<td align="right">0.6x</td>
+<td align="right">.</td>
+<td align="right">.</td>
+</tr>
+<tr class="odd">
+<td align="left">qr(), 100 columns</td>
+<td align="right">1.0x</td>
+<td align="right">0.9x</td>
+<td align="right">5.0x</td>
+<td align="right">1.2x</td>
+<td align="right">.</td>
+<td align="right">.</td>
+</tr>
+<tr class="even">
+<td align="left">cor(), 100 columns</td>
+<td align="right">6.6x</td>
+<td align="right">8.1x</td>
+<td align="right">7.9x</td>
+<td align="right">6.9x</td>
+<td align="right">.</td>
+<td align="right">.</td>
+</tr>
+<tr class="odd">
+<td align="left">dist(), 100 columns</td>
+<td align="right">18x</td>
+<td align="right">31x</td>
+<td align="right">.</td>
+<td align="right">.</td>
+<td align="right">.</td>
+<td align="right">.</td>
+</tr>
+<tr class="even">
+<td align="left">scale(), 10 columns</td>
+<td align="right">6.7x</td>
+<td align="right">7.3x</td>
+<td align="right">7.4x</td>
+<td align="right">6.2x</td>
+<td align="right">11x</td>
+<td align="right">.</td>
+</tr>
+<tr class="odd">
+<td align="left">acf(), 1,000 lags</td>
+<td align="right">3.3x</td>
+<td align="right">18x</td>
+<td align="right">19x</td>
+<td align="right">15x</td>
+<td align="right">7.2x</td>
+<td align="right">.</td>
+</tr>
+<tr class="even">
+<td align="left">filter(), 101 terms</td>
+<td align="right">2.9x</td>
+<td align="right">7.0x</td>
+<td align="right">8.0x</td>
+<td align="right">6.6x</td>
+<td align="right">6.5x</td>
+<td align="right">2.4x</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>
+<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> and <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr()</a></code> show
+1.0x up to 10,000 rows because fits that small are passed to base
+R.</li>
+<li>
+<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> at 1,000,000 rows with all cores is slower than
+base R here, and stayed so when repeated. With 100 columns a fit this
+tall gains little from the blocked code; the examples above use 200
+columns or more.</li>
+</ul>
+</div>
+<div class="section level2">
 <h2 id="when-it-does-not-help">When it does not help<a class="anchor" aria-label="anchor" href="#when-it-does-not-help"></a>
 </h2>
 <p>Small inputs, and models with many rows but only a few columns, are

@@ -149,9 +149,9 @@ first 250, 500 and all 1,000 stocks. Base R is timed once;
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 3 × 4</span></span></span>
 <span><span class="co">#&gt;   stocks  base   fast speedup</span></span>
 <span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>    250 0.225 0.010<span style="text-decoration: underline;">0</span>    22.5</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>    500 0.899 0.027<span style="text-decoration: underline;">0</span>    33.3</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>   <span style="text-decoration: underline;">1</span>000 3.65  0.068<span style="text-decoration: underline;">0</span>    53.7</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>    250 0.286 0.012<span style="text-decoration: underline;">0</span>    23.8</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>    500 1.14  0.036<span style="text-decoration: underline;">0</span>    31.6</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>   <span style="text-decoration: underline;">1</span>000 4.59  0.100     45.9</span></span></code></pre></div>
 <p>Every size gives the same matrix as <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code>, to rounding
 error (the <code><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot()</a></code> above would have stopped the build
 otherwise). For the full 1,000 stocks:</p>
@@ -197,9 +197,9 @@ data.</p>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 3 × 4</span></span></span>
 <span><span class="co">#&gt;   stocks  base   fast speedup</span></span>
 <span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>    250 0.426 0.031<span style="text-decoration: underline;">0</span>    13.7</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>    500 1.78  0.093     19.1</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>   <span style="text-decoration: underline;">1</span>000 7.25  0.297     24.4</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>    250 0.547 0.048<span style="text-decoration: underline;">0</span>    11.4</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>    500 2.26  0.151     14.9</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>   <span style="text-decoration: underline;">1</span>000 9.10  0.524     17.4</span></span></code></pre></div>
 <p>Again the answers agree with <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code> at every size. The
 gain is smaller than on complete data because the pairwise sums need
 several matrix products (of the data and of its pattern of missing
