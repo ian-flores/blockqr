@@ -196,6 +196,15 @@
 <p>The “all cores” figures for <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> and <code><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter()</a></code> need a build with OpenMP (here gcc); the default macOS toolchain builds without it, and there those two run on one thread. The <a href="https://ian-flores.github.io/blockqr/articles/benchmarks.html">benchmarks</a> compare three machines, including two 16-core Linux servers.</p>
 </div>
 <div class="section level2">
+<h2 id="use-it-in-packages-you-already-have">Use it in packages you already have<a class="anchor" aria-label="anchor" href="#use-it-in-packages-you-already-have"></a>
+</h2>
+<p>Other packages call <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code> and <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> themselves, and you cannot edit them. One call switches them all for the session:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">blockqr</span><span class="fu">::</span><span class="fu"><a href="reference/blockqr_enable.html">blockqr_enable</a></span><span class="op">(</span><span class="op">)</span>    <span class="co"># lm(), glm(), qr(), cor(), dist(), ... now run blockqr</span></span>
+<span><span class="fu">blockqr</span><span class="fu">::</span><span class="fu"><a href="reference/blockqr_enable.html">blockqr_disable</a></span><span class="op">(</span><span class="op">)</span>   <span class="co"># back to base R</span></span></code></pre></div>
+<p>Put the first line in your <code>.Rprofile</code> to have it on in every session. See <a href="https://ian-flores.github.io/blockqr/reference/blockqr_enable.html"><code>?blockqr_enable</code></a> for what is and is not covered.</p>
+</div>
+<div class="section level2">
 <h2 id="where-it-helps">Where it helps<a class="anchor" aria-label="anchor" href="#where-it-helps"></a>
 </h2>
 <table class="table">
