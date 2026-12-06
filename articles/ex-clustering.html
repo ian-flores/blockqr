@@ -144,9 +144,9 @@ compared:</p>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 3 × 4</span></span></span>
 <span><span class="co">#&gt;   case             base   fast speedup</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> 2,000 customers 0.264 0.036<span style="text-decoration: underline;">0</span>     7.3</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> 4,000 customers 1.12  0.142      7.9</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> 6,000 customers 3.01  0.317      9.5</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> 2,000 customers 0.151 0.016<span style="text-decoration: underline;">0</span>     9.4</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> 4,000 customers 0.611 0.062<span style="text-decoration: underline;">0</span>     9.9</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> 6,000 customers 1.40  0.139     10.1</span></span></code></pre></div>
 <p>Every size matches <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> to rounding error (the
 <code><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot()</a></code> above would stop the build otherwise).</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
@@ -205,11 +205,11 @@ number of features:</p>
 <span><span class="va">t_fast</span> <span class="op">&lt;-</span> <span class="fu">ex_time</span><span class="op">(</span><span class="fu"><a href="../reference/bdist.html">bdist</a></span><span class="op">(</span><span class="va">x_na</span><span class="op">)</span>, times <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>base <span class="op">=</span> <span class="va">t_base</span>, blockqr <span class="op">=</span> <span class="va">t_fast</span>, speedup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">t_base</span> <span class="op">/</span> <span class="va">t_fast</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    base blockqr speedup </span></span>
-<span><span class="co">#&gt;   1.335   0.526   2.500</span></span>
+<span><span class="co">#&gt;   0.744   0.276   2.700</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">t_base</span>, <span class="st">"value"</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">t_fast</span>, <span class="st">"value"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span>
 <span><span class="va">na_speedup</span> <span class="op">&lt;-</span> <span class="va">t_base</span> <span class="op">/</span> <span class="va">t_fast</span></span></code></pre></div>
-<p>On this build, that was 2.5x. If you would fill in missing values
+<p>On this build, that was 2.7x. If you would fill in missing values
 before clustering anyway (with the column mean, say), do that first and
 you get the full speed of the complete-data path.</p>
 </div>
