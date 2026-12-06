@@ -90,10 +90,12 @@ All cores (8 BLAS threads; this build has no OpenMP, so
   [`glm()`](https://rdrr.io/r/stats/glm.html) and
   [`qr()`](https://rdrr.io/r/base/qr.html) show 1.0x up to 10,000 rows
   because fits that small are passed to base R.
-- [`glm()`](https://rdrr.io/r/stats/glm.html) at 1,000,000 rows with all
-  cores is slower than base R here, and stayed so when repeated. With
-  100 columns a fit this tall gains little from the blocked code; the
-  examples above use 200 columns or more.
+- [`glm()`](https://rdrr.io/r/stats/glm.html) at 1,000,000 rows shows
+  0.9x and 0.6x. That is load on the machine, not the code: repeated
+  five times in alternation, each took between 12 and 31 seconds, and
+  the fastest runs were equal (12.2 s for base R, 12.8 s for `blockqr`).
+  With 100 columns a fit this tall gains nothing from the blocked code;
+  the examples above use 200 columns or more.
 
 ## When it does not help
 

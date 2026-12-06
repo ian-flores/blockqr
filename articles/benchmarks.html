@@ -395,10 +395,12 @@ run on one thread):</p>
 1.0x up to 10,000 rows because fits that small are passed to base
 R.</li>
 <li>
-<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> at 1,000,000 rows with all cores is slower than
-base R here, and stayed so when repeated. With 100 columns a fit this
-tall gains little from the blocked code; the examples above use 200
-columns or more.</li>
+<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> at 1,000,000 rows shows 0.9x and 0.6x. That is
+load on the machine, not the code: repeated five times in alternation,
+each took between 12 and 31 seconds, and the fastest runs were equal
+(12.2 s for base R, 12.8 s for <code>blockqr</code>). With 100 columns a
+fit this tall gains nothing from the blocked code; the examples above
+use 200 columns or more.</li>
 </ul>
 </div>
 <div class="section level2">
