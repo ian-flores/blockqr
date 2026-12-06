@@ -1,5 +1,23 @@
 # Changelog
 
+## blockqr (development version)
+
+- [`blockqr_enable()`](https://ian-flores.github.io/blockqr/reference/blockqr_enable.md)
+  switches base R’s [`lm()`](https://rdrr.io/r/stats/lm.html),
+  [`glm.fit()`](https://rdrr.io/r/stats/glm.html),
+  [`qr()`](https://rdrr.io/r/base/qr.html),
+  [`cor()`](https://rdrr.io/r/stats/cor.html),
+  [`cov()`](https://rdrr.io/r/stats/cor.html),
+  [`var()`](https://rdrr.io/r/stats/cor.html),
+  [`dist()`](https://rdrr.io/r/stats/dist.html),
+  [`scale()`](https://rdrr.io/r/base/scale.html),
+  [`acf()`](https://rdrr.io/r/stats/acf.html) and
+  [`filter()`](https://rdrr.io/r/stats/filter.html) to `blockqr`’s
+  versions for the session, so installed packages use them without being
+  edited.
+  [`blockqr_disable()`](https://ian-flores.github.io/blockqr/reference/blockqr_enable.md)
+  switches back.
+
 ## blockqr 0.1.0
 
 First release. Faster drop-ins for base R numerical routines that return

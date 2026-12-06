@@ -79,9 +79,9 @@ timing
 #> # A tibble: 3 × 4
 #>   case             base   fast speedup
 #>   <chr>           <dbl>  <dbl>   <dbl>
-#> 1 2,000 customers 0.314 0.0280    11.2
-#> 2 4,000 customers 1.25  0.108     11.5
-#> 3 6,000 customers 2.83  0.240     11.8
+#> 1 2,000 customers 0.264 0.0360     7.3
+#> 2 4,000 customers 1.12  0.142      7.9
+#> 3 6,000 customers 3.01  0.317      9.5
 ```
 
 Every size matches [`dist()`](https://rdrr.io/r/stats/dist.html) to
@@ -163,13 +163,13 @@ t_base <- ex_time(dist(x_na), times = 1)
 t_fast <- ex_time(bdist(x_na), times = 3)
 c(base = t_base, blockqr = t_fast, speedup = round(t_base / t_fast, 1))
 #>    base blockqr speedup 
-#>   1.415   0.482   2.900
+#>   1.335   0.526   2.500
 all.equal(as.numeric(attr(t_base, "value")), as.numeric(attr(t_fast, "value")))
 #> [1] TRUE
 na_speedup <- t_base / t_fast
 ```
 
-On this build, that was 2.9x. If you would fill in missing values before
+On this build, that was 2.5x. If you would fill in missing values before
 clustering anyway (with the column mean, say), do that first and you get
 the full speed of the complete-data path.
 

@@ -1,5 +1,14 @@
 # Package index
 
+## Use it everywhere
+
+Switch every package to the fast versions, without editing code.
+
+- [`blockqr_enable()`](https://ian-flores.github.io/blockqr/reference/blockqr_enable.md)
+  [`blockqr_disable()`](https://ian-flores.github.io/blockqr/reference/blockqr_enable.md)
+  [`blockqr_enabled()`](https://ian-flores.github.io/blockqr/reference/blockqr_enable.md)
+  : Use blockqr everywhere, without changing any code
+
 ## Model fitting
 
 Drop-in replacements for [`lm()`](https://rdrr.io/r/stats/lm.html) and
