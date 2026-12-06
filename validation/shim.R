@@ -133,7 +133,15 @@ shim_one <- function(pkg, name, fast)
     })
     environment(f) <- environment(orig)
     replace_binding(ns, name, f)
-    if (pkg == "base") replace_binding(baseenv(), name, f)
+    if (pkg == "base") {
+        replace_binding(baseenv(), name, f)
+        # base's S3 registry keeps the method it found the first time a
+        # generic was dispatched: if qr() or scale() ran before the shim
+        # was installed, replace that entry too
+        reg <- get(".__S3MethodsTable__.", envir = baseenv())
+        if (exists(name, envir = reg, inherits = FALSE))
+            replace_binding(reg, name, f)
+    }
     else if (paste0("package:", pkg) %in% search())
         replace_binding(as.environment(paste0("package:", pkg)), name, f)
 }
