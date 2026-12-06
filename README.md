@@ -66,6 +66,20 @@ there those two run on one thread. The
 [benchmarks](https://ian-flores.github.io/blockqr/articles/benchmarks.html)
 compare three machines, including two 16-core Linux servers.
 
+## Use it in packages you already have
+
+Other packages call `lm()`, `cor()` and `dist()` themselves, and you
+cannot edit them. One call switches them all for the session:
+
+```r
+blockqr::blockqr_enable()    # lm(), glm(), qr(), cor(), dist(), ... now run blockqr
+blockqr::blockqr_disable()   # back to base R
+```
+
+Put the first line in your `.Rprofile` to have it on in every session.
+See [`?blockqr_enable`](https://ian-flores.github.io/blockqr/reference/blockqr_enable.html)
+for what is and is not covered.
+
 ## Where it helps
 
 | your problem | use | worked example |

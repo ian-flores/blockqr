@@ -57,6 +57,10 @@ home:
     structure: [links, license, citation, authors, dev]
 
 reference:
+- title: Use it everywhere
+  desc: Switch every package to the fast versions, without editing code.
+  contents:
+  - blockqr_enable
 - title: Model fitting
   desc: Drop-in replacements for `lm()` and `glm()` fitting.
   contents:
