@@ -124,8 +124,10 @@ test_that("loaded packages' imports are switched and restored", {
     expect_identical(held(during), 0L)
 })
 
-test_that("qr() and scale() called from inside a package are switched", {
+test_that("qr() and scale() are switched even if already called this session", {
     x <- matrix(rnorm(200), 20)
+    # dispatching once fixes the method in base's S3 registry
+    invisible(qr(x)); invisible(scale(x))
     f <- function(x) list(qr(x), scale(x))
     environment(f) <- asNamespace("utils")
     base <- f(x)
