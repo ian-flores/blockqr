@@ -200,8 +200,10 @@ blockqr_enabled <- function() length(.swap$orig) > 0L
     .swap_bind(asNamespace(pkg), name, value)
     if (pkg == "base") {
         .swap_bind(baseenv(), name, value)
-        # a generic called from inside a package finds its method in the
-        # registry of S3 methods, not by name
+        # base's registry of S3 methods looks a method up by name the
+        # first time it is dispatched and keeps what it found: if qr() or
+        # scale() has already been called in this session, the registry
+        # holds the original and dispatch would keep using it
         reg <- get(".__S3MethodsTable__.", envir = baseenv())
         if (exists(name, envir = reg, inherits = FALSE))
             .swap_bind(reg, name, value)
