@@ -1,0 +1,7 @@
+Apple M1 Pro
+17179869184
+R version 4.5.2 (2025-10-31) 
+ /opt/homebrew/Cellar/openblas/0.3.31_1/lib/libopenblasp-r0.3.31.dylib 
+Sun Dec  6 11:04:06 PST 2026
+11:04  up 24 days,  3:32, 5 users, load averages: 12.76 9.08 9.88
+Sun Dec  6 11:14:14 PST 2026
