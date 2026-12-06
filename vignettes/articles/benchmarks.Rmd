@@ -134,6 +134,55 @@ Three things explain most of the differences between machines:
   The default macOS toolchain has none, so there they run on one thread;
   the Mac figures here come from a gcc build with 8 threads.
 
+## By number of rows
+
+```{r ladder-setup}
+lad <- bench("ladder-mac.csv")
+lad_tasks <- c(lm = "lm(), 100 columns", glm = "glm() logistic, 100 columns",
+               qr = "qr(), 100 columns", cor = "cor(), 100 columns",
+               dist = "dist(), 100 columns", scale = "scale(), 10 columns",
+               acf = "acf(), 1,000 lags", filter = "filter(), 101 terms")
+lad_sizes <- c("1K" = 1e3, "10K" = 1e4, "100K" = 1e5, "1M" = 1e6,
+               "10M" = 1e7, "100M" = 1e8)
+lad_table <- function(th) {
+    tab <- data.frame(task = unname(lad_tasks), check.names = FALSE)
+    for (s in names(lad_sizes)) tab[[s]] <- vapply(names(lad_tasks), function(t) {
+        r <- lad[lad$threads == th & lad$task == t & lad$rows == lad_sizes[[s]], ]
+        if (nrow(r) == 1L && !is.na(r$speedup)) fmt_x(r$speedup) else "."
+    }, "")
+    knitr::kable(tab, align = c("l", rep("r", length(lad_sizes))))
+}
+stopifnot(all(names(lad_tasks) %in% lad$task),
+          max(lad$err_rel_to_max, na.rm = TRUE) < 1e-8)
+```
+
+The same tasks on the Mac at each size from 1,000 rows up, with the
+default settings a user gets. A dot marks a size that was not run because
+it does not fit in this Mac's 16 GB of memory. `dist()` stops earliest
+because it returns rows^2^ / 2 distances. The Mac was busy with other
+work during the run, so the figures are rough: `filter()`, which runs on
+one thread in both tables, differs between them by up to half.
+
+One thread:
+
+```{r ladder-one}
+lad_table("1")
+```
+
+All cores (8 BLAS threads; this build has no OpenMP, so `filter()`,
+`acf()` and `scale()` still run on one thread):
+
+```{r ladder-all}
+lad_table("all")
+```
+
+* `lm()`, `glm()` and `qr()` show 1.0x up to 10,000 rows because fits
+  that small are passed to base R.
+* `glm()` at 1,000,000 rows with all cores is slower than base R here,
+  and stayed so when repeated. With 100 columns a fit this tall gains
+  little from the blocked code; the examples above use 200 columns or
+  more.
+
 ## When it does not help
 
 Small inputs, and models with many rows but only a few columns, are
