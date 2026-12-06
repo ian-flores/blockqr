@@ -1,3 +1,10 @@
+# blockqr (development version)
+
+* `blockqr_enable()` switches base R's `lm()`, `glm.fit()`, `qr()`,
+  `cor()`, `cov()`, `var()`, `dist()`, `scale()`, `acf()` and `filter()`
+  to `blockqr`'s versions for the session, so installed packages use them
+  without being edited. `blockqr_disable()` switches back.
+
 # blockqr 0.1.0
 
 First release. Faster drop-ins for base R numerical routines that return
