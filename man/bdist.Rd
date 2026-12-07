@@ -54,9 +54,9 @@ the compiler supports OpenMP.
 }
 \details{
 For \code{method = "euclidean"} on data without \code{Inf} and with at least
-\code{getOption("blockqr.dist_gram_min")} columns (default 2, or when running
+\code{getOption("blockqr.dist_gram_min")} columns (default 10, or when running
 multithreaded with OpenMP 300 on Linux on ARM64 and 1000 elsewhere, from
-benchmarks on 16-core servers; with threads the direct kernel is faster
+benchmarks on 16-core servers; the direct kernel is as fast or faster
 below that), inner products come from blocks of a
 level-3 BLAS matrix product of the column-centered data. With \code{NA} or
 \code{NaN} values, the per-pair sums over the coordinates present in both

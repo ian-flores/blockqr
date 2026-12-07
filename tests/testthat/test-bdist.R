@@ -12,8 +12,10 @@ expect_dist_matches <- function(x, method, ..., tol = 1e-12, info = "",
         list(v = v, w = w)
     }
     a <- run(function() dist(x, method = method, ...))
+    # restore the caller's setting, not the loop's first one
+    old <- options(blockqr.dist_gram_min = NULL); on.exit(options(old))
     for (gm in c(0, Inf)) {
-        old <- options(blockqr.dist_gram_min = gm); on.exit(options(old))
+        options(blockqr.dist_gram_min = gm)
         i <- paste(info, method, "gram_min", gm)
         b <- run(function() bdist(x, method = method, ..., threads = threads,
                                   path = "blocked"))
@@ -106,10 +108,14 @@ test_that("euclidean stays accurate on hostile data", {
 test_that("threads and tile boundaries give identical results", {
     set.seed(5)
     x <- matrix(rnorm(1100 * 20), 1100, 20)       # > one 512-row Gram tile
-    for (m in c("euclidean", "manhattan")) {
-        d1 <- bdist(x, m, threads = 1, path = "blocked")
-        d2 <- bdist(x, m, threads = 2, path = "blocked")
-        expect_identical(as.numeric(d1), as.numeric(d2))
+    # for a given path: the default cutoff depends on the thread count, so
+    # fix it (0: Gram path for euclidean, Inf: direct kernel)
+    for (gm in c(0, Inf)) for (m in c("euclidean", "manhattan")) {
+        with_opt(list(blockqr.dist_gram_min = gm), {
+            d1 <- bdist(x, m, threads = 1, path = "blocked")
+            d2 <- bdist(x, m, threads = 2, path = "blocked")
+        })
+        expect_identical(as.numeric(d1), as.numeric(d2), info = paste(m, gm))
         expect_equal(as.numeric(d1), as.numeric(dist(x, m)), tolerance = 1e-12)
     }
 })
@@ -178,11 +184,15 @@ test_that("direct kernels give base R's bits, so ties stay ties", {
 
 test_that("Gram path cutoff: defaults and option", {
     gd <- blockqr:::.dist_gram_default
-    expect_identical(gd(1L), 2)                    # single thread: from 2
+    expect_identical(gd(1L), 10)                   # single thread: from 10
     d <- gd(16L)
     expect_length(d, 1L)
-    expect_true(d %in% c(2, 300, 1000))
-    if (!.Call(blockqr:::C_has_openmp)) expect_identical(d, 2)
+    expect_true(d %in% c(10, 300, 1000))
+    if (!.Call(blockqr:::C_has_openmp)) expect_identical(d, 10)
+    # so narrow data get dist()'s exact bits by default
+    x2 <- matrix(rnorm(400 * 2), 400)
+    expect_identical(as.numeric(bdist(x2, threads = 1, path = "blocked")),
+                     as.numeric(dist(x2)))
     # the option overrides the default either way, results agree with dist()
     x <- matrix(rnorm(300 * 12), 300)
     ref <- as.numeric(dist(x))

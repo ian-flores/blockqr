@@ -185,3 +185,39 @@ test_that("a warning from base R's C code, reached through a fallback, names the
         expect_identical(conditionCall(w), quote(stats::dist(m2, method = "binary")), label = p)
     }
 })
+
+test_that("a call that goes to the original evaluates its arguments once", {
+    n <- 0L
+    x <- function() { n <<- n + 1L; matrix(rnorm(300), 30) }
+    lap <- function() { n <<- n + 100L; TRUE }
+    f <- function() list(qr(x(), LAPACK = lap()), qr(x(), LAPACK = FALSE), scale(x()))
+    environment(f) <- list2env(list(x = x, lap = lap), parent = asNamespace("utils"))
+    set.seed(11); base <- f(); n <- 0L
+    local_enabled()
+    set.seed(11); on <- f()
+    expect_identical(n, 103L)
+    # the same random numbers reached the same functions
+    expect_identical(on[[1L]], base[[1L]])
+    expect_equal(on[[2L]], base[[2L]], tolerance = 1e-10)
+    expect_equal(on[[3L]], base[[3L]], tolerance = 1e-10)
+    # also while a blockqr function runs (every replacement then passes
+    # straight to its original)
+    .swap$busy <- TRUE; on.exit(.swap$busy <- FALSE, add = TRUE)
+    n <- 0L; set.seed(11); busy <- f()
+    expect_identical(n, 103L)
+    expect_identical(busy, base)
+})
+
+test_that("on_value's base() sees the same random arguments and leaves the stream alone", {
+    got <- new.env()
+    .swap$on_value <- function(key, call, value, base) got$base <- base()
+    on.exit(.swap$on_value <- NULL, add = TRUE)
+    local_enabled()
+    set.seed(5)
+    v <- with_opt(list(blockqr.path = "blocked"), stats::cor(matrix(rnorm(400), 40)))
+    after <- runif(1)
+    expect_equal(got$base, v, tolerance = 1e-12)
+    set.seed(5); m <- matrix(rnorm(400), 40)
+    expect_identical(runif(1), after)
+    expect_equal(v, cor(m), tolerance = 1e-12)
+})
