@@ -41,7 +41,7 @@ shim_compare <- function(key, call, value, base)
     if (!isTRUE(getOption("blockqr_shim.compare"))) return(invisible())
     ov <- tryCatch(suppressWarnings(base()), error = function(err) err)
     num <- function(z) if (inherits(z, "qr")) c(z$rank, z$pivot) else
-        if (is.list(z)) unlist(z[intersect(names(z),
+        if (is.list(z)) unlist(unclass(z)[intersect(names(z),
         c("coefficients", "residuals", "acf", "fitted.values"))]) else as.vector(z)
     d <- tryCatch({
         a <- num(ov); b <- num(value)

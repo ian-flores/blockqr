@@ -12,9 +12,9 @@
 #' the compiler supports OpenMP.
 #'
 #' For `method = "euclidean"` on data without `Inf` and with at least
-#' `getOption("blockqr.dist_gram_min")` columns (default 2, or when running
+#' `getOption("blockqr.dist_gram_min")` columns (default 10, or when running
 #' multithreaded with OpenMP 300 on Linux on ARM64 and 1000 elsewhere, from
-#' benchmarks on 16-core servers; with threads the direct kernel is faster
+#' benchmarks on 16-core servers; the direct kernel is as fast or faster
 #' below that), inner products come from blocks of a
 #' level-3 BLAS matrix product of the column-centered data. With `NA` or
 #' `NaN` values, the per-pair sums over the coordinates present in both
@@ -99,7 +99,10 @@ bdist <- function(x, method = "euclidean", diag = FALSE, upper = FALSE,
 }
 
 # Columns from which euclidean distances use the BLAS (Gram) path. Without
-# OpenMP threads it wins from 2 columns. With 16 threads on 16-core Linux
+# OpenMP threads the direct kernel is as fast or faster below about 10
+# columns (Apple M-series, 1,000-8,000 rows: 1.1-2x at 2-8 columns, even
+# at 12, Gram path 2-4x ahead from 16-32) and gives base R's exact bits,
+# so narrow data stay on it. With 16 threads on 16-core Linux
 # servers (inst/bench/gcp/*/dist-paths-16.csv, 5,000-20,000 rows):
 # * ARM64: at 10,000 and 20,000 rows the threaded direct kernel is faster
 #   below 200-300 columns (up to 4x at 4 columns) and the Gram path from
@@ -110,7 +113,7 @@ bdist <- function(x, method = "euclidean", diag = FALSE, upper = FALSE,
 #   compete, so it is kept for very wide data only.
 .dist_gram_default <- function(threads)
 {
-    if (threads <= 1L || !.Call(C_has_openmp)) return(2)
+    if (threads <= 1L || !.Call(C_has_openmp)) return(10)
     if (grepl("^(aarch64|arm64)", R.version$arch) && R.version$os == "linux-gnu")
         300 else 1000
 }
