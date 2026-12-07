@@ -149,7 +149,7 @@ scores <- matrix(rnorm(2000 * 4), 2000, 4)
 c(base = system.time(k_base <- cor(scores, method = "kendall"))[["elapsed"]],
   blockqr = system.time(k_fast <- bcor(scores, method = "kendall"))[["elapsed"]])
 #>    base blockqr 
-#>   0.408   0.002
+#>   0.304   0.000
 identical(k_base, k_fast)
 #> [1] TRUE
 ```
