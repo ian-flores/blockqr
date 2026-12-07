@@ -1,5 +1,11 @@
 # blockqr (development version)
 
+* Euclidean `bdist()` on fewer than 10 columns now uses the direct kernel
+  on one thread too (the BLAS path started at 2 columns). It is as fast or
+  faster there and gives `dist()`'s exact bits, so checks such as
+  `identical(pam(x, 2), pam(dist(x), 2))` hold for narrow data. Option
+  `blockqr.dist_gram_min` still sets the cutoff.
+
 * `blockqr_enable()` switches base R's `lm()`, `glm.fit()`, `qr()`,
   `cor()`, `cov()`, `var()`, `dist()`, `scale()`, `acf()` and `filter()`
   to `blockqr`'s versions for the session, so installed packages use them
