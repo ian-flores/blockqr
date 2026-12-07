@@ -100,10 +100,19 @@ blockqr_enabled <- function() length(.swap$orig) > 0L
 
 # State: the original functions, their replacements, and a flag that is
 # TRUE while a blockqr function runs (see .swap_one()).
+#
+# Two optional functions let validation/shim.R watch the replacements
+# without building its own:
+#   on_call(key)                     before a replacement runs blockqr
+#   on_value(key, call, value, base) after it has; base() runs the
+#                                    original on the same arguments
+# 'key' is "pkg::name", 'call' the call as the caller wrote it.
 .swap <- new.env(parent = emptyenv())
 .swap$busy <- FALSE
 .swap$orig <- list()
 .swap$new <- list()
+.swap$on_call <- NULL
+.swap$on_value <- NULL
 
 .swap_targets <- list(
     list("stats", "lm",       "blm"),
@@ -153,6 +162,7 @@ blockqr_enabled <- function() length(.swap$orig) > 0L
             mc[[1L]] <- .(orig)
             return(eval(mc, parent.frame()))
         }
+        if (is.function(e$on_call)) e$on_call(.(key))
         e$busy <- TRUE
         on.exit(e$busy <- FALSE)
         fn0 <- mc[[1L]]
@@ -162,7 +172,10 @@ blockqr_enabled <- function() length(.swap$orig) > 0L
         # warnings and errors
         ours <- function(cl) is.call(cl) && (is.function(cl[[1L]]) ||
             deparse(cl[[1L]])[1L] %in% c(.(fast), paste0("blockqr::", .(fast))) ||
-            identical(cl, quote(eval(mc, where))))
+            identical(cl, quote(eval(mc, where))) ||
+            # a condition raised in C by an original that blockqr's
+            # function fell back to (see 'if (!use_fast)' above)
+            identical(cl, quote(eval(mc, parent.frame()))))
         fix_value <- function(cl) { if (ours(cl)) cl[[1L]] <- fn0; cl }
         # Methods reached through S3 dispatch (qr.default, scale.default)
         # get arguments the generic has already evaluated: pass those
@@ -183,6 +196,18 @@ blockqr_enabled <- function() length(.swap$orig) > 0L
                 }
             }))
         v <- res$value
+        if (is.function(e$on_value)) {
+            # the original, run on this frame's arguments: for qr() and
+            # scale() those are the values blockqr was given; for the
+            # others, whose call was evaluated in the caller's frame, the
+            # argument expressions are evaluated a second time here
+            frame <- environment()
+            mo <- mc
+            mo[[1L]] <- .(orig)
+            for (a in intersect(names(mo)[-1L], names(formals(sys.function()))))
+                if (a != "...") mo[[a]] <- as.name(a)
+            e$on_value(.(key), uc, v, function() eval(mo, frame))
+        }
         if (is.list(v) && !is.null(v$call)) v$call <- fix_value(v$call)
         if (!is.null(attr(v, "call"))) attr(v, "call") <- fix_value(attr(v, "call"))
         if (res$visible) v else invisible(v)
