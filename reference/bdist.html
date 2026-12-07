@@ -132,9 +132,9 @@ attribute records the call to <code>bdist()</code>.</p>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>For <code>method = "euclidean"</code> on data without <code>Inf</code> and with at least
-<code>getOption("blockqr.dist_gram_min")</code> columns (default 2, or when running
+<code>getOption("blockqr.dist_gram_min")</code> columns (default 10, or when running
 multithreaded with OpenMP 300 on Linux on ARM64 and 1000 elsewhere, from
-benchmarks on 16-core servers; with threads the direct kernel is faster
+benchmarks on 16-core servers; the direct kernel is as fast or faster
 below that), inner products come from blocks of a
 level-3 BLAS matrix product of the column-centered data. With <code>NA</code> or
 <code>NaN</code> values, the per-pair sums over the coordinates present in both

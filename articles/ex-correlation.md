@@ -79,11 +79,11 @@ complete <- do.call(rbind, lapply(sizes, function(p) {
 }))
 complete
 #> # A tibble: 3 × 4
-#>   stocks  base    fast speedup
-#>    <dbl> <dbl>   <dbl>   <dbl>
-#> 1    250 0.222 0.00900    24.7
-#> 2    500 0.886 0.0260     34.1
-#> 3   1000 3.56  0.0680     52.4
+#>   stocks  base   fast speedup
+#>    <dbl> <dbl>  <dbl>   <dbl>
+#> 1    250 0.143 0.0160     8.9
+#> 2    500 0.572 0.0390    14.7
+#> 3   1000 2.46  0.0990    24.9
 ```
 
 Every size gives the same matrix as
@@ -138,9 +138,9 @@ pairwise
 #> # A tibble: 3 × 4
 #>   stocks  base   fast speedup
 #>    <dbl> <dbl>  <dbl>   <dbl>
-#> 1    250 0.416 0.0300    13.9
-#> 2    500 1.73  0.0940    18.4
-#> 3   1000 7.23  0.306     23.6
+#> 1    250 0.458 0.0490     9.3
+#> 2    500 1.89  0.136     13.9
+#> 3   1000 7.80  0.448     17.4
 ```
 
 Again the answers agree with [`cor()`](https://rdrr.io/r/stats/cor.html)
