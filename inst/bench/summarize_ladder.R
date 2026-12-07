@@ -1,5 +1,5 @@
 # Combine run_ladder.sh output into one CSV row per task, row count and
-# thread setting.
+# thread setting. 'load' is the 1-minute load average when the rung started.
 # Usage: Rscript inst/bench/summarize_ladder.R <outdir> <out.csv>
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args) != 2L) stop("usage: summarize_ladder.R <outdir> <out.csv>")
@@ -28,11 +28,19 @@ rows <- lapply(seq_len(nrow(grid)), function(i) {
         else if (!any(ok)) 0
         else max(abs(b$sample[ok] - k$sample[ok])) / max(abs(b$sample[ok]), 1e-300)
     } else NA
+    g <- function(x, what) if (is.null(x) || is.null(x[[what]])) NA else x[[what]]
+    # base_sec and blockqr_sec are medians of the timings; the minimums
+    # (best runs) are the figures least affected by other work on the
+    # machine
     data.frame(threads = th, task = task, rows = n,
                cols = if (!is.null(k)) k$cols else if (!is.null(b)) b$cols else NA,
-               base_sec = if (is.null(b)) NA else b$sec,
-               blockqr_sec = if (is.null(k)) NA else k$sec,
-               speedup = if (is.null(b) || is.null(k)) NA else b$sec / k$sec,
+               base_sec = g(b, "sec"), blockqr_sec = g(k, "sec"),
+               speedup = g(b, "sec") / g(k, "sec"),
+               base_min = g(b, "sec_min"), blockqr_min = g(k, "sec_min"),
+               speedup_min = g(b, "sec_min") / g(k, "sec_min"),
+               base_runs = g(b, "runs"), blockqr_runs = g(k, "runs"),
+               alternated = isTRUE(g(b, "alternated")) && isTRUE(g(k, "alternated")),
+               load = g(k, "load"),
                base_status = status(task, n, "base", th),
                blockqr_status = status(task, n, "blockqr", th),
                err_rel_to_max = err)
