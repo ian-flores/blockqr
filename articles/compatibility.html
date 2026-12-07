@@ -188,14 +188,15 @@ exact bits.) This matters for code that tests results with
 <code><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical()</a></code>, and for exact ties: two distances or
 correlations that are equal in base R can differ in the last bit, which
 can change a rank or the order in which <code><a href="https://rdrr.io/r/stats/hclust.html" class="external-link">hclust()</a></code> merges.
-Set <code>options(blockqr.dist_gram_min = Inf)</code> to get base R’s
-exact bits from euclidean <code><a href="../reference/bdist.html">bdist()</a></code>. Pairwise-complete
-correlations (<code>use = "pairwise.complete.obs"</code>) use a one-pass
-formula and recompute with base R’s two-pass loop any pair that would
-lose more than about three digits; pairs within that limit can differ
-more than usual on badly scaled data (a large common offset such as
-<code>1e8</code> with missingness that differs between pairs), by up to
-about <code>1e-11</code> in our tests.</li>
+Euclidean <code><a href="../reference/bdist.html">bdist()</a></code> on fewer than 10 columns gives base R’s
+exact bits; set <code>options(blockqr.dist_gram_min = Inf)</code> to get
+them at every width. Pairwise-complete correlations
+(<code>use = "pairwise.complete.obs"</code>) use a one-pass formula and
+recompute with base R’s two-pass loop any pair that would lose more than
+about three digits; pairs within that limit can differ more than usual
+on badly scaled data (a large common offset such as <code>1e8</code>
+with missingness that differs between pairs), by up to about
+<code>1e-11</code> in our tests.</li>
 <li>
 <strong>A column right at the rank tolerance.</strong> The decision
 to drop a column can differ from base R when the column’s remaining

@@ -58,9 +58,10 @@ For every function:
     and for exact ties: two distances or correlations that are equal in
     base R can differ in the last bit, which can change a rank or the
     order in which [`hclust()`](https://rdrr.io/r/stats/hclust.html)
-    merges. Set `options(blockqr.dist_gram_min = Inf)` to get base R’s
-    exact bits from euclidean
-    [`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md).
+    merges. Euclidean
+    [`bdist()`](https://ian-flores.github.io/blockqr/reference/bdist.md)
+    on fewer than 10 columns gives base R’s exact bits; set
+    `options(blockqr.dist_gram_min = Inf)` to get them at every width.
     Pairwise-complete correlations (`use = "pairwise.complete.obs"`) use
     a one-pass formula and recompute with base R’s two-pass loop any
     pair that would lose more than about three digits; pairs within that
