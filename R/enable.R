@@ -106,6 +106,7 @@ blockqr_enabled <- function() length(.swap$orig) > 0L
 #   on_call(key)                     before a replacement runs blockqr
 #   on_value(key, call, value, base) after it has; base() runs the
 #                                    original on the same arguments
+#                                    (see .swap_one() for how)
 # 'key' is "pkg::name", 'call' the call as the caller wrote it.
 .swap <- new.env(parent = emptyenv())
 .swap$busy <- FALSE
@@ -148,44 +149,50 @@ blockqr_enabled <- function() length(.swap$orig) > 0L
         uc <- sys.call()
         e <- .(.swap)
         use_fast <- !e$busy
+        s3 <- .(name %in% c("qr.default", "scale.default"))
         if (use_fast) {
             given <- setdiff(names(mc)[-1L], "")
             if (.(name) == "qr.default" && "LAPACK" %in% given) {
-                if (isTRUE(eval(mc$LAPACK, parent.frame()))) use_fast <- FALSE
+                if (isTRUE(LAPACK)) use_fast <- FALSE
                 else mc$LAPACK <- NULL
                 given <- setdiff(given, "LAPACK")
             }
             if (!all(given %in% .(fast_args)) && !("..." %in% .(fast_args)))
                 use_fast <- FALSE
         }
+        # Methods reached through S3 dispatch (qr.default, scale.default)
+        # get arguments the generic has already evaluated: pass those
+        # values, to blockqr's function or to the original, so that an
+        # argument like matrix(rnorm(n)) is not evaluated a second time.
+        if (s3) {
+            for (a in intersect(names(mc)[-1L], names(formals(sys.function()))))
+                if (a != "...") mc[[a]] <- as.name(a)
+            where <- environment()
+        } else where <- parent.frame()
         if (!use_fast) {
             mc[[1L]] <- .(orig)
-            return(eval(mc, parent.frame()))
+            return(eval(mc, where))
         }
         if (is.function(e$on_call)) e$on_call(.(key))
+        # for on_value's base(): the state of the random number generator
+        # before the arguments are evaluated
+        seed0 <- if (is.function(e$on_value) && !s3)
+            get0(".Random.seed", envir = globalenv(), inherits = FALSE)
         e$busy <- TRUE
         on.exit(e$busy <- FALSE)
         fn0 <- mc[[1L]]
+        mo <- mc
+        mo[[1L]] <- .(orig)
         mc[[1L]] <- .(fast_fun)
         # blockqr's functions record their own name in calls: put back
         # the caller's, in a result's $call or "call" attribute and in
         # warnings and errors
         ours <- function(cl) is.call(cl) && (is.function(cl[[1L]]) ||
             deparse(cl[[1L]])[1L] %in% c(.(fast), paste0("blockqr::", .(fast))) ||
-            identical(cl, quote(eval(mc, where))) ||
-            # a condition raised in C by an original that blockqr's
-            # function fell back to (see 'if (!use_fast)' above)
-            identical(cl, quote(eval(mc, parent.frame()))))
+            # a condition raised in C: by blockqr's function, or by an
+            # original it fell back to (see 'if (!use_fast)' above)
+            identical(cl, quote(eval(mc, where))))
         fix_value <- function(cl) { if (ours(cl)) cl[[1L]] <- fn0; cl }
-        # Methods reached through S3 dispatch (qr.default, scale.default)
-        # get arguments the generic has already evaluated: pass those
-        # values, so that an argument like matrix(rnorm(n)) is not
-        # evaluated a second time.
-        if (.(name %in% c("qr.default", "scale.default"))) {
-            for (a in intersect(names(mc)[-1L], names(formals(sys.function()))))
-                if (a != "...") mc[[a]] <- as.name(a)
-            where <- environment()
-        } else where <- parent.frame()
         res <- withVisible(withCallingHandlers(eval(mc, where),
             error = function(c) {
                 if (ours(conditionCall(c))) { c$call <- uc; stop(c) }
@@ -197,16 +204,26 @@ blockqr_enabled <- function() length(.swap$orig) > 0L
             }))
         v <- res$value
         if (is.function(e$on_value)) {
-            # the original, run on this frame's arguments: for qr() and
-            # scale() those are the values blockqr was given; for the
-            # others, whose call was evaluated in the caller's frame, the
-            # argument expressions are evaluated a second time here
-            frame <- environment()
-            mo <- mc
-            mo[[1L]] <- .(orig)
-            for (a in intersect(names(mo)[-1L], names(formals(sys.function()))))
-                if (a != "...") mo[[a]] <- as.name(a)
-            e$on_value(.(key), uc, v, function() eval(mo, frame))
+            # The original, run on the same arguments. For qr() and
+            # scale() those are the values this frame already holds. For
+            # the others, whose call is evaluated in the caller's frame,
+            # the argument expressions are evaluated again, starting from
+            # the random number state the first evaluation started from,
+            # so that rnorm(n) gives the same numbers; the state is then
+            # put back to where blockqr's call left it. Any other side
+            # effect of an argument expression does happen twice.
+            base <- if (s3) function() eval(mo, where) else function() {
+                g <- globalenv()
+                seed1 <- get0(".Random.seed", envir = g, inherits = FALSE)
+                put <- function(seed) if (!is.null(seed))
+                    assign(".Random.seed", seed, envir = g)
+                else if (exists(".Random.seed", envir = g, inherits = FALSE))
+                    rm(".Random.seed", envir = g)
+                on.exit(put(seed1))
+                put(seed0)
+                eval(mo, where)
+            }
+            e$on_value(.(key), uc, v, base)
         }
         if (is.list(v) && !is.null(v$call)) v$call <- fix_value(v$call)
         if (!is.null(attr(v, "call"))) attr(v, "call") <- fix_value(attr(v, "call"))
