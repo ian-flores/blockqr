@@ -142,3 +142,46 @@ test_that("qr() and scale() are switched even if already called this session", {
     blockqr_disable()
     expect_identical(f(x), base)
 })
+
+test_that("on_call and on_value let validation/shim.R watch the replacements", {
+    seen <- new.env()
+    seen$keys <- character(); seen$vals <- list()
+    .swap$on_call <- function(key) seen$keys <- c(seen$keys, key)
+    .swap$on_value <- function(key, call, value, base)
+        seen$vals[[length(seen$vals) + 1L]] <- list(key = key, call = call,
+                                                    value = value, base = base())
+    on.exit({ .swap$on_call <- NULL; .swap$on_value <- NULL }, add = TRUE)
+    local_enabled()
+    n <- 0L
+    x <- function() { n <<- n + 1L; matrix(rnorm(300), 30) }
+    m <- x(); n <- 0L
+    f <- function() list(stats::cor(m), qr(x()))
+    environment(f) <- list2env(list(x = x, m = m), parent = asNamespace("utils"))
+    with_opt(list(blockqr.path = "blocked"), out <- f())
+    expect_identical(seen$keys, c("stats::cor", "base::qr.default"))
+    # qr()'s argument was evaluated once, though base() ran the original too
+    expect_identical(n, 1L)
+    # a call that goes to the original is not reported
+    invisible(qr(x(), LAPACK = TRUE))
+    expect_identical(length(seen$keys), 2L)
+    expect_identical(seen$vals[[1L]]$call, quote(stats::cor(m)))
+    expect_identical(seen$vals[[1L]]$value, out[[1L]])
+    expect_equal(seen$vals[[1L]]$base, out[[1L]], tolerance = 1e-12)
+    expect_s3_class(seen$vals[[2L]]$base, "qr")
+    expect_identical(seen$vals[[2L]]$base$pivot, out[[2L]]$pivot)
+    # a call that fails is still counted
+    expect_error(f2 <- stats::cor("a"))
+    expect_identical(length(seen$keys), 3L)
+    expect_identical(length(seen$vals), 2L)
+})
+
+test_that("a warning from base R's C code, reached through a fallback, names the caller's call", {
+    m2 <- rbind(x = c(0, 0, 1, 1, 1, Inf), y = c(1, 0, 1, 1, 0, 1))
+    local_enabled()
+    for (p in c("auto", "blocked")) {
+        w <- with_opt(list(blockqr.path = p),
+                      tryCatch(stats::dist(m2, method = "binary"), warning = identity))
+        expect_s3_class(w, "warning")
+        expect_identical(conditionCall(w), quote(stats::dist(m2, method = "binary")), label = p)
+    }
+})
