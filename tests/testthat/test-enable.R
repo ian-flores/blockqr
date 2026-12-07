@@ -221,3 +221,86 @@ test_that("on_value's base() sees the same random arguments and leaves the strea
     expect_identical(runif(1), after)
     expect_equal(v, cor(m), tolerance = 1e-12)
 })
+
+# A real package that imports replaced functions by name: MASS has
+# importFrom(stats, lm.wfit, glm.fit, ...); rlm() calls lm.wfit() and
+# glm.nb() calls glm.fit().
+mass_calls <- function() {
+    seen <- character()
+    .swap$on_call <- function(key) seen <<- c(seen, key)
+    on.exit(.swap$on_call <- NULL)
+    old <- options(blockqr.path = "blocked"); on.exit(options(old), add = TRUE)
+    r <- MASS::rlm(stack.loss ~ ., datasets::stackloss)
+    g <- suppressWarnings(MASS::glm.nb(Days ~ Sex + Age, data = MASS::quine))
+    list(seen = unique(seen), rlm = coef(r), nb = coef(g), rlm_call = r$call)
+}
+mass_imports <- function() {
+    imp <- parent.env(asNamespace("MASS"))
+    mget(c("lm.wfit", "glm.fit"), envir = imp)
+}
+
+test_that("a package loaded after blockqr_enable() uses blockqr, and is restored", {
+    skip_if_not_installed("MASS")
+    if ("MASS" %in% loadedNamespaces())
+        tryCatch(unloadNamespace("MASS"), error = function(e) NULL)
+    skip_if("MASS" %in% loadedNamespaces(), "MASS is loaded and in use")
+    before <- originals()
+    local_enabled()
+    during <- originals()
+    loadNamespace("MASS")
+    expect_identical(mass_imports(),
+                     list(lm.wfit = during[["stats::lm.wfit"]],
+                          glm.fit = during[["stats::glm.fit"]]))
+    on <- mass_calls()
+    expect_true(all(c("stats::lm.wfit", "stats::glm.fit") %in% on$seen))
+    expect_identical(on$rlm_call, quote(rlm(formula = stack.loss ~ ., data = datasets::stackloss)))
+    blockqr_disable()
+    expect_identical(mass_imports(),
+                     list(lm.wfit = before[["stats::lm.wfit"]],
+                          glm.fit = before[["stats::glm.fit"]]))
+    off <- mass_calls()
+    expect_identical(off$seen, character())
+    expect_equal(on$rlm, off$rlm, tolerance = 1e-8)
+    expect_equal(on$nb, off$nb, tolerance = 1e-8)
+})
+
+test_that("a package loaded before blockqr_enable() uses blockqr, and is restored", {
+    skip_if_not_installed("MASS")
+    expect_false(blockqr_enabled())
+    loadNamespace("MASS")
+    before <- originals()
+    expect_identical(mass_imports(),
+                     list(lm.wfit = before[["stats::lm.wfit"]],
+                          glm.fit = before[["stats::glm.fit"]]))
+    off <- mass_calls()
+    expect_identical(off$seen, character())
+    local_enabled()
+    during <- originals()
+    expect_identical(mass_imports(),
+                     list(lm.wfit = during[["stats::lm.wfit"]],
+                          glm.fit = during[["stats::glm.fit"]]))
+    on <- mass_calls()
+    expect_true(all(c("stats::lm.wfit", "stats::glm.fit") %in% on$seen))
+    expect_equal(on$rlm, off$rlm, tolerance = 1e-8)
+    expect_equal(on$nb, off$nb, tolerance = 1e-8)
+    blockqr_disable()
+    expect_identical(mass_imports(),
+                     list(lm.wfit = before[["stats::lm.wfit"]],
+                          glm.fit = before[["stats::glm.fit"]]))
+})
+
+test_that("what blockqr_enable() does not cover: a copy saved earlier", {
+    saved <- stats::cor
+    local_enabled()
+    seen <- character()
+    .swap$on_call <- function(key) seen <<- c(seen, key)
+    on.exit(.swap$on_call <- NULL, add = TRUE)
+    x <- matrix(rnorm(300), 30)
+    with_opt(list(blockqr.path = "blocked"), {
+        a <- saved(x)                  # the original: not switched
+        expect_identical(seen, character())
+        b <- stats::cor(x)             # looked up now: switched
+        expect_identical(seen, "stats::cor")
+    })
+    expect_equal(a, b, tolerance = 1e-12)
+})

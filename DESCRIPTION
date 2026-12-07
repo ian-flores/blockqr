@@ -33,6 +33,7 @@ Depends: R (>= 4.1.0)
 Imports: parallel, stats, utils
 Suggests:
     knitr,
+    MASS,
     rmarkdown,
     testthat (>= 3.0.0)
 VignetteBuilder: knitr
