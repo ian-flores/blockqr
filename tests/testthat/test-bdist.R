@@ -108,10 +108,14 @@ test_that("euclidean stays accurate on hostile data", {
 test_that("threads and tile boundaries give identical results", {
     set.seed(5)
     x <- matrix(rnorm(1100 * 20), 1100, 20)       # > one 512-row Gram tile
-    for (m in c("euclidean", "manhattan")) {
-        d1 <- bdist(x, m, threads = 1, path = "blocked")
-        d2 <- bdist(x, m, threads = 2, path = "blocked")
-        expect_identical(as.numeric(d1), as.numeric(d2))
+    # for a given path: the default cutoff depends on the thread count, so
+    # fix it (0: Gram path for euclidean, Inf: direct kernel)
+    for (gm in c(0, Inf)) for (m in c("euclidean", "manhattan")) {
+        with_opt(list(blockqr.dist_gram_min = gm), {
+            d1 <- bdist(x, m, threads = 1, path = "blocked")
+            d2 <- bdist(x, m, threads = 2, path = "blocked")
+        })
+        expect_identical(as.numeric(d1), as.numeric(d2), info = paste(m, gm))
         expect_equal(as.numeric(d1), as.numeric(dist(x, m)), tolerance = 1e-12)
     }
 })
