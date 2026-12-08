@@ -81,9 +81,9 @@ complete
 #> # A tibble: 3 × 4
 #>   stocks  base   fast speedup
 #>    <dbl> <dbl>  <dbl>   <dbl>
-#> 1    250 0.287 0.0120    23.9
-#> 2    500 1.16  0.0360    32.2
-#> 3   1000 4.64  0.0980    47.4
+#> 1    250 0.139 0.0100    13.9
+#> 2    500 0.578 0.0350    16.5
+#> 3   1000 2.25  0.0870    25.9
 ```
 
 Every size gives the same matrix as
@@ -138,9 +138,9 @@ pairwise
 #> # A tibble: 3 × 4
 #>   stocks  base   fast speedup
 #>    <dbl> <dbl>  <dbl>   <dbl>
-#> 1    250 0.551 0.0490    11.2
-#> 2    500 2.29  0.150     15.3
-#> 3   1000 9.15  0.540     16.9
+#> 1    250 0.382 0.0350    10.9
+#> 2    500 1.58  0.108     14.6
+#> 3   1000 6.22  0.364     17.1
 ```
 
 Again the answers agree with [`cor()`](https://rdrr.io/r/stats/cor.html)
