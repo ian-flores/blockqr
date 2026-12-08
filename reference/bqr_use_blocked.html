@@ -123,7 +123,7 @@ An R built with its internal BLAS linked into <code>libR</code> (configure optio
 as reference too. A known limitation: FlexiBLAS is always treated as
 optimized, even when its <code>NETLIB</code> backend is selected; in that case set
 <code>options(blockqr.fast_blas = FALSE)</code>.</p>
-<p>The <code>tall_max</code> condition matters only on Linux with a multithreaded
+<p>The <code>tall_max</code> condition matters most on Linux with a multithreaded
 BLAS. There the BLAS speeds up base R's column-at-a-time code, while the
 blocked algorithm's many small BLAS calls gain little from threads, so on
 very tall, moderately wide matrices the two are even. On 16-core Linux
@@ -133,11 +133,18 @@ above that with fewer than 300 columns (0.90x at 100,000 x 200), while
 from 300 columns it was faster at every height measured (1.2-3.8x, up
 to <code>n / p = 3,333</code>). The default <code>tall_max</code> is therefore 300 on Linux
 when the BLAS reports more than one thread (detected for OpenBLAS,
-FlexiBLAS, MKL and BLIS), and <code>Inf</code> otherwise: with a single-threaded
-BLAS the blocked code wins at every shape the other conditions send to
-it, and on macOS base R's code gets slower with BLAS threads, not
-faster. The BLAS thread count is read on every call, so changing it at
-run time (e.g. with <code>RhpcBLASctl::blas_set_num_threads()</code>) takes effect.</p>
+FlexiBLAS, MKL and BLIS). The BLAS thread count is read on every call,
+so changing it at run time (e.g. with
+<code>RhpcBLASctl::blas_set_num_threads()</code>) takes effect.</p>
+<p>On macOS the default <code>tall_max</code> is 10,000, with any number of BLAS
+threads. On an Apple M1 Pro with OpenBLAS, 100-column QR, least-squares
+and logistic fits were 1.1-1.3x faster blocked at <code>n / p = 10,000</code>
+(1,000,000 rows), but at 20,000 the logistic fit was 0.8x; with 64
+columns the blocked code was 0.4-1.0x at <code>n / p</code> of 15,625 and above
+(<code>inst/bench/tall-grid-mac-1.csv</code> and <code>tall-grid-mac-all.csv</code>). No
+matrix with 200 to 299 columns was timed above <code>n / p = 5,000</code>.
+Elsewhere (Windows, Linux with one BLAS thread or an unknown count)
+the default is <code>Inf</code>.</p>
 <p>The defaults come from the package benchmarks
 (<code>system.file("bench", "RESULTS.md", package = "blockqr")</code>) and can be
 changed with <code>options(blockqr.p_min = , blockqr.work_min = , blockqr.tall_max = , blockqr.tall_p_min = , blockqr.fast_blas = )</code>.</p>

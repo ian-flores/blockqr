@@ -123,11 +123,11 @@ with `qraux[j] == 0`.
 With `path = "auto"` (the default), the blocked code runs only when
 `p >= 64` and `n * p^2 >= 2e8`; on Linux with a multithreaded BLAS it
 also needs `p >= 300` or `n / p <= 300`, because there the BLAS’s
-threads speed up base R’s code on very tall, narrow matrices. It also
-needs an optimized BLAS: with R’s reference BLAS the blocked code is
-slower everywhere, so it is not used (`blockqr.fast_blas`). Otherwise
-the call goes to base R. The thresholds come from the benchmarks and can
-be changed with
+threads speed up base R’s code on very tall, narrow matrices, and on
+macOS `p >= 300` or `n / p <= 10,000`. It also needs an optimized BLAS:
+with R’s reference BLAS the blocked code is slower everywhere, so it is
+not used (`blockqr.fast_blas`). Otherwise the call goes to base R. The
+thresholds come from the benchmarks and can be changed with
 `options(blockqr.p_min = , blockqr.work_min = , blockqr.tall_max = , blockqr.tall_p_min = , blockqr.fast_blas = )`.
 Use `path = "blocked"`, `path = "base"`, or `options(blockqr.path = )`
 to force one route.

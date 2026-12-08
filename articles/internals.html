@@ -250,9 +250,10 @@ with <code>qraux[j] == 0</code>.</p>
 only when <code>p &gt;= 64</code> and <code>n * p^2 &gt;= 2e8</code>; on
 Linux with a multithreaded BLAS it also needs <code>p &gt;= 300</code>
 or <code>n / p &lt;= 300</code>, because there the BLAS’s threads speed
-up base R’s code on very tall, narrow matrices. It also needs an
-optimized BLAS: with R’s reference BLAS the blocked code is slower
-everywhere, so it is not used (<code>blockqr.fast_blas</code>).
+up base R’s code on very tall, narrow matrices, and on macOS
+<code>p &gt;= 300</code> or <code>n / p &lt;= 10,000</code>. It also
+needs an optimized BLAS: with R’s reference BLAS the blocked code is
+slower everywhere, so it is not used (<code>blockqr.fast_blas</code>).
 Otherwise the call goes to base R. The thresholds come from the
 benchmarks and can be changed with
 <code>options(blockqr.p_min = , blockqr.work_min = , blockqr.tall_max = , blockqr.tall_p_min = , blockqr.fast_blas = )</code>.

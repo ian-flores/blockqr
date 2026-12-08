@@ -66,7 +66,7 @@ BLAS, is treated as reference too. A known limitation: FlexiBLAS is
 always treated as optimized, even when its `NETLIB` backend is selected;
 in that case set `options(blockqr.fast_blas = FALSE)`.
 
-The `tall_max` condition matters only on Linux with a multithreaded
+The `tall_max` condition matters most on Linux with a multithreaded
 BLAS. There the BLAS speeds up base R's column-at-a-time code, while the
 blocked algorithm's many small BLAS calls gain little from threads, so
 on very tall, moderately wide matrices the two are even. On 16-core
@@ -76,11 +76,19 @@ above that with fewer than 300 columns (0.90x at 100,000 x 200), while
 from 300 columns it was faster at every height measured (1.2-3.8x, up to
 `n / p = 3,333`). The default `tall_max` is therefore 300 on Linux when
 the BLAS reports more than one thread (detected for OpenBLAS, FlexiBLAS,
-MKL and BLIS), and `Inf` otherwise: with a single-threaded BLAS the
-blocked code wins at every shape the other conditions send to it, and on
-macOS base R's code gets slower with BLAS threads, not faster. The BLAS
-thread count is read on every call, so changing it at run time (e.g.
-with `RhpcBLASctl::blas_set_num_threads()`) takes effect.
+MKL and BLIS). The BLAS thread count is read on every call, so changing
+it at run time (e.g. with `RhpcBLASctl::blas_set_num_threads()`) takes
+effect.
+
+On macOS the default `tall_max` is 10,000, with any number of BLAS
+threads. On an Apple M1 Pro with OpenBLAS, 100-column QR, least-squares
+and logistic fits were 1.1-1.3x faster blocked at `n / p = 10,000`
+(1,000,000 rows), but at 20,000 the logistic fit was 0.8x; with 64
+columns the blocked code was 0.4-1.0x at `n / p` of 15,625 and above
+(`inst/bench/tall-grid-mac-1.csv` and `tall-grid-mac-all.csv`). No
+matrix with 200 to 299 columns was timed above `n / p = 5,000`.
+Elsewhere (Windows, Linux with one BLAS thread or an unknown count) the
+default is `Inf`.
 
 The defaults come from the package benchmarks
 (`system.file("bench", "RESULTS.md", package = "blockqr")`) and can be
