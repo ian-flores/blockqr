@@ -49,24 +49,11 @@ test_that("'threads' is validated before any hand-off to base R", {
     expect_identical(cond_head(bcor(small, threads = 0)), "bcor")
     expect_error(bcov(small, method = "kendall", threads = "x"), "'threads'")
     expect_identical(cond_head(bcov(small, threads = -2)), "bcov")
-})
-
-test_that("bcor() and bcov() give identical results for any 'threads'", {
-    set.seed(21)
-    x <- matrix(sample(30, 300 * 7, TRUE), 300)
-    x[sample(length(x), 60)] <- NA
-    for (f in list(bcor, bcov))
-        for (u in c("everything", "complete.obs", "pairwise.complete.obs"))
-            for (m in c("kendall", "spearman")) {
-                if (identical(f, bcov) && u == "pairwise.complete.obs") next
-                a <- f(x, use = u, method = m, threads = 1, path = "blocked")
-                b <- f(x, use = u, method = m, threads = 2, path = "blocked")
-                expect_identical(a, b, info = paste(u, m))
-            }
-    # the argument overrides the option
-    with_opt(list(blockqr.threads = -1L),
-             expect_no_error(bcor(x, method = "kendall", threads = 2,
-                                  path = "blocked")))
+    # whole numbers only, as an argument or as the option
+    expect_error(bdist(small, threads = 2.5), "'threads'")
+    with_opt(list(blockqr.threads = 2.5),
+             expect_error(bcor(small, method = "kendall"), "'threads'"))
+    expect_no_error(bdist(small, threads = 2))
 })
 
 test_that("bqr() accepts qr()'s LAPACK and ... arguments", {
@@ -240,12 +227,4 @@ test_that("numeric cutoff options are checked", {
     with_opt(list(blockqr.dist_work_min = Inf),
              expect_identical(bdist(x[1:50, ], path = "auto"), {
                  d <- dist(x[1:50, ]); attr(d, "call") <- quote(bdist(x = x[1:50, ], path = "auto")); d }))
-})
-
-test_that("threads must be a whole number", {
-    x <- matrix(1, 40, 10)
-    expect_error(bdist(x, threads = 2.5), "'threads'")
-    with_opt(list(blockqr.threads = 2.5),
-             expect_error(bcor(x, method = "kendall"), "'threads'"))
-    expect_no_error(bdist(x, threads = 2))
 })

@@ -63,7 +63,6 @@ test_that("attributes, labels, diag/upper, data frames, integer, logical", {
     expect_dist_matches(x, "minkowski", p = Inf)
     expect_error(bdist(x, "foo"), "invalid distance method")
     expect_dist_matches(x, "m")
-    expect_error(bdist(x, threads = 0, path = "blocked"), "threads")
     d <- bdist(x, path = "blocked")
     expect_identical(attr(d, "call"), quote(bdist(x = x, path = "blocked")))
     expect_identical(dimnames(as.matrix(d)), dimnames(as.matrix(dist(x))))

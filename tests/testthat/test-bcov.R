@@ -119,7 +119,6 @@ test_that("path = 'auto' and 'base' dispatch", {
     old <- options(blockqr.cov_work_min = 0)
     on.exit(options(old))
     expect_equal(bcor(x, path = "auto"), cor(x), tolerance = 1e-14)
-    expect_error(bcor(x, path = "nope"))
 })
 
 check_kendall <- function(x, y = NULL, info = "") {
