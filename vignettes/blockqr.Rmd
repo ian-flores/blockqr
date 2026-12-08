@@ -165,6 +165,58 @@ all.equal(bfilter(series, moving_average, threads = 2, path = "blocked"),
           stats::filter(series, moving_average))
 ```
 
+## Everywhere at once: `blockqr_enable()`
+
+The functions above replace calls in your own code. Packages you use
+call `lm()`, `cor()` and `dist()` themselves, and you cannot edit them.
+`blockqr_enable()` switches base R's functions to `blockqr`'s for the
+rest of the session, for your code and for every package:
+
+```{r}
+set.seed(1)
+height <- rnorm(1e5)
+weight <- height + rnorm(1e5)
+
+blockqr_enable()
+```
+
+To check that a call went through `blockqr`, set
+`options(blockqr.verbose = TRUE)`: each function then says which code it
+ran. `cor.test()` is base R's own function and calls `cor()` inside:
+
+```{r}
+options(blockqr.verbose = TRUE)
+test <- cor.test(height, weight)       # cor() inside runs bcor()
+small <- cor(height[1:50], weight[1:50])   # small input: handed to base R
+options(blockqr.verbose = FALSE)
+```
+
+A line ending in `base R (...)` means the input was below the cutoff, so
+base R did the work, exactly as before. `blockqr_disable()` puts the
+original functions back:
+
+```{r}
+blockqr_disable()
+blockqr_enabled()
+```
+
+To have it on in every session, add this line to your `.Rprofile`
+(`usethis::edit_r_profile()` opens it):
+
+```r
+if (requireNamespace("blockqr", quietly = TRUE)) blockqr::blockqr_enable(quiet = TRUE)
+```
+
+Two things are not switched:
+
+* A copy of a function that was saved before `blockqr_enable()` ran,
+  such as `my_cor <- stats::cor`. The copy is still base R's function.
+  Packages that import a function by name are not in this group:
+  `blockqr_enable()` updates those, whether the package was loaded
+  before or after.
+* Compiled code that calls R's C routines directly, without going
+  through the R function.
+
 ## When the blocked algorithm is used
 
 The blocked algorithm only pays off on large problems. By default
