@@ -81,10 +81,7 @@ bfilter <- function(x, filter, method = c("convolution", "recursive"),
         stop("argument 'sides' must be 1 or 2")
     circular <- as.logical(circular)
     if (is.na(circular)) stop("'circular' must be logical and not NA")
-    if (any(is.infinite(x)) || any(is.infinite(filter)) ||
-        (path == "auto" &&
-         (nfilt < .opt_num("blockqr.filter_min_len", 8) ||
-          as.double(n) * nfilt < .opt_num("blockqr.filter_work_min", 1e5)))) {
+    if (any(is.infinite(x)) || any(is.infinite(filter))) {
         x <- xo
         return(to_base())
     }
