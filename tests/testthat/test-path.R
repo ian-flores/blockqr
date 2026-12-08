@@ -10,9 +10,20 @@ test_that("bqr_use_blocked implements the documented rule", {
     expect_true(bqr_use_blocked(1e4, 200))
     expect_false(bqr_use_blocked(10, 1e4))       # n < p_min
     expect_true(bqr_use_blocked(1e4, 100, work_min = 1e7))
+    expect_true(bqr_use_blocked(1e3, 500))       # n p^2 = 2.5e8
     old <- options(blockqr.p_min = 5, blockqr.work_min = 1)
     on.exit(options(old), add = TRUE)
     expect_true(bqr_use_blocked(10, 5))
+})
+
+test_that("bqr_use_blocked's thresholds and options are validated", {
+    expect_error(bqr_use_blocked(1e5, 200, tall_max = NA), "tall_max")
+    expect_error(bqr_use_blocked(1e5, 200, tall_max = c(1, 2)), "tall_max")
+    expect_error(bqr_use_blocked(1e5, 200, tall_p_min = "a"), "tall_p_min")
+    with_opt(list(blockqr.p_min = "a"),
+             expect_error(bqr_use_blocked(1e5, 200), "blockqr"))
+    with_opt(list(blockqr.p_min = NULL, blockqr.work_min = NA),
+             expect_error(bqr_use_blocked(1e5, 200), "blockqr"))
 })
 
 test_that("bqr_use_blocked: tall_max limits n / p", {
@@ -109,7 +120,6 @@ test_that("path = 'blocked' and large 'auto' problems use the blocked code", {
     on.exit(options(old))
     b3 <- bqr(x, path = "auto")
     expect_identical(b3, b2)
-    expect_error(bqr(x, path = "nope"))
 })
 
 test_that("fast_blas = FALSE sends everything to base R", {

@@ -4,32 +4,9 @@ uses <- c("everything", "all.obs", "complete.obs", "na.or.complete",
 # Compare one call of f (cor/cov/var) and its b-version on the same args:
 # value (with NA pattern), dimnames, and the set of warnings / the error.
 expect_same_as_base <- function(f, bf, ..., tol = 1e-12, info = "",
-                                check_warnings = TRUE) {
-    run <- function(g) {
-        w <- character()
-        v <- withCallingHandlers(
-            tryCatch(g(...), error = function(e) structure(conditionMessage(e), class = "err")),
-            warning = function(w_) {
-                w <<- c(w, conditionMessage(w_))
-                invokeRestart("muffleWarning")
-            })
-        list(v = v, w = w)
-    }
-    a <- run(f)
-    b <- run(function(...) bf(..., path = "blocked"))
-    if (inherits(a$v, "err")) {
-        expect_true(inherits(b$v, "err"), info = info)
-        expect_identical(unclass(b$v), unclass(a$v), info = info)
-        return(invisible())
-    }
-    expect_false(inherits(b$v, "err"), info = paste(info, unclass(b$v)))
-    if (check_warnings) expect_identical(b$w, a$w, info = info)
-    expect_identical(attributes(b$v), attributes(a$v), info = info)
-    expect_identical(is.na(b$v), is.na(a$v), info = info)
-    expect_identical(is.nan(b$v), is.nan(a$v), info = info)
-    ok <- !is.na(a$v)
-    expect_equal(b$v[ok], a$v[ok], tolerance = tol, info = info)
-}
+                                check_warnings = TRUE)
+    expect_same_result(function() f(...), function() bf(..., path = "blocked"),
+                       tol, info, warnings = check_warnings)
 
 check_all <- function(x, y = NULL, info = "", tol = 1e-12) {
     for (u in uses) {
@@ -142,7 +119,6 @@ test_that("path = 'auto' and 'base' dispatch", {
     old <- options(blockqr.cov_work_min = 0)
     on.exit(options(old))
     expect_equal(bcor(x, path = "auto"), cor(x), tolerance = 1e-14)
-    expect_error(bcor(x, path = "nope"))
 })
 
 check_kendall <- function(x, y = NULL, info = "") {

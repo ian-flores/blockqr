@@ -2,10 +2,6 @@
 # must name the same call as base R's, with blockqr's function in place of
 # base R's, never blockqr's internal expressions.
 
-call_head <- function(expr) {
-    c <- tryCatch(expr, warning = identity, error = identity)
-    if (inherits(c, "condition")) deparse(conditionCall(c)[[1L]]) else NA_character_
-}
 swap <- c(dist = "bdist", filter = "bfilter", cor = "bcor", cov = "bcov",
           scale.default = "bscale", qr.default = "bqr")
 
@@ -22,8 +18,8 @@ test_that("fallbacks report the same call as base R", {
         list(quote(acf(c(1, NA, 3), plot = FALSE)), quote(bacf(c(1, NA, 3), plot = FALSE, path = "blocked"))),
         list(quote(cor(1:3, 1:2)), quote(bcor(1:3, 1:2, path = "blocked"))))
     for (cs in cases) {
-        b <- call_head(eval(cs[[1]]))
+        b <- cond_head(eval(cs[[1]]))
         if (!is.na(b) && b %in% names(swap)) b <- swap[[b]]
-        expect_identical(call_head(eval(cs[[2]])), b, info = deparse(cs[[1]]))
+        expect_identical(cond_head(eval(cs[[2]])), b, info = deparse(cs[[1]]))
     }
 })

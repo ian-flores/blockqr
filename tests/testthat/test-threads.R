@@ -24,6 +24,10 @@ test_that("the blockqr.threads option reaches every threaded function", {
                         expect_error(blockqr:::.threads(), "threads"))
     with_opt(list(blockqr.threads = "a"),
                         expect_error(blockqr:::.threads(), "threads"))
+    # an argument overrides the option
+    with_opt(list(blockqr.threads = -1L),
+             expect_no_error(bcor(matrix(rnorm(40), 10), method = "kendall",
+                                  threads = 2, path = "blocked")))
 })
 
 test_that("bdist() is identical for any number of threads", {
@@ -61,27 +65,16 @@ test_that("bfilter() is identical for any number of threads", {
 })
 
 test_that("rank correlations are identical for any number of threads", {
+    # set by the blockqr.threads option
     set.seed(13)
     x <- matrix(sample(40, 400 * 9, TRUE), 400)
     x[sample(length(x), 100)] <- NA
-    for (u in c("everything", "complete.obs", "pairwise.complete.obs"))
-        for (m in c("kendall", "spearman"))
-            same_for_all_threads(function(t) bcor(x, use = u, method = m,
-                                                  path = "blocked"),
-                                 paste(u, m))
-})
-
-test_that("bcor() follows the blockqr.threads option", {
-    # 1 thread and 8 threads take different code paths in the Kendall
-    # kernel only when OpenMP is present; either way the results agree.
-    set.seed(14)
-    x <- matrix(rnorm(500 * 6), 500)
-    a <- with_opt(list(blockqr.threads = 1L),
-                             bcor(x, method = "kendall", path = "blocked"))
-    b <- with_opt(list(blockqr.threads = 8L),
-                             bcor(x, method = "kendall", path = "blocked"))
-    expect_identical(a, b)
-    with_opt(list(blockqr.threads = -1L),
-                        expect_error(bcor(x, method = "kendall",
-                                          path = "blocked"), "threads"))
+    for (f in c("bcor", "bcov"))
+        for (u in c("everything", "complete.obs", "pairwise.complete.obs"))
+            for (m in c("kendall", "spearman")) {
+                if (f == "bcov" && u == "pairwise.complete.obs") next
+                same_for_all_threads(function(t) get(f)(x, use = u, method = m,
+                                                        path = "blocked"),
+                                     paste(f, u, m))
+            }
 })

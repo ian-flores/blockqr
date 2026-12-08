@@ -1,11 +1,8 @@
 # bscale() must be *identical* to base::scale(): same values bit for bit,
 # same attributes, same errors.
-expect_scale_identical <- function(x, ..., info = "") {
-    a <- tryCatch(scale(x, ...), error = function(e) structure(conditionMessage(e), class = "err"))
-    b <- tryCatch(bscale(x, ..., path = "blocked"),
-                  error = function(e) structure(conditionMessage(e), class = "err"))
-    expect_identical(b, a, info = info)
-}
+expect_scale_identical <- function(x, ..., info = "")
+    expect_identical(capture_err(bscale(x, ..., path = "blocked")),
+                     capture_err(scale(x, ...)), info = info)
 
 test_that("identical to scale() for every center/scale combination", {
     set.seed(1)
