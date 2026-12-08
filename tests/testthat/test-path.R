@@ -29,7 +29,7 @@ test_that("bqr_use_blocked: tall_max limits n / p", {
     expect_false(bqr_use_blocked(1e6, 500, tall_max = 300, tall_p_min = Inf))
     # the other conditions still apply
     expect_false(bqr_use_blocked(1e4, 50, tall_max = Inf))
-    old <- options(blockqr.tall_max = 100)
+    old <- options(blockqr.tall_max = 100, blockqr.tall_p_min = NULL)
     on.exit(options(old))
     expect_false(bqr_use_blocked(1e5, 200))
     expect_true(bqr_use_blocked(2e4, 200))
@@ -41,12 +41,23 @@ test_that("bqr_use_blocked: tall_max limits n / p", {
 })
 
 test_that("tall_max default depends on the OS and the BLAS thread count", {
-    d <- blockqr:::.tall_max_default()
-    expect_length(d, 1L)
-    if (startsWith(R.version$os, "linux") && blockqr:::.blas_threads() > 1L)
-        expect_true(is.finite(d))
-    else
-        expect_identical(d, Inf)
+    f <- blockqr:::.tall_max_default
+    expect_length(f(), 1L)
+    expect_identical(f("linux-gnu", 8L), 300)
+    expect_identical(f("linux-gnu", 1L), Inf)
+    expect_identical(f("linux-gnu", -1L), Inf)
+    expect_identical(f("darwin20", 1L), 1e4)
+    expect_identical(f("darwin20", 8L), 1e4)
+    expect_identical(f("darwin20", -1L), 1e4)
+    expect_identical(f("mingw32", 8L), Inf)
+    old <- options(blockqr.tall_max = NULL, blockqr.fast_blas = TRUE)
+    on.exit(options(old))
+    if (startsWith(R.version$os, "darwin")) {
+        expect_true(bqr_use_blocked(1e6, 100))     # n / p == 10,000
+        expect_false(bqr_use_blocked(2e6, 100))
+        expect_false(bqr_use_blocked(1e6, 64))
+        expect_true(bqr_use_blocked(1e7, 300))     # tall_p_min still applies
+    }
 })
 
 test_that("the BLAS thread query returns a single integer, >= 1 or -1", {
