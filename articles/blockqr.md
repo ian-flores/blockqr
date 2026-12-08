@@ -149,7 +149,7 @@ scores <- matrix(rnorm(2000 * 4), 2000, 4)
 c(base = system.time(k_base <- cor(scores, method = "kendall"))[["elapsed"]],
   blockqr = system.time(k_fast <- bcor(scores, method = "kendall"))[["elapsed"]])
 #>    base blockqr 
-#>   0.381   0.001
+#>   0.314   0.001
 identical(k_base, k_fast)
 #> [1] TRUE
 ```
@@ -214,6 +214,75 @@ all.equal(bfilter(series, moving_average, threads = 2, path = "blocked"),
           stats::filter(series, moving_average))
 #> [1] TRUE
 ```
+
+## Everywhere at once: `blockqr_enable()`
+
+The functions above replace calls in your own code. Packages you use
+call [`lm()`](https://rdrr.io/r/stats/lm.html),
+[`cor()`](https://rdrr.io/r/stats/cor.html) and
+[`dist()`](https://rdrr.io/r/stats/dist.html) themselves, and you cannot
+edit them.
+[`blockqr_enable()`](https://ian-flores.github.io/blockqr/reference/blockqr_enable.md)
+switches base R’s functions to `blockqr`’s for the rest of the session,
+for your code and for every package:
+
+``` r
+
+set.seed(1)
+height <- rnorm(1e5)
+weight <- height + rnorm(1e5)
+
+blockqr_enable()
+#> blockqr is on for: lm, lm.fit, lm.wfit, glm.fit, qr, cor, cov, var, dist, scale, acf, filter. Turn it off with blockqr_disable().
+```
+
+To check that a call went through `blockqr`, set
+`options(blockqr.verbose = TRUE)`: each function then says which code it
+ran. [`cor.test()`](https://rdrr.io/r/stats/cor.test.html) is base R’s
+own function and calls [`cor()`](https://rdrr.io/r/stats/cor.html)
+inside:
+
+``` r
+
+options(blockqr.verbose = TRUE)
+test <- cor.test(height, weight)       # cor() inside runs bcor()
+#> bcor: blocked kernel (BLAS cross products)
+small <- cor(height[1:50], weight[1:50])   # small input: handed to base R
+#> bcor: base R (stats::cor)
+options(blockqr.verbose = FALSE)
+```
+
+A line ending in `base R (...)` means the input was below the cutoff, so
+base R did the work, exactly as before.
+[`blockqr_disable()`](https://ian-flores.github.io/blockqr/reference/blockqr_enable.md)
+puts the original functions back:
+
+``` r
+
+blockqr_disable()
+blockqr_enabled()
+#> [1] FALSE
+```
+
+To have it on in every session, add this line to your `.Rprofile`
+(`usethis::edit_r_profile()` opens it):
+
+``` r
+
+if (requireNamespace("blockqr", quietly = TRUE)) blockqr::blockqr_enable(quiet = TRUE)
+```
+
+Two things are not switched:
+
+- A copy of a function that was saved before
+  [`blockqr_enable()`](https://ian-flores.github.io/blockqr/reference/blockqr_enable.md)
+  ran, such as `my_cor <- stats::cor`. The copy is still base R’s
+  function. Packages that import a function by name are not in this
+  group:
+  [`blockqr_enable()`](https://ian-flores.github.io/blockqr/reference/blockqr_enable.md)
+  updates those, whether the package was loaded before or after.
+- Compiled code that calls R’s C routines directly, without going
+  through the R function.
 
 ## When the blocked algorithm is used
 
