@@ -1,11 +1,6 @@
 # Argument and option handling shared by all functions: 'path',
 # 'threads', blockqr.nb, blockqr.verbose, and the drop-in signatures.
 
-cond_call <- function(expr) {
-    e <- tryCatch(expr, error = identity)
-    if (inherits(e, "error")) deparse(conditionCall(e)[[1L]]) else NA_character_
-}
-
 test_that("a bad 'path' gives one clear error naming the user's function", {
     x <- matrix(rnorm(40), 10)
     msg <- "'path' must be \"auto\", \"blocked\" or \"base\""
@@ -21,7 +16,7 @@ test_that("a bad 'path' gives one clear error naming the user's function", {
         bfilter = quote(bfilter(1:20, rep(1, 3), path = "nope")))
     for (f in names(calls)) {
         expect_error(eval(calls[[f]]), msg, fixed = TRUE, info = f)
-        expect_identical(cond_call(eval(calls[[f]])), f, info = f)
+        expect_identical(cond_head(eval(calls[[f]])), f, info = f)
     }
     for (bad in list(NA_character_, c("auto", "base"), 1, NULL))
         expect_error(bdist(x, path = bad), msg, fixed = TRUE)
@@ -33,9 +28,9 @@ test_that("a bad blockqr.path option is reported against the model fit", {
     d <- data.frame(y = rnorm(20), x = rnorm(20))
     with_opt(list(blockqr.path = "nope"), {
         expect_error(blm(y ~ x, data = d), "'path' must be", fixed = TRUE)
-        expect_identical(cond_call(blm(y ~ x, data = d)), "blm")
-        expect_identical(cond_call(bqr_lm.fit(cbind(1, d$x), d$y)), "bqr_lm.fit")
-        expect_identical(cond_call(bcor(cbind(d$x, d$y))), "bcor")
+        expect_identical(cond_head(blm(y ~ x, data = d)), "blm")
+        expect_identical(cond_head(bqr_lm.fit(cbind(1, d$x), d$y)), "bqr_lm.fit")
+        expect_identical(cond_head(bcor(cbind(d$x, d$y))), "bcor")
     })
 })
 
@@ -44,16 +39,16 @@ test_that("'threads' is validated before any hand-off to base R", {
     big <- matrix(rnorm(400 * 10), 400)
     for (x in list(small, big)) {
         expect_error(bdist(x, threads = 0), "'threads'")
-        expect_identical(cond_call(bdist(x, threads = 0)), "bdist")
+        expect_identical(cond_head(bdist(x, threads = 0)), "bdist")
     }
     for (bad in list(0, -1, "a", c(1, 2), NA))
         expect_error(bdist(small, threads = bad, path = "base"), "'threads'")
     expect_error(bfilter(1:20, rep(1, 3), threads = 0, path = "base"), "'threads'")
-    expect_identical(cond_call(bfilter(1:20, rep(1, 3), threads = 0)), "bfilter")
+    expect_identical(cond_head(bfilter(1:20, rep(1, 3), threads = 0)), "bfilter")
     expect_error(bcor(small, threads = 0, path = "base"), "'threads'")
-    expect_identical(cond_call(bcor(small, threads = 0)), "bcor")
+    expect_identical(cond_head(bcor(small, threads = 0)), "bcor")
     expect_error(bcov(small, method = "kendall", threads = "x"), "'threads'")
-    expect_identical(cond_call(bcov(small, threads = -2)), "bcov")
+    expect_identical(cond_head(bcov(small, threads = -2)), "bcov")
 })
 
 test_that("bcor() and bcov() give identical results for any 'threads'", {

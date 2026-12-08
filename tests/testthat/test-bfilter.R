@@ -1,20 +1,9 @@
 # bfilter() returns the same "ts" object as stats::filter(); convolution
 # values agree to rounding, NA positions and attributes exactly.
-expect_filter_matches <- function(x, f, ..., tol = 1e-13, info = "") {
-    a <- tryCatch(stats::filter(x, f, ...),
-                  error = function(e) structure(conditionMessage(e), class = "err"))
-    b <- tryCatch(bfilter(x, f, ..., threads = 2L, path = "blocked"),
-                  error = function(e) structure(conditionMessage(e), class = "err"))
-    if (inherits(a, "err")) {
-        expect_identical(unclass(b), unclass(a), info = info)
-        return(invisible())
-    }
-    expect_identical(attributes(b), attributes(a), info = info)
-    expect_identical(is.na(b), is.na(a), info = info)
-    expect_identical(is.nan(b), is.nan(a), info = info)
-    ok <- !is.na(a)
-    expect_equal(as.numeric(b)[ok], as.numeric(a)[ok], tolerance = tol, info = info)
-}
+expect_filter_matches <- function(x, f, ..., tol = 1e-13, info = "")
+    expect_same_result(function() stats::filter(x, f, ...),
+                       function() bfilter(x, f, ..., threads = 2L, path = "blocked"),
+                       tol, info)
 
 test_that("convolution filters, both sides, circular or not", {
     set.seed(1)

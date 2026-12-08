@@ -1,10 +1,8 @@
 # bacf() returns the same "acf" object as stats::acf(); values agree to
 # rounding (the FFT sums in a different order), everything else exactly.
 expect_acf_matches <- function(x, ..., tol = 1e-11, info = "") {
-    a <- tryCatch(acf(x, ..., plot = FALSE),
-                  error = function(e) structure(conditionMessage(e), class = "err"))
-    b <- tryCatch(bacf(x, ..., plot = FALSE, path = "blocked"),
-                  error = function(e) structure(conditionMessage(e), class = "err"))
+    a <- capture_err(acf(x, ..., plot = FALSE))
+    b <- capture_err(bacf(x, ..., plot = FALSE, path = "blocked"))
     if (inherits(a, "err")) {
         expect_identical(unclass(b), unclass(a), info = info)
         return(invisible())

@@ -4,34 +4,15 @@ methods <- c("euclidean", "maximum", "manhattan", "canberra", "binary",
 # Same value, NA/NaN pattern and attributes (other than call) as stats::dist.
 expect_dist_matches <- function(x, method, ..., tol = 1e-12, info = "",
                                 threads = 2L) {
-    run <- function(g) {
-        w <- character()
-        v <- withCallingHandlers(
-            tryCatch(g(), error = function(e) structure(conditionMessage(e), class = "err")),
-            warning = function(w_) { w <<- c(w, conditionMessage(w_)); invokeRestart("muffleWarning") })
-        list(v = v, w = w)
-    }
-    a <- run(function() dist(x, method = method, ...))
+    a <- capture_all(function() dist(x, method = method, ...))
     # restore the caller's setting, not the loop's first one
     old <- options(blockqr.dist_gram_min = NULL); on.exit(options(old))
     for (gm in c(0, Inf)) {
         options(blockqr.dist_gram_min = gm)
-        i <- paste(info, method, "gram_min", gm)
-        b <- run(function() bdist(x, method = method, ..., threads = threads,
-                                  path = "blocked"))
-        if (inherits(a$v, "err")) {
-            expect_identical(unclass(b$v), unclass(a$v), info = i)
-            next
-        }
-        expect_identical(b$w, a$w, info = i)
-        at <- attributes(a$v); bt <- attributes(b$v)
-        at$call <- bt$call <- NULL
-        expect_identical(bt, at, info = i)
-        expect_identical(is.na(b$v), is.na(a$v), info = i)
-        expect_identical(is.nan(b$v), is.nan(a$v), info = i)
-        ok <- !is.na(a$v)
-        expect_equal(as.numeric(b$v)[ok], as.numeric(a$v)[ok], tolerance = tol,
-                     info = i)
+        b <- capture_all(function() bdist(x, method = method, ..., threads = threads,
+                                          path = "blocked"))
+        d <- result_diff(a, b, tol, ignore_attr = "call")
+        expect(is.null(d), paste(info, method, "gram_min", gm, d))
     }
 }
 
