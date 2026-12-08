@@ -82,7 +82,7 @@ t_lm  <- ex_time(fit_lm  <- lm(form, data = d), times = 1)
 t_blm <- ex_time(fit_blm <- blm(form, data = d), times = 1)
 c(lm = c(t_lm), blm = c(t_blm), speedup = round(t_lm / t_blm, 2))
 #>      lm     blm speedup 
-#>   3.076   1.323   2.330
+#>   2.089   0.879   2.380
 ```
 
 Part of the time in both fits is spent building the model matrix, which
@@ -97,7 +97,7 @@ t_base <- ex_time(f1 <- .lm.fit(X, y), times = 1)
 t_bqr  <- ex_time(f2 <- bqr_lm_fit(X, y))
 c(base = c(t_base), blockqr = c(t_bqr), speedup = round(t_base / t_bqr, 2))
 #>    base blockqr speedup 
-#>   2.788   1.086   2.570
+#>   1.869   0.625   2.990
 all.equal(f1$coefficients, f2$coefficients)
 #> [1] TRUE
 ```
@@ -164,7 +164,7 @@ t_bglm <- ex_time(
     times = 1)
 c(glm = c(t_glm), blockqr = c(t_bglm), speedup = round(t_glm / t_bglm, 2))
 #>     glm blockqr speedup 
-#>   8.613   4.164   2.070
+#>   6.012   2.542   2.370
 all.equal(coef(g1), coef(g2))
 #> [1] TRUE
 c(base = g1$iter, blockqr = g2$iter)
@@ -190,8 +190,8 @@ logistic glm() against glm with method bqr_glm.fit on 50,000 rows.
 blockqr is faster in each case, by the most in the QR step; each pair is
 labeled with its speedup.](large-model_files/figure-html/summary-1.png)
 
-Here the QR step alone was 2.6x faster and the whole
-[`lm()`](https://rdrr.io/r/stats/lm.html) fit 2.3x. `blockqr` speeds up
+Here the QR step alone was 3.0x faster and the whole
+[`lm()`](https://rdrr.io/r/stats/lm.html) fit 2.4x. `blockqr` speeds up
 only the QR step: building the model frame and model matrix (and, for
 [`glm()`](https://rdrr.io/r/stats/glm.html), the bookkeeping between
 iterations) costs the same either way, so on most machines the

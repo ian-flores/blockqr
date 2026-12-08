@@ -202,7 +202,8 @@
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">blockqr</span><span class="fu">::</span><span class="fu"><a href="reference/blockqr_enable.html">blockqr_enable</a></span><span class="op">(</span><span class="op">)</span>    <span class="co"># lm(), glm(), qr(), cor(), dist(), ... now run blockqr</span></span>
 <span><span class="fu">blockqr</span><span class="fu">::</span><span class="fu"><a href="reference/blockqr_enable.html">blockqr_disable</a></span><span class="op">(</span><span class="op">)</span>   <span class="co"># back to base R</span></span></code></pre></div>
-<p>Put the first line in your <code>.Rprofile</code> to have it on in every session. See <a href="https://ian-flores.github.io/blockqr/reference/blockqr_enable.html"><code>?blockqr_enable</code></a> for what is and is not covered.</p>
+<p>Put the first line in your <code>.Rprofile</code> to have it on in every session. <a href="https://ian-flores.github.io/blockqr/articles/blockqr.html#everywhere-at-once-blockqr_enable">Get started</a> shows how to check that a call went through <code>blockqr</code>, and what is not covered.</p>
+<p><code>blockqr</code> is not on CRAN. <code><a href="reference/blockqr_enable.html">blockqr_enable()</a></code> changes functions inside the <code>stats</code> and <code>base</code> namespaces, which CRAN’s policies do not allow (<code>R CMD check</code> notes its <code><a href="https://rdrr.io/r/base/bindenv.html" class="external-link">unlockBinding()</a></code> call). A CRAN release would need <code><a href="reference/blockqr_enable.html">blockqr_enable()</a></code> moved to a companion package.</p>
 </div>
 <div class="section level2">
 <h2 id="where-it-helps">Where it helps<a class="anchor" aria-label="anchor" href="#where-it-helps"></a>

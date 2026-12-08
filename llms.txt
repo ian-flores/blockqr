@@ -82,9 +82,19 @@ blockqr::blockqr_disable()   # back to base R
 ```
 
 Put the first line in your `.Rprofile` to have it on in every session.
-See
-[`?blockqr_enable`](https://ian-flores.github.io/blockqr/reference/blockqr_enable.html)
-for what is and is not covered.
+[Get
+started](https://ian-flores.github.io/blockqr/articles/blockqr.html#everywhere-at-once-blockqr_enable)
+shows how to check that a call went through `blockqr`, and what is not
+covered.
+
+`blockqr` is not on CRAN.
+[`blockqr_enable()`](https://ian-flores.github.io/blockqr/reference/blockqr_enable.md)
+changes functions inside the `stats` and `base` namespaces, which CRAN’s
+policies do not allow (`R CMD check` notes its
+[`unlockBinding()`](https://rdrr.io/r/base/bindenv.html) call). A CRAN
+release would need
+[`blockqr_enable()`](https://ian-flores.github.io/blockqr/reference/blockqr_enable.md)
+moved to a companion package.
 
 ## Where it helps
 
