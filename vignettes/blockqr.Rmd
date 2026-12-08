@@ -224,7 +224,8 @@ The blocked algorithm only pays off on large problems. By default
 columns and `n * p^2` is at least `2e8`, and otherwise calls base R. On
 Linux with a multithreaded BLAS, which speeds up base R on very tall
 matrices, it also needs at least 300 columns or at most 300 rows per
-column. `bqr_use_blocked()` tells you which way a problem of a given size
+column; on macOS the limit is 10,000 rows per column.
+`bqr_use_blocked()` tells you which way a problem of a given size
 will go:
 
 ```{r}
