@@ -4,29 +4,18 @@
 # run through base R and blockqr and the values, warnings and errors are
 # compared.
 
-run_capture <- function(f) {
-    w <- character()
-    v <- withCallingHandlers(
-        tryCatch(f(), error = function(e) structure(conditionMessage(e), class = "cap_err")),
-        warning = function(w_) {
-            w <<- c(w, conditionMessage(w_))
-            invokeRestart("muffleWarning")
-        })
-    list(v = v, w = w)
-}
-
 fit_parts <- c("coefficients", "residuals", "fitted.values", "effects", "rank",
                "df.residual", "weights", "deviance", "null.deviance", "iter",
                "converged", "boundary", "aic", "prior.weights", "linear.predictors")
 
 expect_same_fit <- function(base_f, fast_f, info, tol = 1e-8) {
-    a <- run_capture(base_f); b <- run_capture(fast_f)
+    a <- capture_all(base_f); b <- capture_all(fast_f)
     expect_identical(b$w, a$w, info = info)
-    if (inherits(a$v, "cap_err")) {
+    if (inherits(a$v, "err")) {
         expect_identical(unclass(b$v), unclass(a$v), info = info)
         return(invisible())
     }
-    expect_false(inherits(b$v, "cap_err"), info = paste(info, unclass(b$v)))
+    expect_false(inherits(b$v, "err"), info = paste(info, unclass(b$v)))
     expect_identical(names(b$v), names(a$v), info = info)
     for (nm in intersect(fit_parts, names(a$v)))
         expect_equal(b$v[[nm]], a$v[[nm]], tolerance = tol, info = paste(info, nm))

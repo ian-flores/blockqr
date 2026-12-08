@@ -31,7 +31,7 @@
     # glm() calls the least-squares step once per IRLS iteration: report a
     # route once per fit, by marking the fitting function's own frame
     # (which goes away with the fit, so nothing is kept alive here).
-    frame <- .route_frame()
+    frame <- .route_caller()$frame
     if (!is.null(frame)) {
         if (identical(get0(".blockqr_route", envir = frame, inherits = FALSE), msg))
             return(invisible(NULL))
@@ -40,16 +40,13 @@
     message(msg)
 }
 
-# The frame of the outermost model-fitting function on the stack, if any
-# (blm(), bqr_glm.fit(), bqr_lm.fit(), bqr_lm.wfit()); used to name the
-# function the user called and to report a glm() fit once.
-.fit_functions <- function()
-    list(blm = blm, bqr_glm.fit = bqr_glm.fit, bqr_lm.fit = bqr_lm.fit,
-         bqr_lm.wfit = bqr_lm.wfit)
-
+# The outermost model-fitting function on the stack, if any (blm(),
+# bqr_glm.fit(), bqr_lm.fit(), bqr_lm.wfit()): its name, frame and call,
+# used to name the function the user called and to report a glm() fit once.
 .route_caller <- function()
 {
-    fns <- .fit_functions()
+    fns <- list(blm = blm, bqr_glm.fit = bqr_glm.fit, bqr_lm.fit = bqr_lm.fit,
+                bqr_lm.wfit = bqr_lm.wfit)
     for (i in seq_len(sys.nframe())) {
         f <- sys.function(i)
         for (nm in names(fns))
@@ -57,12 +54,6 @@
                 return(list(name = nm, frame = sys.frame(i), call = sys.call(i)))
     }
     NULL
-}
-
-.route_frame <- function()
-{
-    caller <- .route_caller()
-    if (is.null(caller)) NULL else caller$frame
 }
 
 # Read a numeric tuning option (a cutoff), checking that it is a single

@@ -67,11 +67,7 @@ bqr <- function(x, tol = 1e-07, LAPACK = FALSE, ...,
         return(base::qr(x, tol = tol, LAPACK = FALSE, ...))
     }
     .route(path, "bqr", "blocked QR")
-    p <- as.integer(ncol(x))
-    if (is.na(p)) stop("invalid ncol(x)")
-    n <- as.integer(nrow(x))
-    if (is.na(n)) stop("invalid nrow(x)")
-    if (1.0 * n * p > 2147483647) stop("too large a matrix for LINPACK")
+    if (1.0 * nrow(x) * ncol(x) > 2147483647) stop("too large a matrix for LINPACK")
     storage.mode(x) <- "double"
     res <- .Call(C_bqr, x, as.double(tol), as.integer(nb), panel == "level1")
     if (!is.null(cn <- colnames(x)))

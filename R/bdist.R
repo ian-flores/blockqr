@@ -84,14 +84,10 @@ bdist <- function(x, method = "euclidean", diag = FALSE, upper = FALSE,
     gram <- ncol(x) >= gram_min
     .route(path, "bdist", if (imethod == 1L && gram) "blocked kernel (Gram path)"
                           else "blocked kernel (direct)")
-    attrs <- if (imethod == 6L)
-        list(Size = N, Labels = dimnames(x)[[1L]], Diag = diag,
-             Upper = upper, method = METHODS[imethod],
-             p = p, call = match.call(), class = "dist")
-    else
-        list(Size = N, Labels = dimnames(x)[[1L]], Diag = diag,
-             Upper = upper, method = METHODS[imethod],
-             call = match.call(), class = "dist")
+    attrs <- c(list(Size = N, Labels = dimnames(x)[[1L]], Diag = diag,
+                    Upper = upper, method = METHODS[imethod]),
+               if (imethod == 6L) list(p = p),
+               list(call = match.call(), class = "dist"))
     if (imethod == 1L) .dist_sum_mode()
     d <- .Call(C_bdist, x, imethod, as.double(p), threads, gram)
     attributes(d) <- attrs

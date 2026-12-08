@@ -52,49 +52,9 @@ fuzz_mat <- function(n = sample(c(0, 1, 2, 3, 5, 17, 60, 257), 1),
     x
 }
 
-# Run f(), recording its value or error message and its warnings.
-capture_all <- function(f) {
-    w <- character()
-    v <- withCallingHandlers(
-        tryCatch(f(), error = function(e) structure(conditionMessage(e), class = "fuzz_err")),
-        warning = function(w_) {
-            w <<- c(w, conditionMessage(w_))
-            invokeRestart("muffleWarning")
-        })
-    list(v = v, w = w)
-}
-
-# NULL when the results agree, otherwise a description of the difference.
 # 'tol' is relative to the largest finite absolute value of the base result.
-fuzz_diff <- function(base_f, fast_f, tol, warnings = TRUE, ignore_attr = character()) {
-    a <- capture_all(base_f)
-    b <- capture_all(fast_f)
-    if (inherits(a$v, "fuzz_err") || inherits(b$v, "fuzz_err")) {
-        if (identical(unclass(a$v), unclass(b$v))) return(NULL)
-        return(paste("error mismatch:", format(unclass(a$v)), "|", format(unclass(b$v))))
-    }
-    if (warnings && !identical(a$w, b$w))
-        return(paste("warnings:", paste(a$w, collapse = "; "), "|", paste(b$w, collapse = "; ")))
-    strip <- function(v) { attributes(v)[ignore_attr] <- NULL; attributes(v) }
-    if (!identical(strip(a$v), strip(b$v)))
-        return("attributes differ")
-    av <- unclass(a$v); bv <- unclass(b$v)
-    if (is.list(av)) return(NULL)
-    if (!identical(is.na(av), is.na(bv))) return("NA pattern differs")
-    if (!identical(is.nan(av), is.nan(bv))) return("NaN pattern differs")
-    fin <- is.finite(av)
-    if (!identical(av[!fin & !is.na(av)], bv[!fin & !is.na(bv)]))
-        return("infinities differ")
-    if (!any(fin)) return(NULL)
-    scale <- max(abs(av[fin]), .Machine$double.xmin)
-    err <- max(abs(av[fin] - bv[fin])) / scale
-    if (err > tol) return(sprintf("max relative difference %.3g > %.3g", err, tol))
-    NULL
-}
-
-expect_no_diff <- function(d, info) {
-    expect(is.null(d), paste(info, d, sep = ": "))
-}
+expect_fuzz <- function(base_f, fast_f, tol, info, ...)
+    expect_same_result(base_f, fast_f, tol, info, max_scale = TRUE, ...)
 
 uses <- c("everything", "all.obs", "complete.obs", "na.or.complete",
           "pairwise.complete.obs")
@@ -113,16 +73,16 @@ test_that("bcor(), bcov() and bvar() agree with base R on random data", {
         warn <- !(m == "kendall" && u == "everything" && is.null(y) && anyNA(x))
         info <- sprintf("seed %d: %s %s %dx%d%s", s, m, u, nrow(x), ncol(x),
                         if (is.null(y)) "" else " with y")
-        expect_no_diff(fuzz_diff(function() cor(x, y, use = u, method = m),
-                                 function() bcor(x, y, use = u, method = m, path = "blocked"),
-                                 tol, warn), paste("cor", info))
-        expect_no_diff(fuzz_diff(function() cov(x, y, use = u, method = m),
-                                 function() bcov(x, y, use = u, method = m, path = "blocked"),
-                                 tol, warn), paste("cov", info))
+        expect_fuzz(function() cor(x, y, use = u, method = m),
+                    function() bcor(x, y, use = u, method = m, path = "blocked"),
+                    tol, paste("cor", info), warnings = warn)
+        expect_fuzz(function() cov(x, y, use = u, method = m),
+                    function() bcov(x, y, use = u, method = m, path = "blocked"),
+                    tol, paste("cov", info), warnings = warn)
         if (m == "pearson")
-            expect_no_diff(fuzz_diff(function() var(x, y, use = u),
-                                     function() bvar(x, y, use = u, path = "blocked"),
-                                     tol), paste("var", info))
+            expect_fuzz(function() var(x, y, use = u),
+                        function() bvar(x, y, use = u, path = "blocked"),
+                        tol, paste("var", info))
     })
 })
 
@@ -138,11 +98,11 @@ test_that("bdist() agrees with base R on random data", {
         gram <- sample(c(2, 1e9), 1)  # with and without the Gram shortcut
         tol <- if (m == "binary") 0 else 1e-10
         info <- sprintf("seed %d: %s %dx%d gram_min %g", s, m, nrow(x), ncol(x), gram)
-        expect_no_diff(fuzz_diff(
+        expect_fuzz(
             function() dist(x, m, diag = diag, upper = upper, p = p),
             function() with_opt(list(blockqr.dist_gram_min = gram),
                 bdist(x, m, diag = diag, upper = upper, p = p, path = "blocked")),
-            tol, ignore_attr = "call"), info)
+            tol, info, ignore_attr = "call")
     })
 })
 
@@ -153,9 +113,8 @@ test_that("bscale() agrees with base R bit for bit on random data", {
         ctr <- sample(list(TRUE, FALSE, rnorm(p)), 1)[[1]]
         scl <- sample(list(TRUE, FALSE, abs(rnorm(p)) + 0.1), 1)[[1]]
         info <- sprintf("seed %d: %dx%d", s, nrow(x), p)
-        expect_no_diff(fuzz_diff(function() scale(x, ctr, scl),
-                                 function() bscale(x, ctr, scl, path = "blocked"),
-                                 0), info)
+        expect_fuzz(function() scale(x, ctr, scl),
+                    function() bscale(x, ctr, scl, path = "blocked"), 0, info)
     })
 })
 
@@ -171,12 +130,12 @@ test_that("bacf() agrees with base R on random series", {
         demean <- runif(1) < 0.8
         info <- sprintf("seed %d: n %d series %d lag %d %s", s, n, k, lag, type)
         for (p in c("blocked", "auto"))
-            expect_no_diff(fuzz_diff(
+            expect_fuzz(
                 function() acf(x, lag.max = lag, type = type, plot = FALSE,
                                na.action = na.pass, demean = demean)$acf,
                 function() bacf(x, lag.max = lag, type = type, plot = FALSE,
                                 na.action = na.pass, demean = demean, path = p)$acf,
-                1e-10), paste(info, p))
+                1e-10, paste(info, p))
     })
 })
 
@@ -192,10 +151,10 @@ test_that("bfilter() agrees with base R bit for bit on random series", {
         sides <- sample(1:2, 1); circ <- runif(1) < 0.3
         xts <- if (runif(1) < 0.3) ts(x, start = 1990, frequency = 12) else x
         info <- sprintf("seed %d: n %d k %d sides %d circular %s", s, n, k, sides, circ)
-        expect_no_diff(fuzz_diff(
+        expect_fuzz(
             function() stats::filter(xts, f, sides = sides, circular = circ),
             function() bfilter(xts, f, sides = sides, circular = circ, path = "blocked"),
-            0), info)
+            0, info)
     })
 })
 
@@ -223,9 +182,8 @@ test_that("bqr() makes the same pivoting decisions as qr() on random designs", {
             # rounding error in fitted values grows with the condition
             # number of the columns kept, in base R and in bqr() alike
             kap <- kappa(x[, a$pivot[seq_len(k)], drop = FALSE], exact = TRUE)
-            expect_no_diff(fuzz_diff(function() qr.fitted(a, y),
-                                     function() qr.fitted(b, y),
-                                     max(1e-8, 1e-13 * kap)), info)
+            expect_fuzz(function() qr.fitted(a, y), function() qr.fitted(b, y),
+                        max(1e-8, 1e-13 * kap), info)
         }
     })
 })

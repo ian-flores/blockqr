@@ -617,9 +617,8 @@ static void sort_vi(int n, vi *a, vi *t)
 }
 
 static void presort(int n, int nc, const double *x, int *ord, int *nn,
-		    int *tmp, int nthreads)
+		    int nthreads)
 {
-    (void) tmp;
     int nt = nthreads;
     vi **buf = (vi **) R_alloc(nt, sizeof(vi *));
     for (int t = 0; t < nt; t++) buf[t] = (vi *) R_alloc(2 * (size_t) (n ? n : 1), sizeof(vi));
@@ -646,12 +645,11 @@ static void spearman_pairwise(int n, int ncx, int ncy, const double *x,
     if (sym) { ncy = ncx; y = x; }
     size_t nx = (size_t) n * (ncx ? ncx : 1), ny = (size_t) n * (ncy ? ncy : 1);
     int *ordx = (int *) R_alloc(nx, sizeof(int)), *nnx = (int *) R_alloc(ncx ? ncx : 1, sizeof(int));
-    int *tmp = (int *) R_alloc(nx > ny ? nx : ny, sizeof(int));
-    presort(n, ncx, x, ordx, nnx, tmp, nthreads);
+    presort(n, ncx, x, ordx, nnx, nthreads);
     int *ordy = ordx, *nny = nnx;
     if (!sym) {
 	ordy = (int *) R_alloc(ny, sizeof(int)); nny = (int *) R_alloc(ncy ? ncy : 1, sizeof(int));
-	presort(n, ncy, y, ordy, nny, tmp, nthreads);
+	presort(n, ncy, y, ordy, nny, nthreads);
     }
     kwork *w = kwork_alloc(nthreads, n);
     size_t npairs = (size_t) ncx * ncy;
@@ -699,9 +697,9 @@ SEXP C_colrank(SEXP sx, SEXP sthreads)
     const double *rx = REAL(x);
     double *ra = REAL(ans);
     size_t nn = (size_t) n * (nc ? nc : 1);
-    int *ord = (int *) R_alloc(nn, sizeof(int)), *tmp = (int *) R_alloc(nn, sizeof(int));
+    int *ord = (int *) R_alloc(nn, sizeof(int));
     int *cnt = (int *) R_alloc(nc ? nc : 1, sizeof(int));
-    presort(n, nc, rx, ord, cnt, tmp, nthreads);
+    presort(n, nc, rx, ord, cnt, nthreads);
 #ifdef _OPENMP
 #pragma omp parallel for num_threads(nthreads) schedule(dynamic, 1)
 #endif

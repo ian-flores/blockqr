@@ -83,3 +83,13 @@ test_that("glm-style weighted refits agree (IRLS inner step)", {
     z <- rnorm(n)
     compare_lmfit(x * sqrt(w), z * sqrt(w))
 })
+
+test_that("zero diagonal with tol = 0 matches .lm.fit (dqrsl partial solve)", {
+    X2 <- cbind(1:6, 0, c(3, 1, 4, 1, 5, 9))
+    yy <- c(1, 3, 2, 5, 4, 6)
+    a <- .lm.fit(X2, yy, tol = 0)
+    b <- bqr_lm_fit(X2, yy, tol = 0, path = "blocked")
+    expect_equal(b$coefficients, a$coefficients)
+    expect_equal(b$effects, a$effects)
+    expect_equal(b$residuals, a$residuals)
+})
