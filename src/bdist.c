@@ -29,6 +29,7 @@
 #include <string.h>
 #include <stdint.h>
 #include "ksum.h"
+#include "nocontract.h"
 
 #ifndef FCONE
 # define FCONE
@@ -135,17 +136,6 @@ static double g_minkowski(const double *a, const double *b, int nc, double p)
         and no four-pairs-at-once kernel (interleaving can change whether
         the compiler fuses). */
 static int ss_mode = -1;
-
-#if defined(__clang__)
-# define NO_CONTRACT _Pragma("clang fp contract(off)")
-#else
-# define NO_CONTRACT
-#endif
-#if defined(__GNUC__) && !defined(__clang__)
-# define NO_CONTRACT_FN __attribute__((optimize("fp-contract=off")))
-#else
-# define NO_CONTRACT_FN
-#endif
 
 static NO_CONTRACT_FN double ss_plain(const double *a, const double *b, int nc)
 {
