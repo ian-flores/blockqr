@@ -36,7 +36,6 @@
 
 enum { EUCLIDEAN = 1, MAXIMUM, MANHATTAN, CANBERRA, BINARY, MINKOWSKI };
 
-#define both_FINITE(a, b) (R_FINITE(a) && R_FINITE(b))
 #define both_non_NA(a, b) (!ISNAN(a) && !ISNAN(b))
 /* Gram path: recompute a pair directly when |a|^2 + |b|^2 > FB * d^2 */
 #define FB 64.0
@@ -103,23 +102,6 @@ static double g_canberra(const double *a, const double *b, int nc)
     if (count == 0) return NA_REAL;
     if (count != nc) dist /= ((double) count / nc);
     return dist;
-}
-
-/* non-finite values never reach here (the R wrapper sends them to stats) */
-static double g_binary(const double *a, const double *b, int nc)
-{
-    int total = 0, count = 0, dist = 0;
-    for (int j = 0; j < nc; j++)
-	if (both_non_NA(a[j], b[j])) {
-	    if (a[j] != 0. || b[j] != 0.) {
-		count++;
-		if (!(a[j] != 0. && b[j] != 0.)) dist++;
-	    }
-	    total++;
-	}
-    if (total == 0) return NA_REAL;
-    if (count == 0) return 0;
-    return (double) dist / count;
 }
 
 static double g_minkowski(const double *a, const double *b, int nc, double p)
@@ -338,7 +320,6 @@ static inline double pair(const kern *k, const double *a, const double *b)
     case MAXIMUM:   return k->finite ? f_maximum(a, b, nc) : g_maximum(a, b, nc);
     case MANHATTAN: return k->finite ? f_manhattan(a, b, nc) : g_manhattan(a, b, nc);
     case CANBERRA:  return g_canberra(a, b, nc);
-    case BINARY:    return g_binary(a, b, nc);
     default:        return g_minkowski(a, b, nc, k->p);
     }
 }
