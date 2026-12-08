@@ -84,8 +84,11 @@ errors and warnings. Small problems are handed to base R
     matrices and the blocked code was up to 1.7x slower there (least
     squares at 100,000 x 200: 0.90x on x86, 1.00x with the rule). The
     BLAS thread count is read at each call (OpenBLAS, FlexiBLAS, MKL,
-    BLIS); with one BLAS thread, an unknown count, or on macOS and
-    Windows the condition does not apply.
+    BLIS); with one BLAS thread, an unknown count, or on Windows the
+    condition does not apply.
+  - On macOS, also `p >= 300` or `n / p <= 10,000`. On an M1 Pro with
+    OpenBLAS a logistic fit was 0.8x blocked at 2,000,000 x 100 and
+    0.4-0.5x at 3,000,000 x 64, against 1.2-1.3x at 1,000,000 x 100.
   - Never with R’s reference BLAS (`Rblas`, the default on Windows and
     in CRAN’s macOS build, or a netlib `libblas`; argument `fast_blas`,
     option `blockqr.fast_blas`). Its level-3 routines are plain loops,

@@ -149,7 +149,7 @@ scores <- matrix(rnorm(2000 * 4), 2000, 4)
 c(base = system.time(k_base <- cor(scores, method = "kendall"))[["elapsed"]],
   blockqr = system.time(k_fast <- bcor(scores, method = "kendall"))[["elapsed"]])
 #>    base blockqr 
-#>   0.408   0.002
+#>   0.336   0.001
 identical(k_base, k_fast)
 #> [1] TRUE
 ```
@@ -291,7 +291,7 @@ The blocked algorithm only pays off on large problems. By default
 64 columns and `n * p^2` is at least `2e8`, and otherwise calls base R.
 On Linux with a multithreaded BLAS, which speeds up base R on very tall
 matrices, it also needs at least 300 columns or at most 300 rows per
-column.
+column; on macOS the limit is 10,000 rows per column.
 [`bqr_use_blocked()`](https://ian-flores.github.io/blockqr/reference/bqr_use_blocked.md)
 tells you which way a problem of a given size will go:
 
