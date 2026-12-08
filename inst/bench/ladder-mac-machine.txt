@@ -1,7 +1,10 @@
+Darwin 27.2.0 arm64
 Apple M1 Pro
+10
 17179869184
 R version 4.5.2 (2025-10-31) 
  /opt/homebrew/Cellar/openblas/0.3.31_1/lib/libopenblasp-r0.3.31.dylib 
-Sun Dec  6 11:04:06 PST 2026
-11:04  up 24 days,  3:32, 5 users, load averages: 12.76 9.08 9.88
-Sun Dec  6 11:14:14 PST 2026
+start: Mon Dec  7 17:27:56 PST 2026
+17:27  up 25 days,  9:56, 6 users, load averages: 7.62 9.04 10.14
+end: Mon Dec  7 17:40:09 PST 2026
+17:40  up 25 days, 10:08, 6 users, load averages: 5.30 5.31 6.97

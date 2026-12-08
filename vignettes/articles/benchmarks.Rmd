@@ -159,9 +159,9 @@ stopifnot(all(names(lad_tasks) %in% lad$task),
 The same tasks on the Mac at each size from 1,000 rows up, with the
 default settings a user gets. A dot marks a size that was not run because
 it does not fit in this Mac's 16 GB of memory. `dist()` stops earliest
-because it returns rows^2^ / 2 distances. The Mac was busy with other
-work during the run, so the figures are rough: `filter()`, which runs on
-one thread in both tables, differs between them by up to half.
+because it returns rows^2^ / 2 distances. At each size base R and
+`blockqr` were timed in turn on the same data, three times or more, and
+the table compares the median times.
 
 One thread:
 
@@ -169,7 +169,7 @@ One thread:
 lad_table("1")
 ```
 
-All cores (8 BLAS threads; this build has no OpenMP, so `filter()`,
+All cores (10 BLAS threads; this build has no OpenMP, so `filter()`,
 `acf()` and `scale()` still run on one thread):
 
 ```{r ladder-all}
@@ -178,12 +178,9 @@ lad_table("all")
 
 * `lm()`, `glm()` and `qr()` show 1.0x up to 10,000 rows because fits
   that small are passed to base R.
-* `glm()` at 1,000,000 rows shows 0.9x and 0.6x. That is load on the
-  machine, not the code: repeated five times in alternation, each took
-  between 12 and 31 seconds, and the fastest runs were equal (12.2 s for
-  base R, 12.8 s for `blockqr`). With 100 columns a fit this tall gains
-  nothing from the blocked code; the examples above use 200 columns or
-  more.
+* At 1,000,000 rows the model fits gain little (1.0x to 1.3x): with
+  100 columns a fit this tall has little for the blocked code to work
+  on. The examples above use 200 columns or more.
 
 ## When it does not help
 
