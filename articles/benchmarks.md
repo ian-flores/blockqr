@@ -52,50 +52,46 @@ The same tasks on the Mac at each size from 1,000 rows up, with the
 default settings a user gets. A dot marks a size that was not run
 because it does not fit in this Mac’s 16 GB of memory.
 [`dist()`](https://rdrr.io/r/stats/dist.html) stops earliest because it
-returns rows² / 2 distances. The Mac was busy with other work during the
-run, so the figures are rough:
-[`filter()`](https://rdrr.io/r/stats/filter.html), which runs on one
-thread in both tables, differs between them by up to half.
+returns rows² / 2 distances. At each size base R and `blockqr` were
+timed in turn on the same data, three times or more, and the table
+compares the median times.
 
 One thread:
 
 | task                        |   1K |  10K | 100K |   1M |  10M | 100M |
 |:----------------------------|-----:|-----:|-----:|-----:|-----:|-----:|
 | lm(), 100 columns           | 1.0x | 1.0x | 1.3x | 1.3x |    . |    . |
-| glm() logistic, 100 columns | 1.1x | 1.0x | 1.2x | 0.9x |    . |    . |
-| qr(), 100 columns           | 1.0x | 1.0x | 1.4x | 1.4x |    . |    . |
-| cor(), 100 columns          | 6.7x | 8.0x | 8.2x | 8.0x |    . |    . |
-| dist(), 100 columns         |  12x |  19x |    . |    . |    . |    . |
-| scale(), 10 columns         | 6.0x | 7.1x | 7.7x | 5.7x |  13x |    . |
-| acf(), 1,000 lags           | 3.7x |  17x |  19x |  15x | 7.5x |    . |
-| filter(), 101 terms         | 3.1x | 6.1x |  12x |  12x | 7.9x | 3.2x |
+| glm() logistic, 100 columns | 1.0x | 1.0x | 1.2x | 1.0x |    . |    . |
+| qr(), 100 columns           | 1.0x | 1.0x | 1.4x | 1.3x |    . |    . |
+| cor(), 100 columns          | 7.1x | 8.0x | 8.0x | 8.1x |    . |    . |
+| dist(), 100 columns         |  13x |  19x |    . |    . |    . |    . |
+| scale(), 10 columns         | 6.4x | 6.6x | 7.4x | 6.8x | 7.7x |    . |
+| acf(), 1,000 lags           | 3.7x |  17x |  21x |  14x | 7.7x |    . |
+| filter(), 101 terms         | 3.0x | 6.7x | 7.9x | 7.6x | 7.4x | 7.6x |
 
-All cores (8 BLAS threads; this build has no OpenMP, so
+All cores (10 BLAS threads; this build has no OpenMP, so
 [`filter()`](https://rdrr.io/r/stats/filter.html),
 [`acf()`](https://rdrr.io/r/stats/acf.html) and
 [`scale()`](https://rdrr.io/r/base/scale.html) still run on one thread):
 
 | task                        |   1K |  10K | 100K |   1M |  10M | 100M |
 |:----------------------------|-----:|-----:|-----:|-----:|-----:|-----:|
-| lm(), 100 columns           | 1.0x | 1.0x | 4.4x | 1.1x |    . |    . |
-| glm() logistic, 100 columns | 1.0x | 1.1x | 3.1x | 0.6x |    . |    . |
-| qr(), 100 columns           | 1.0x | 0.9x | 5.0x | 1.2x |    . |    . |
-| cor(), 100 columns          | 6.6x | 8.1x | 7.9x | 6.9x |    . |    . |
-| dist(), 100 columns         |  18x |  31x |    . |    . |    . |    . |
-| scale(), 10 columns         | 6.7x | 7.3x | 7.4x | 6.2x |  11x |    . |
-| acf(), 1,000 lags           | 3.3x |  18x |  19x |  15x | 7.2x |    . |
-| filter(), 101 terms         | 2.9x | 7.0x | 8.0x | 6.6x | 6.5x | 2.4x |
+| lm(), 100 columns           | 1.0x | 1.0x | 5.2x | 1.2x |    . |    . |
+| glm() logistic, 100 columns | 1.0x | 1.0x | 4.3x | 1.1x |    . |    . |
+| qr(), 100 columns           | 1.0x | 1.0x | 6.0x | 1.3x |    . |    . |
+| cor(), 100 columns          | 7.0x | 7.9x | 7.9x | 8.3x |    . |    . |
+| dist(), 100 columns         |  26x |  38x |    . |    . |    . |    . |
+| scale(), 10 columns         | 6.3x | 6.6x | 7.3x | 6.8x | 8.4x |    . |
+| acf(), 1,000 lags           | 3.6x |  17x |  20x |  14x | 7.6x |    . |
+| filter(), 101 terms         | 2.9x | 6.7x | 7.6x | 7.6x | 7.6x | 7.4x |
 
 - [`lm()`](https://rdrr.io/r/stats/lm.html),
   [`glm()`](https://rdrr.io/r/stats/glm.html) and
   [`qr()`](https://rdrr.io/r/base/qr.html) show 1.0x up to 10,000 rows
   because fits that small are passed to base R.
-- [`glm()`](https://rdrr.io/r/stats/glm.html) at 1,000,000 rows shows
-  0.9x and 0.6x. That is load on the machine, not the code: repeated
-  five times in alternation, each took between 12 and 31 seconds, and
-  the fastest runs were equal (12.2 s for base R, 12.8 s for `blockqr`).
-  With 100 columns a fit this tall gains nothing from the blocked code;
-  the examples above use 200 columns or more.
+- At 1,000,000 rows the model fits gain little (1.0x to 1.3x): with 100
+  columns a fit this tall has little for the blocked code to work on.
+  The examples above use 200 columns or more.
 
 ## When it does not help
 
