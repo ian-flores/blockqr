@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:07.032
+Base R's numerical code is exact and simple, but it tends to handle one small piece of data at a time.
+
+00:00:07.032 --> 00:00:12.140
+Processors do better with a lot of arithmetic on data they already have close by.
+
+00:00:13.140 --> 00:00:16.571
+Take the QR decomposition, which lm() is built on.
+
+00:00:16.571 --> 00:00:22.061
+Base R finishes one column, then updates every column to its right, and repeats.
+
+00:00:22.481 --> 00:00:29.007
+blockqr saves up the updates from 32 columns, then applies them all in one matrix multiplication.
+
+00:00:30.007 --> 00:00:35.277
+The hard part is that R also decides, column by column, whether to keep each one.
+
+00:00:35.277 --> 00:00:39.245
+That decision needs the updates blockqr has been putting off.
+
+00:00:39.665 --> 00:00:44.602
+So blockqr brings just the next column up to date and gives it R's own test.
+
+00:00:44.602 --> 00:00:50.058
+If almost nothing is left of it, the column moves to the end, the same as in base R.
+
+00:00:51.058 --> 00:00:56.362
+Kendall's correlation counts how many pairs of rows two variables put in opposite order.
+
+00:00:56.362 --> 00:00:58.834
+In this picture, those are the crossings.
+
+00:00:59.254 --> 00:01:00.852
+Base R checks every pair.
+
+00:01:00.852 --> 00:01:08.522
+blockqr sorts, and counts the crossings as the sort removes them, so it gets exactly the same number with far less work.
+
+00:01:09.522 --> 00:01:13.789
+Autocorrelation compares a series with a shifted copy of itself.
+
+00:01:13.789 --> 00:01:16.255
+Base R does that one shift at a time.
+
+00:01:16.255 --> 00:01:20.655
+blockqr uses a Fourier transform, which gives every shift at once.
+
+00:01:21.655 --> 00:01:26.288
+Filters work out 256 outputs side by side, where base R does one.
+
+00:01:26.288 --> 00:01:32.631
+And scale() makes a single pass over each column, without copying the data at every step.
+
+00:01:33.631 --> 00:01:37.366
+Some of these fast formulas can lose digits on awkward data.
+
+00:01:37.366 --> 00:01:43.343
+When that would happen, blockqr recomputes the value directly, so you still get base R's answer.
