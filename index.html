@@ -13,7 +13,7 @@
 <link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><link href="extra.css" rel="stylesheet">
-<meta property="og:title" content="Faster Drop-in Replacements for Base R Numerical Routines">
+<script src="extra.js"></script><meta property="og:title" content="Faster Drop-in Replacements for Base R Numerical Routines">
 <meta name="description" content="Faster versions of numerical routines in base R that return the same results. A blocked Householder QR (orthogonal-triangular) decomposition built on level-3 BLAS (Basic Linear Algebra Subprograms) matrix-matrix operations reproduces the limited column pivoting, rank decisions and storage format of the LINPACK (Linear Algebra Package) routine dqrdc2 that base R uses in qr(), lm.fit() and glm.fit(), so results can be passed unchanged to qr.coef(), qr.qty() and related functions. blm() is a drop-in for lm() that returns genuine &quot;lm&quot; objects, and bqr_glm.fit() is a fitting method for glm(). bcor(), bcov() and bvar() replace cor(), cov() and var(), forming all cross products with one level-3 BLAS call while keeping base Rs missing-value handling, and bdist() replaces dist() with cache-tiled, optionally multithreaded (OpenMP) kernels. bscale(), bacf() and bfilter() replace scale(), acf() (using fast Fourier transforms) and filter(). The LINPACK' routine is described in Dongarra et al. (1979, ISBN:0-89871-172-X); blocking follows Schreiber and Van Loan (1989) &lt;doi:10.1137/0910005&gt;.">
 <meta property="og:description" content="Faster versions of numerical routines in base R that return the same results. A blocked Householder QR (orthogonal-triangular) decomposition built on level-3 BLAS (Basic Linear Algebra Subprograms) matrix-matrix operations reproduces the limited column pivoting, rank decisions and storage format of the LINPACK (Linear Algebra Package) routine dqrdc2 that base R uses in qr(), lm.fit() and glm.fit(), so results can be passed unchanged to qr.coef(), qr.qty() and related functions. blm() is a drop-in for lm() that returns genuine &quot;lm&quot; objects, and bqr_glm.fit() is a fitting method for glm(). bcor(), bcov() and bvar() replace cor(), cov() and var(), forming all cross products with one level-3 BLAS call while keeping base Rs missing-value handling, and bdist() replaces dist() with cache-tiled, optionally multithreaded (OpenMP) kernels. bscale(), bacf() and bfilter() replace scale(), acf() (using fast Fourier transforms) and filter(). The LINPACK' routine is described in Dongarra et al. (1979, ISBN:0-89871-172-X); blocking follows Schreiber and Van Loan (1989) &lt;doi:10.1137/0910005&gt;.">
 </head>
@@ -71,6 +71,8 @@
 <!-- badges: start -->
 
 <p><strong>Faster drop-ins for base R’s number crunching: same results, often 5-50x faster.</strong></p>
+<p><a href="https://ian-flores.github.io/blockqr/blockqr-explainer.mp4"><img src="https://ian-flores.github.io/blockqr/blockqr-explainer.jpg" alt="Watch the two-minute explainer: cor() and bcor() race on 10,000 rows by 1,000 columns; bcor() finishes in 0.46 seconds"></a></p>
+<p><em>Two-minute explainer, with sound: why base R is slow here, what <code>blockqr</code> does instead, and two timed examples.</em></p>
 <p>Much of base R’s numerical core works one column, one pair or one lag at a time, which an optimized BLAS and extra CPU cores barely help. <code>blockqr</code> does the same computations in a form modern hardware runs fast. Each function takes the same arguments as the one it replaces and returns the same result, including <code>NA</code> handling, attributes, errors and warnings:</p>
 <table class="table">
 <thead><tr>
@@ -116,12 +118,17 @@
 <div class="section level2">
 <h2 id="usage">Usage<a class="anchor" aria-label="anchor" href="#usage"></a>
 </h2>
-<p><code>blockqr</code> contains C code, so installing it from GitHub builds it from source and needs a compiler: Rtools on Windows, the Xcode command line tools on macOS (<code>xcode-select --install</code>), and the usual build tools (e.g. <code>r-base-dev</code>) on Linux.</p>
+<p>Install <code>blockqr</code> from <a href="https://ian-flores.r-universe.dev/blockqr" class="external-link">R-universe</a>, which has prebuilt binaries for Windows and macOS, so no compiler is needed there. On Linux this command builds from source and needs the usual build tools (e.g. <code>r-base-dev</code>):</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"blockqr"</span>,</span>
+<span>                 repos <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"https://ian-flores.r-universe.dev"</span>,</span>
+<span>                           <span class="st">"https://cloud.r-project.org"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p>Or install the development version from GitHub. <code>blockqr</code> contains C code, so this builds it from source and needs a compiler: Rtools on Windows, the Xcode command line tools on macOS (<code>xcode-select --install</code>), and the usual build tools (e.g. <code>r-base-dev</code>) on Linux.</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
-<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"ian-flores/blockqr"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ian-flores.github.io/blockqr/">blockqr</a></span><span class="op">)</span></span>
+<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"ian-flores/blockqr"</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ian-flores.github.io/blockqr/">blockqr</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/blm.html">blm</a></span><span class="op">(</span><span class="va">mpg</span> <span class="op">~</span> <span class="va">wt</span> <span class="op">+</span> <span class="va">hp</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">cyl</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">mtcars</span><span class="op">)</span>           <span class="co"># lm()</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm</a></span><span class="op">(</span><span class="va">am</span> <span class="op">~</span> <span class="va">wt</span> <span class="op">+</span> <span class="va">hp</span>, family <span class="op">=</span> <span class="va">binomial</span>, data <span class="op">=</span> <span class="va">mtcars</span>,</span>
@@ -199,7 +206,7 @@
 <h2 id="use-it-in-packages-you-already-have">Use it in packages you already have<a class="anchor" aria-label="anchor" href="#use-it-in-packages-you-already-have"></a>
 </h2>
 <p>Other packages call <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code> and <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> themselves, and you cannot edit them. One call switches them all for the session:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">blockqr</span><span class="fu">::</span><span class="fu"><a href="reference/blockqr_enable.html">blockqr_enable</a></span><span class="op">(</span><span class="op">)</span>    <span class="co"># lm(), glm(), qr(), cor(), dist(), ... now run blockqr</span></span>
 <span><span class="fu">blockqr</span><span class="fu">::</span><span class="fu"><a href="reference/blockqr_enable.html">blockqr_disable</a></span><span class="op">(</span><span class="op">)</span>   <span class="co"># back to base R</span></span></code></pre></div>
 <p>Put the first line in your <code>.Rprofile</code> to have it on in every session. <a href="https://ian-flores.github.io/blockqr/articles/blockqr.html#everywhere-at-once-blockqr_enable">Get started</a> shows how to check that a call went through <code>blockqr</code>, and what is not covered.</p>
@@ -301,6 +308,7 @@
 <h2 data-toc-skip>Dev status</h2>
 <ul class="list-unstyled">
 <li><a href="https://github.com/ian-flores/blockqr/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/ian-flores/blockqr/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a></li>
+<li><a href="https://ian-flores.r-universe.dev/blockqr" class="external-link"><img src="https://ian-flores.r-universe.dev/blockqr/badges/version" alt="R-universe"></a></li>
 </ul>
 </div>
 

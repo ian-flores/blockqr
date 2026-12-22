@@ -81,9 +81,9 @@ complete
 #> # A tibble: 3 × 4
 #>   stocks  base   fast speedup
 #>    <dbl> <dbl>  <dbl>   <dbl>
-#> 1    250 0.365 0.0150    24.3
-#> 2    500 1.44  0.0430    33.4
-#> 3   1000 5.70  0.123     46.3
+#> 1    250 0.143 0.0100    14.3
+#> 2    500 0.574 0.0340    16.9
+#> 3   1000 2.23  0.0880    25.4
 ```
 
 Every size gives the same matrix as
@@ -98,7 +98,7 @@ r_fast <- bcor(returns)
 all.equal(r_base, r_fast)
 #> [1] TRUE
 max(abs(r_base - r_fast))
-#> [1] 3.330669e-16
+#> [1] 4.440892e-16
 ```
 
 ## Stocks listed partway through
@@ -136,11 +136,11 @@ pairwise <- do.call(rbind, lapply(sizes, function(p) {
 }))
 pairwise
 #> # A tibble: 3 × 4
-#>   stocks   base   fast speedup
-#>    <dbl>  <dbl>  <dbl>   <dbl>
-#> 1    250  0.625 0.0590    10.6
-#> 2    500  2.58  0.190     13.6
-#> 3   1000 10.3   0.663     15.6
+#>   stocks  base   fast speedup
+#>    <dbl> <dbl>  <dbl>   <dbl>
+#> 1    250 0.382 0.0360    10.6
+#> 2    500 1.57  0.108     14.5
+#> 3   1000 6.53  0.347     18.8
 ```
 
 Again the answers agree with [`cor()`](https://rdrr.io/r/stats/cor.html)

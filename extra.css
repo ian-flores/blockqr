@@ -10,3 +10,4 @@ table th { border-bottom: 2px solid #2b1f12 !important; font-weight: 600; }
 table td, table th { padding: 0.35rem 0.75rem !important; }
 .contents > p > strong:first-child { color: #9c3d2a; }
 footer { border-top: 1px solid #dcc8a4; color: #6b5a45; }
+video.explainer { display: block; width: 100%; aspect-ratio: 16 / 9; border: 1px solid #dcc8a4; }
