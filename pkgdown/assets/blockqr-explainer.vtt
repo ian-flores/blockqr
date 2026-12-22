@@ -1,0 +1,52 @@
+WEBVTT
+
+00:00.500 --> 00:03.585
+This is R, correlating a thousand columns of data.
+
+00:04.759 --> 00:08.464
+blockqr is already done. Base R is still working on it.
+
+00:11.585 --> 00:14.213
+Same answer. About sixteen times faster.
+
+00:15.213 --> 00:21.060
+Here's why. Base R takes the columns two at a time. One pair, one number. Then the next pair.
+
+00:21.410 --> 00:24.898
+With a thousand columns, that's half a million trips through the data.
+
+00:25.598 --> 00:35.098
+blockqr centers each column once, then gets every pair from a single matrix multiplication. That's the one operation your math library is best at.
+
+00:36.098 --> 00:44.587
+Regression has the same problem. Base R works through the matrix one column at a time, and updates everything to the right at every step.
+
+00:45.087 --> 00:49.773
+blockqr saves up 32 columns of work, then applies it all in one go.
+
+00:50.773 --> 00:56.762
+R does ship a faster QR already. But it shuffles your columns, so lm() can't use it.
+
+00:57.362 --> 01:05.528
+blockqr follows base R's own rules. When a column is redundant, it drops the same one, and gives you the same coefficients.
+
+01:06.528 --> 01:14.692
+One more example. Say you want to group 5,000 customers by how they shop. First, R needs the distance between every pair.
+
+01:16.582 --> 01:20.245
+blockqr already has its tree. Base R is still measuring.
+
+01:20.645 --> 01:22.868
+Same tree, in about a third of the time.
+
+01:23.868 --> 01:30.857
+On a single thread, the speedup runs from about 2x for a linear model, to 29x for autocorrelation.
+
+01:31.857 --> 01:39.813
+And you don't have to rewrite your code. One line switches base R over for the whole session, even inside packages you already use.
+
+01:40.413 --> 01:49.031
+Two things to know. Small problems still go to base R. And model fits only speed up with an optimized math library, like OpenBLAS.
+
+01:50.031 --> 01:54.593
+blockqr. Install it from R-universe, and try it on your slowest script.
