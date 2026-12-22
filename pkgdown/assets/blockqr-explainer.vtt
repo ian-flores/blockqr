@@ -48,5 +48,5 @@ And you don't have to rewrite your code. One line switches base R over for the w
 01:40.413 --> 01:49.031
 Two things to know. Small problems still go to base R. And model fits only speed up with an optimized math library, like OpenBLAS.
 
-01:50.031 --> 01:54.251
-blockqr. Install it from GitHub, and try it on your slowest script.
+01:50.031 --> 01:54.593
+blockqr. Install it from R-universe, and try it on your slowest script.

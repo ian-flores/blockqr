@@ -2,6 +2,7 @@
 
 <!-- badges: start -->
 [![R-CMD-check](https://github.com/ian-flores/blockqr/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/ian-flores/blockqr/actions/workflows/R-CMD-check.yaml)
+[![R-universe](https://ian-flores.r-universe.dev/blockqr/badges/version)](https://ian-flores.r-universe.dev/blockqr)
 <!-- badges: end -->
 
 **Faster drop-ins for base R's number crunching: same results, often 5-50x faster.**
@@ -30,15 +31,28 @@ Small inputs are passed straight to base R, so they run exactly as before.
 
 ## Usage
 
-`blockqr` contains C code, so installing it from GitHub builds it from
-source and needs a compiler: Rtools on Windows, the Xcode command line
-tools on macOS (`xcode-select --install`), and the usual build tools
-(e.g. `r-base-dev`) on Linux.
+Install `blockqr` from [R-universe](https://ian-flores.r-universe.dev/blockqr),
+which has prebuilt binaries for Windows and macOS, so no compiler is needed
+there. On Linux this command builds from source and needs the usual build
+tools (e.g. `r-base-dev`):
+
+```r
+install.packages("blockqr",
+                 repos = c("https://ian-flores.r-universe.dev",
+                           "https://cloud.r-project.org"))
+```
+
+Or install the development version from GitHub. `blockqr` contains C code,
+so this builds it from source and needs a compiler: Rtools on Windows, the
+Xcode command line tools on macOS (`xcode-select --install`), and the usual
+build tools (e.g. `r-base-dev`) on Linux.
 
 ```r
 # install.packages("remotes")
 remotes::install_github("ian-flores/blockqr")
+```
 
+```r
 library(blockqr)
 
 fit <- blm(mpg ~ wt + hp + factor(cyl), data = mtcars)           # lm()
