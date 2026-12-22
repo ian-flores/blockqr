@@ -1,0 +1,49 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:08.071
+A retailer describes each customer with a hundred numbers, such as what they buy, how often they visit and how full the basket is.
+
+00:00:08.491 --> 00:00:13.441
+To put similar customers together, R first needs the distance between every pair of them.
+
+00:00:14.441 --> 00:00:17.997
+Double the customers, and there are four times as many pairs.
+
+00:00:17.997 --> 00:00:20.621
+Six thousand customers make eighteen million.
+
+00:00:21.041 --> 00:00:23.653
+Base R takes about two seconds for those.
+
+00:00:23.653 --> 00:00:26.266
+blockqr takes six hundredths of a second.
+
+00:00:27.266 --> 00:00:33.116
+What comes back is an ordinary dist object, so it goes straight into hclust().
+
+00:00:33.116 --> 00:00:39.342
+Cut into six groups, the tree puts 3,983 of 4,000 customers with the right segment.
+
+00:00:40.342 --> 00:00:44.203
+The same distances give you each customer's nearest neighbors.
+
+00:00:44.203 --> 00:00:48.563
+Take the ten closest, and see which segment is most common among them.
+
+00:00:48.563 --> 00:00:51.116
+In this run that was right for all 4,000.
+
+00:00:52.116 --> 00:00:53.719
+Missing values cost more.
+
+00:00:53.719 --> 00:00:59.103
+With one percent of the numbers gone, the gain on this Mac drops from 35 times to 9.
+
+00:00:59.103 --> 00:01:03.974
+On some machines, with only a hundred features, there may be no gain at all.
+
+00:01:04.974 --> 00:01:07.746
+And the result still has to fit in memory.
+
+00:01:07.746 --> 00:01:13.488
+Distances for twenty thousand customers take 1.6 gigabytes, whichever function you use.

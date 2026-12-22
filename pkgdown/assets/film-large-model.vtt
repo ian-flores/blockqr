@@ -1,0 +1,40 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:05.900
+This model explains daily sales at three hundred stores, using a hundred thousand store-days.
+
+00:00:06.320 --> 00:00:08.562
+Each store gets its own column.
+
+00:00:08.562 --> 00:00:16.444
+With the season, the weekday and the price added, that's 325 columns, and 97 percent of the entries are zero.
+
+00:00:17.444 --> 00:00:23.146
+On one core, lm() takes a little over three seconds, and blm() takes about one and a third.
+
+00:00:23.566 --> 00:00:31.015
+With all ten cores, blm() gets faster. lm() gets slower, because its steps are too small to be worth sharing out.
+
+00:00:32.015 --> 00:00:35.296
+Real models often have columns that repeat each other.
+
+00:00:35.296 --> 00:00:40.582
+This one says which stores ran a promotion, and the store columns already contain that.
+
+00:00:41.002 --> 00:00:44.493
+lm() can't estimate it separately, so it reports NA.
+
+00:00:44.493 --> 00:00:48.386
+blm() does the same, and the other coefficients all match.
+
+00:00:49.386 --> 00:00:53.034
+A logistic regression repeats the fit until it settles.
+
+00:00:53.034 --> 00:00:57.411
+This one takes six rounds, and blockqr saves time in each of them.
+
+00:00:58.411 --> 00:01:01.796
+None of this helps a model with only a few columns.
+
+00:01:01.796 --> 00:01:06.441
+blm() hands those to lm()'s own code, and they run at the usual speed.

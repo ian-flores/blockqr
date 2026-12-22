@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:07.470
+A risk analyst has twenty years of daily returns for a thousand stocks, and needs the correlation between every pair.
+
+00:00:07.890 --> 00:00:09.560
+That's about half a million pairs.
+
+00:00:10.560 --> 00:00:13.099
+Base R takes a little over three seconds.
+
+00:00:13.099 --> 00:00:19.044
+blockqr takes about an eighth of a second, and the two results agree to fourteen decimal places.
+
+00:00:20.044 --> 00:00:21.442
+Real histories have gaps.
+
+00:00:21.442 --> 00:00:27.034
+Here, three hundred of the stocks were listed partway through, and a few scattered days are missing.
+
+00:00:27.454 --> 00:00:36.807
+Only 129 of the 5,000 days have a return for every stock, so keeping just the complete days would throw away nearly everything.
+
+00:00:37.227 --> 00:00:41.281
+Instead, each pair of stocks uses the days when both of them traded.
+
+00:00:42.281 --> 00:00:45.615
+That takes more arithmetic, so the gain is smaller.
+
+00:00:45.615 --> 00:00:50.649
+Base R needs a little over five seconds, and blockqr about six tenths of one.
+
+00:00:51.649 --> 00:00:53.204
+The result is ready to use.
+
+00:00:53.204 --> 00:00:55.737
+In this order, you can't see much structure.
+
+00:00:55.737 --> 00:01:00.689
+Cluster it, and the ten sectors come apart, with all thousand stocks in the right one.
+
+00:01:01.689 --> 00:01:07.300
+With only a few columns there's little time to save, and very small calls go straight to base R.
