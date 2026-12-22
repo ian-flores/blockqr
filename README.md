@@ -6,6 +6,11 @@
 
 **Faster drop-ins for base R's number crunching: same results, often 5-50x faster.**
 
+[![Watch the two-minute explainer: cor() and bcor() race on 10,000 rows by 1,000 columns; bcor() finishes in 0.46 seconds](https://ian-flores.github.io/blockqr/blockqr-explainer.jpg)](https://ian-flores.github.io/blockqr/blockqr-explainer.mp4)
+
+*Two-minute explainer, with sound: why base R is slow here, what `blockqr`
+does instead, and two timed examples.*
+
 Much of base R's numerical core works one column, one pair or one lag at
 a time, which an optimized BLAS and extra CPU cores barely help. `blockqr`
 does the same computations in a form modern hardware runs fast. Each
