@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:04.865
+How fast blockqr runs depends on two things outside the package.
+
+00:00:04.865 --> 00:00:08.063
+Both come from how your copy of R was installed.
+
+00:00:09.063 --> 00:00:13.551
+The first is the BLAS, the library R calls for matrix arithmetic.
+
+00:00:13.551 --> 00:00:15.277
+R ships with a plain one.
+
+00:00:15.277 --> 00:00:22.043
+OpenBLAS, Apple Accelerate and Intel MKL do the same arithmetic with code tuned for the processor.
+
+00:00:22.463 --> 00:00:24.825
+Model fits get all their speed from it.
+
+00:00:24.825 --> 00:00:28.216
+With the plain one, blockqr leaves those fits to base R.
+
+00:00:29.216 --> 00:00:32.227
+To see which one you have, ask R for its session info.
+
+00:00:32.647 --> 00:00:38.802
+If the file name mentions openblas, vecLib, Accelerate or mkl, it's an optimized one.
+
+00:00:38.802 --> 00:00:41.844
+If it only says Rblas, it's the plain one.
+
+00:00:42.844 --> 00:00:47.723
+On a Mac with R from CRAN, you can switch with two lines in the terminal.
+
+00:00:47.723 --> 00:00:50.797
+On Ubuntu and Debian, you install one package.
+
+00:00:50.797 --> 00:00:55.877
+On Windows there's no supported way, but you can run R under Linux with WSL.
+
+00:00:56.877 --> 00:01:02.528
+The second is OpenMP, which lets a package's own code share a loop between several cores.
+
+00:01:02.948 --> 00:01:04.802
+On Linux it's normally there.
+
+00:01:04.802 --> 00:01:10.812
+On a Mac, a package built from source usually goes without it, so this work stays on one core.
+
+00:01:10.812 --> 00:01:12.731
+It's still faster than base R.
+
+00:01:13.731 --> 00:01:15.228
+Here's who uses what.
+
+00:01:15.228 --> 00:01:20.720
+Models need the optimized BLAS, and ordinary correlations run faster with it.
+
+00:01:20.720 --> 00:01:24.429
+Distances, filters and rank correlations use OpenMP.
+
+00:01:24.429 --> 00:01:27.282
+Autocorrelation and scaling use neither.
+
+00:01:27.702 --> 00:01:31.786
+Whichever you have, the results stay the same, apart from the last digits.

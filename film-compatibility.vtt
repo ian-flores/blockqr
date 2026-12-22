@@ -1,0 +1,55 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:03.842
+blockqr is meant to change the speed and nothing else.
+
+00:00:03.842 --> 00:00:07.144
+This is what stays the same, and what can still differ.
+
+00:00:08.144 --> 00:00:12.055
+Missing values, names, errors and warnings match base R.
+
+00:00:12.055 --> 00:00:17.851
+A linear model drops the same redundant columns, and you get back a real lm object.
+
+00:00:18.851 --> 00:00:20.796
+Most values agree to rounding.
+
+00:00:20.796 --> 00:00:25.528
+This is one correlation from each, as the computer stores it, in 64 bits.
+
+00:00:25.528 --> 00:00:30.259
+Two of the bits differ, which is a change in the sixteenth decimal place.
+
+00:00:30.679 --> 00:00:34.796
+It happens because blockqr adds the same numbers in a different order.
+
+00:00:35.216 --> 00:00:41.188
+Scaling, filtering, Kendall's correlation and most kinds of distance give base R's exact bits.
+
+00:00:42.188 --> 00:00:43.902
+That matters in two places.
+
+00:00:43.902 --> 00:00:48.472
+If your code compares results with identical(), use all.equal() instead.
+
+00:00:48.472 --> 00:00:53.995
+And if two distances are tied, the last bit can decide which pair hclust() joins first.
+
+00:00:54.995 --> 00:00:59.047
+When columns are almost copies of each other, both lose digits.
+
+00:00:59.047 --> 00:01:06.830
+On the Longley data, a well-known hard case, blockqr ends up about forty times further from the exact answer than base R.
+
+00:01:06.830 --> 00:01:09.210
+That's still thirteen correct digits.
+
+00:01:10.210 --> 00:01:18.889
+To check all this, 153,089 comparisons on random inputs were run against base R, and none failed.
+
+00:01:19.309 --> 00:01:25.292
+R's own tests, and those of thirteen other packages, were also run with blockqr swapped in.
+
+00:01:25.292 --> 00:01:28.383
+Where the output changed, it was only rounding.
