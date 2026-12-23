@@ -25,8 +25,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
   // Lengths in seconds. Files are film-<article>.mp4, .jpg and .vtt.
   var films = {
-    "blockqr": 94, "benchmarks": 91, "large-model": 72, "ex-correlation": 72,
-    "ex-clustering": 79, "blas-openmp": 97, "compatibility": 94, "internals": 108
+    "blockqr": 98, "benchmarks": 91, "large-model": 73, "ex-correlation": 73,
+    "ex-clustering": 79, "blas-openmp": 102, "compatibility": 94, "internals": 111
   };
   var page = location.pathname.match(/\/articles\/([^\/]+?)(?:\.html)?$/);
   var header = document.querySelector(".page-header");
