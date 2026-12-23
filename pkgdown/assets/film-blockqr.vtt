@@ -1,64 +1,64 @@
 WEBVTT
 
-00:00:00.600 --> 00:00:03.969
+00:00:00.600 --> 00:00:04.037
 blockqr has faster versions of these base R functions.
 
-00:00:03.969 --> 00:00:09.210
+00:00:04.037 --> 00:00:09.384
 The names are the ones you know with a b in front, and they take the same arguments.
 
-00:00:09.630 --> 00:00:13.423
+00:00:09.804 --> 00:00:13.664
 For a GLM, you keep calling glm() and change the method.
 
-00:00:14.423 --> 00:00:17.023
+00:00:14.664 --> 00:00:17.218
 Here's a small model on the mtcars data.
 
-00:00:17.023 --> 00:00:22.027
+00:00:17.218 --> 00:00:22.134
 The last column, wt2, is made from two of the others, so it adds nothing new.
 
-00:00:22.447 --> 00:00:27.565
+00:00:22.554 --> 00:00:27.834
 blm() drops the same column lm() drops, and all the other coefficients agree.
 
-00:00:27.985 --> 00:00:33.840
+00:00:28.254 --> 00:00:34.765
 What comes back is an ordinary lm object, so summary(), anova() and predict() work as usual.
 
-00:00:34.840 --> 00:00:36.644
+00:00:35.765 --> 00:00:37.650
 The rest work the same way.
 
-00:00:36.644 --> 00:00:38.782
+00:00:37.650 --> 00:00:39.885
 Rank correlations gain the most.
 
-00:00:38.782 --> 00:00:44.727
+00:00:39.885 --> 00:00:46.099
 To get Kendall's tau, base R compares every pair of rows, and blockqr sorts them instead.
 
-00:00:45.727 --> 00:00:47.929
+00:00:47.099 --> 00:00:49.326
 You can also leave your code as it is.
 
-00:00:47.929 --> 00:00:53.783
+00:00:49.326 --> 00:00:55.243
 blockqr_enable() switches the functions for the whole session, so the packages you load use them too.
 
-00:00:54.203 --> 00:00:58.394
+00:00:55.663 --> 00:01:00.532
 cor.test() is base R's own function, and it calls cor() inside.
 
-00:00:58.394 --> 00:01:00.390
+00:01:00.532 --> 00:01:02.850
 Now that call goes to blockqr.
 
-00:01:00.810 --> 00:01:05.899
+00:01:03.270 --> 00:01:08.678
 A small input still goes to base R, and blockqr_disable() puts everything back.
 
-00:01:06.899 --> 00:01:10.541
+00:01:09.678 --> 00:01:13.376
 For model fits, the choice depends on the size of the problem.
 
-00:01:10.541 --> 00:01:14.360
+00:01:13.376 --> 00:01:17.253
 Each square here is one size, and the blue ones use the new code.
 
-00:01:14.780 --> 00:01:18.002
+00:01:17.673 --> 00:01:21.005
 A thousand rows by ten columns stays with base R.
 
-00:01:18.002 --> 00:01:20.830
+00:01:21.005 --> 00:01:23.929
 A hundred thousand by five hundred doesn't.
 
-00:01:21.830 --> 00:01:26.164
+00:01:24.929 --> 00:01:29.607
 Model fits also need an optimized math library, such as OpenBLAS.
 
-00:01:26.164 --> 00:01:28.964
+00:01:29.607 --> 00:01:32.629
 This line shows which one your R is using.
