@@ -1,0 +1,31 @@
+<header class="masthead">
+  <a class="wordmark" id="blockqr" href="{{#site}}{{root}}{{/site}}index.html">
+    <svg aria-hidden="true" width="31" height="31" viewBox="0 0 32 32">
+      <path fill="#12625d" d="M0 0H9V9H0ZM11 0H20V9H11ZM22 0H31V9H22ZM11 11H20V20H11ZM22 11H31V20H22ZM22 22H31V31H22Z"/>
+      <path fill="#ad4024" d="M0 11H9V20H0ZM0 22H9V31H0ZM11 22H20V31H11Z"/>
+    </svg>
+    {{#package}}{{name}}<small>{{version}}</small>{{/package}}
+  </a>
+  <nav aria-label="Main" id="navbar">
+    <div class="site-navbar">
+      <ul>
+        <li class="nav-item"><a href="{{^index}}{{#site}}{{root}}{{/site}}index.html{{/index}}#try">Get started</a></li>
+        <li class="nav-item"><a href="{{#site}}{{root}}{{/site}}reference/index.html">Reference</a></li>
+        <li class="nav-item"><a href="{{#site}}{{root}}{{/site}}articles/index.html">Articles</a></li>
+        <li class="nav-item"><a href="{{#site}}{{root}}{{/site}}articles/benchmarks.html">Benchmarks</a></li>
+        <li class="nav-item repository"><a href="https://github.com/ian-flores/blockqr">GitHub <span aria-hidden="true">↗</span></a></li>
+      </ul>
+    </div>
+  </nav>
+  <details class="search" hidden>
+    <summary aria-label="Search documentation" title="Search documentation (/)">
+      <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="10" cy="10" r="7"/><path d="M15 15 22 22"/>
+      </svg>
+    </summary>
+    <div role="search">
+      <input id="search-input" class="form-control" type="search" placeholder="Search documentation"
+             aria-label="Search documentation" autocomplete="off" data-search-index="{{#site}}{{root}}{{/site}}search.json">
+    </div>
+  </details>
+</header>

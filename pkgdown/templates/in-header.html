@@ -1,0 +1,9 @@
+{{#includes}}{{{in_header}}}{{/includes}}
+{{#index}}
+<link href="home.css" rel="stylesheet">
+<script defer src="home.js"></script>
+{{/index}}
+{{^index}}
+<link href="{{#site}}{{root}}{{/site}}docs.css" rel="stylesheet">
+<script defer src="{{#site}}{{root}}{{/site}}docs.js"></script>
+{{/index}}

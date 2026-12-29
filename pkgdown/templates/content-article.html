@@ -1,0 +1,37 @@
+{{^as_is}}$for(header-includes)$
+$header-includes$
+$endfor${{/as_is}}
+<main id="main">
+  <div class="article-lead">
+    <div class="page-header">
+      <a class="back-link" href="index.html">← All articles</a>
+      <h1>{{{pagetitle}}}</h1>
+      $if(subtitle)$<h3 data-toc-skip class="subtitle">$subtitle$</h3>$endif$
+      $for(author)$<p>$if(author.name)$$author.name$$else$$author$$endif$</p>$endfor$
+      $if(date)$<p>$date$</p>$endif$
+      {{#source}}<small class="dont-index">{{{.}}}</small>{{/source}}
+      <div class="d-none name"><code>{{filename}}</code></div>
+    </div>
+  </div>
+  <div class="reading">
+    <div class="prose">
+      $for(include-before)$
+      $include-before$
+      $endfor$
+      $if(abstract)$
+      <div class="abstract">$abstract$</div>
+      $endif$
+$body$
+    </div>
+    {{#toc}}
+    <aside>
+      <nav id="toc" aria-label="Table of contents">
+        <h2 data-toc-skip>On this page</h2>
+      </nav>
+    </aside>
+    {{/toc}}
+  </div>
+</main>
+$for(include-after)$
+$include-after$
+$endfor$

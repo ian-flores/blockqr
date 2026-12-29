@@ -1,49 +1,21 @@
 WEBVTT
 
-00:00:00.600 --> 00:00:07.998
-A retailer describes each customer with a hundred numbers, such as what they buy, how often they visit and how full the basket is.
+00:00:00.000 --> 00:00:05.000
+Each row is a simulated customer
+with 100 shopping measurements.
 
-00:00:08.418 --> 00:00:13.218
-To put similar customers together, R first needs the distance between every pair of them.
+00:00:05.000 --> 00:00:10.000
+bdist() computes Euclidean
+distances between rows.
 
-00:00:14.218 --> 00:00:17.624
-Double the customers, and there are four times as many pairs.
+00:00:10.000 --> 00:00:15.000
+The dist object stores each pair
+once. It fits straight into hclust().
 
-00:00:17.624 --> 00:00:20.138
-Six thousand customers make eighteen million.
+00:00:15.000 --> 00:00:21.000
+Ward’s method builds this tree. The drawing
+groups the lowest branches for clarity.
 
-00:00:20.558 --> 00:00:23.154
-Base R takes about two seconds for those.
-
-00:00:23.154 --> 00:00:25.751
-blockqr takes six hundredths of a second.
-
-00:00:26.751 --> 00:00:32.830
-What comes back is an ordinary dist object, so it goes straight into hclust().
-
-00:00:32.830 --> 00:00:39.298
-Cut into six groups, the tree puts 3,983 of 4,000 customers with the right segment.
-
-00:00:40.298 --> 00:00:44.209
-The same distances give you each customer's nearest neighbors.
-
-00:00:44.209 --> 00:00:48.624
-Take the ten closest, and see which segment is most common among them.
-
-00:00:48.624 --> 00:00:51.210
-In this run that was right for all 4,000.
-
-00:00:52.210 --> 00:00:53.812
-Missing values cost more.
-
-00:00:53.812 --> 00:00:59.195
-With one percent of the numbers gone, the gain on this Mac drops from 35 times to 9.
-
-00:00:59.195 --> 00:01:04.065
-On some machines, with only a hundred features, there may be no gain at all.
-
-00:01:05.065 --> 00:01:07.854
-And the result still has to fit in memory.
-
-00:01:07.854 --> 00:01:13.632
-Distances for twenty thousand customers take 1.6 gigabytes, whichever function you use.
+00:00:21.000 --> 00:00:27.000
+Read the six group sizes from left
+to right. They add up to 4,000.

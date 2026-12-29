@@ -1,0 +1,28 @@
+<main id="main">
+  <div class="page-header directory-heading">
+    <h1>Function <em>reference.</em></h1>
+    <p>Find an R function by task, then open its documentation for arguments and examples.</p>
+  </div>
+  <div class="reading">
+    <div class="prose">
+      {{#rows}}
+      {{#title}}<h2 id="{{slug}}">{{{.}}}</h2>{{/title}}
+      {{#subtitle}}<h3>{{{.}}}</h3>{{/subtitle}}
+      {{#desc}}<div class="section-desc">{{{desc}}}</div>{{/desc}}
+      {{#topics}}
+      <div class="function-row">
+        <div class="signatures">
+          {{#aliases}}<a href="{{path}}"><code>{{{.}}}</code></a>{{/aliases}}
+        </div>
+        <div>{{{title}}}</div>
+      </div>
+      {{/topics}}
+      {{/rows}}
+    </div>
+    <aside>
+      <nav id="toc" aria-label="Function groups">
+        <h2 data-toc-skip>Functions by task</h2>
+      </nav>
+    </aside>
+  </div>
+</main>

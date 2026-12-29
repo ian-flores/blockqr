@@ -4,43 +4,17 @@ template:
   bootstrap: 5
   light-switch: false
   bslib:
-    bg: "#fbf6ec"
-    fg: "#2b1f12"
-    primary: "#9c3d2a"
-    secondary: "#6b5a45"
-    border-color: "#dcc8a4"
-    base_font: {google: "Hanken Grotesk"}
-    heading_font: {google: "Fraunces"}
-    code_font: {google: "Space Mono"}
-    code-bg: "#f4ecdc"
-    link-color: "#9c3d2a"
+    bg: "#fcf8ef"
+    fg: "#202c29"
+    primary: "#a2351c"
+    secondary: "#535e57"
+    border-color: "#d7d3c4"
+    base_font: '"Avenir Next", "Trebuchet MS", "Segoe UI", "Liberation Sans", sans-serif'
+    heading_font: '"Iowan Old Style", "Palatino Linotype", Georgia, "Liberation Serif", serif'
+    code_font: 'Menlo, Consolas, "Liberation Mono", monospace'
+    code-bg: "#f3eee1"
+    link-color: "#a2351c"
 
-navbar:
-  structure:
-    left: [intro, reference, benchmarks, articles, news]
-    right: [search, github]
-  components:
-    benchmarks:
-      text: Benchmarks
-      href: articles/benchmarks.html
-    articles:
-      text: Articles
-      menu:
-      - text: "Examples"
-      - text: "A large regression"
-        href: articles/large-model.html
-      - text: "Correlating many variables"
-        href: articles/ex-correlation.html
-      - text: "Clustering many observations"
-        href: articles/ex-clustering.html
-      - text: "---------"
-      - text: "Guides"
-      - text: "OpenBLAS and OpenMP"
-        href: articles/blas-openmp.html
-      - text: Compatibility with base R
-        href: articles/compatibility.html
-      - text: How it works
-        href: articles/internals.html
 redirects:
 - ["articles/why.html", "articles/internals.html"]
 - ["articles/validation.html", "articles/compatibility.html"]
@@ -53,8 +27,11 @@ redirects:
 - ["articles/ex-filter.html", "reference/bfilter.html"]
 
 home:
-  sidebar:
-    structure: [links, license, citation, authors, dev]
+  title: Faster statistics for large matrices in R
+  description: >
+    Compare blockqr with base R on correlation, regression and clustering.
+    Install from R-universe and run the examples on your own machine.
+  sidebar: false
 
 reference:
 - title: Use it everywhere
@@ -92,6 +69,10 @@ reference:
   - blockqr-package
 
 articles:
+- title: Getting started
+  navbar: ~
+  contents:
+  - blockqr
 - title: Examples
   navbar: ~
   contents:

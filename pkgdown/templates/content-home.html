@@ -1,0 +1,103 @@
+<main id="main">
+  <section class="hero" aria-labelledby="headline">
+    <div>
+      <h1 id="headline">Faster statistics<br>for <em>large matrices.</em></h1>
+      <p class="intro">Keep your R formulas and function arguments. Change <code>cor(x)</code>
+        to <code>bcor(x)</code> or <code>lm()</code> to <code>blm()</code>. Small inputs still use base&nbsp;R.</p>
+      <div class="code-heading" id="usage">
+        <span>Install from R-universe</span>
+        <button type="button" data-copy="install" hidden>Copy</button>
+      </div>
+<pre id="install"><code>install.packages("blockqr", repos = c(
+  "https://ian-flores.r-universe.dev",
+  "https://cloud.r-project.org"
+))</code></pre>
+      <p class="note">R 4.1 or later. Linux builds need a compiler.</p>
+    </div>
+
+    <figure>
+      <a class="poster" href="blockqr-explainer.mp4">
+        <img src="blockqr-explainer.jpg" width="1920" height="1080"
+             alt="Play the 32-second comparison of cor and bcor with music">
+      </a>
+      <div class="chart" id="how-much-faster" role="group" aria-label="Median elapsed time">
+        <div class="bar"><span>cor(x)</span><i aria-hidden="true"></i>6.770&nbsp;s</div>
+        <div class="bar"><span>bcor(x)</span><i aria-hidden="true"></i>0.318&nbsp;s</div>
+      </div>
+      <figcaption>
+        <p class="note">10,000 rows × 1,000 columns. Median of three runs on an Apple M1 Pro
+          with one OpenBLAS thread. <code>all.equal()</code> returned <code>TRUE</code>.</p>
+        <div class="figure-links">
+          <a href="blockqr-explainer.R" download="blockqr-explainer.R">Download the timed example</a>
+          <a href="articles/compatibility.html">How close are the results?</a>
+        </div>
+      </figcaption>
+    </figure>
+  </section>
+
+  <section class="lab" id="try" aria-labelledby="where-it-helps">
+    <div>
+      <h2 id="where-it-helps">Try it in R</h2>
+      <p class="intro-examples">Pick a calculation to compare the two calls on your machine.
+        The examples time each call once, then check that the results agree.</p>
+      <div class="choices" role="group" aria-label="Calculation" hidden>
+        <button type="button" aria-controls="correlation">Correlation <code>cor → bcor</code></button>
+        <button type="button" aria-controls="regression">Linear regression <code>lm → blm</code></button>
+        <button type="button" aria-controls="clustering">Clustering <code>dist → bdist</code></button>
+      </div>
+    </div>
+    <div class="examples">
+      <div id="correlation">
+        <div class="code-heading">
+          <span>5,000 rows × 200 columns</span>
+          <button type="button" data-copy="cor-code" hidden>Copy</button>
+        </div>
+<pre id="cor-code"><code>library(blockqr)
+set.seed(42)
+x &lt;- matrix(rnorm(5000 * 200), 5000)
+
+system.time(a &lt;- cor(x))
+system.time(b &lt;- bcor(x))
+all.equal(a, b)</code></pre>
+        <p>The last few digits can differ. Here, <code>all.equal()</code> checks whether the
+          matrices agree within R’s default tolerance.</p>
+        <a href="articles/ex-correlation.html">Try data with missing values →</a>
+      </div>
+      <div id="regression">
+        <div class="code-heading">
+          <span>10,000 rows × 200 predictors</span>
+          <button type="button" data-copy="lm-code" hidden>Copy</button>
+        </div>
+<pre id="lm-code"><code>library(blockqr)
+set.seed(42)
+x &lt;- matrix(rnorm(10000 * 200), 10000)
+y &lt;- rnorm(nrow(x))
+
+system.time(a &lt;- lm(y ~ x))
+system.time(b &lt;- blm(y ~ x))
+all.equal(coef(a), coef(b))</code></pre>
+        <p>Large fits benefit from an optimized BLAS. The fitted object still works with
+          <code>summary()</code> and <code>predict()</code>.</p>
+        <a href="articles/large-model.html">Fit a 300-store model →</a>
+      </div>
+      <div id="clustering">
+        <div class="code-heading">
+          <span>1,500 rows × 80 features</span>
+          <button type="button" data-copy="dist-code" hidden>Copy</button>
+        </div>
+<pre id="dist-code"><code>library(blockqr)
+set.seed(42)
+x &lt;- matrix(rnorm(1500 * 80), 1500)
+
+system.time(a &lt;- dist(x))
+system.time(b &lt;- bdist(x))
+all.equal(as.vector(a), as.vector(b))
+tree &lt;- hclust(b)</code></pre>
+        <p>Pass the result of <code>bdist()</code> directly to <code>hclust()</code>.
+          Both distance objects store one value per pair of rows.</p>
+        <a href="articles/ex-clustering.html">Cluster 4,000 customers →</a>
+      </div>
+    </div>
+  </section>
+  <div role="status" class="visually-hidden" id="home-status"></div>
+</main>

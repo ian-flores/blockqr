@@ -1,0 +1,21 @@
+<main id="main">
+  <div class="page-header directory-heading">
+    <h1>Articles <em>and guides.</em></h1>
+    <p>Follow a worked example, compare timings, or see how blockqr uses your hardware.</p>
+  </div>
+  {{#sections}}
+  <section class="article-group">
+    <h2>{{{title}}}</h2>
+    <ul>
+      {{#contents}}
+      <li>
+        <a class="article-link" href="{{href}}">
+          <span>{{title}}</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </li>
+      {{/contents}}
+    </ul>
+  </section>
+  {{/sections}}
+</main>
