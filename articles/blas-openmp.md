@@ -132,3 +132,5 @@ of each other, so the defaults are usually right.
 [How it
 works](https://ian-flores.github.io/blockqr/articles/internals.md)
 describes the algorithms.
+
+## On this page

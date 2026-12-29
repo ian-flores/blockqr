@@ -107,3 +107,5 @@ Every timing, with other sizes, larger problems and comparisons with
 other packages, is in
 [`inst/bench/`](https://github.com/ian-flores/blockqr/tree/main/inst/bench)
 along with the scripts that produced it.
+
+## On this page

@@ -136,3 +136,5 @@ Beyond that:
 
 The full account of each check, what it found and how to run it is in
 [`validation/README.md`](https://github.com/ian-flores/blockqr/tree/main/validation#readme).
+
+## On this page

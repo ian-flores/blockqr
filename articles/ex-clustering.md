@@ -79,9 +79,9 @@ timing
 #> # A tibble: 3 × 4
 #>   case             base   fast speedup
 #>   <chr>           <dbl>  <dbl>   <dbl>
-#> 1 2,000 customers 0.262 0.0360     7.3
-#> 2 4,000 customers 1.13  0.140      8.1
-#> 3 6,000 customers 2.99  0.315      9.5
+#> 1 2,000 customers 0.335 0.0320    10.5
+#> 2 4,000 customers 1.33  0.158      8.4
+#> 3 6,000 customers 3.00  0.261     11.5
 ```
 
 Every size matches [`dist()`](https://rdrr.io/r/stats/dist.html) to
@@ -163,13 +163,13 @@ t_base <- ex_time(dist(x_na), times = 1)
 t_fast <- ex_time(bdist(x_na), times = 3)
 c(base = t_base, blockqr = t_fast, speedup = round(t_base / t_fast, 1))
 #>    base blockqr speedup 
-#>   1.332   0.525   2.500
+#>   1.541   0.519   3.000
 all.equal(as.numeric(attr(t_base, "value")), as.numeric(attr(t_fast, "value")))
 #> [1] TRUE
 na_speedup <- t_base / t_fast
 ```
 
-On this build, that was 2.5x. If you would fill in missing values before
+On this build, that was 3.0x. If you would fill in missing values before
 clustering anyway (with the column mean, say), do that first and you get
 the full speed of the complete-data path.
 
@@ -189,3 +189,5 @@ the full speed of the complete-data path.
   cost, which `blockqr` does not change. And the result itself needs
   `8 * n^2 / 2` bytes: 1.6 GB for 20,000 observations, whichever
   function computes it.
+
+## On this page

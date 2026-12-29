@@ -269,3 +269,5 @@ values. Check one against base R on your own data before swapping it in.
 `blockqr` is for when you need base R’s exact results: the same `NA`s,
 the same [`anova()`](https://rdrr.io/r/stats/anova.html), the same
 `"dist"` and `"acf"` objects, only faster.
+
+## On this page

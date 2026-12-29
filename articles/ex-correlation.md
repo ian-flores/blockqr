@@ -81,9 +81,9 @@ complete
 #> # A tibble: 3 × 4
 #>   stocks  base   fast speedup
 #>    <dbl> <dbl>  <dbl>   <dbl>
-#> 1    250 0.171 0.0130    13.2
-#> 2    500 0.685 0.0340    20.1
-#> 3   1000 2.67  0.0960    27.9
+#> 1    250 0.384 0.0180    21.3
+#> 2    500 1.50  0.0500    30  
+#> 3   1000 6.03  0.139     43.4
 ```
 
 Every size gives the same matrix as
@@ -98,7 +98,7 @@ r_fast <- bcor(returns)
 all.equal(r_base, r_fast)
 #> [1] TRUE
 max(abs(r_base - r_fast))
-#> [1] 4.440892e-16
+#> [1] 3.330669e-16
 ```
 
 ## Stocks listed partway through
@@ -136,11 +136,11 @@ pairwise <- do.call(rbind, lapply(sizes, function(p) {
 }))
 pairwise
 #> # A tibble: 3 × 4
-#>   stocks  base   fast speedup
-#>    <dbl> <dbl>  <dbl>   <dbl>
-#> 1    250 0.484 0.0380    12.7
-#> 2    500 1.99  0.120     16.6
-#> 3   1000 7.88  0.396     19.9
+#>   stocks   base   fast speedup
+#>    <dbl>  <dbl>  <dbl>   <dbl>
+#> 1    250  0.658 0.0690     9.5
+#> 2    500  2.76  0.214     12.9
+#> 3   1000 11.2   0.720     15.5
 ```
 
 Again the answers agree with [`cor()`](https://rdrr.io/r/stats/cor.html)
@@ -212,3 +212,5 @@ pairwise-complete data, any pair whose fast formula would lose precision
 (for example a column with a huge mean relative to its spread) is
 recomputed with base R’s exact loop, which costs time if many pairs need
 it.
+
+## On this page

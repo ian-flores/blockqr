@@ -149,7 +149,7 @@ scores <- matrix(rnorm(2000 * 4), 2000, 4)
 c(base = system.time(k_base <- cor(scores, method = "kendall"))[["elapsed"]],
   blockqr = system.time(k_fast <- bcor(scores, method = "kendall"))[["elapsed"]])
 #>    base blockqr 
-#>   0.429   0.001
+#>   0.428   0.002
 identical(k_base, k_fast)
 #> [1] TRUE
 ```
@@ -335,3 +335,5 @@ more (10-30x is typical). The
 have the details, and the [larger
 example](https://ian-flores.github.io/blockqr/articles/large-model.html)
 walks through a realistic model.
+
+## On this page

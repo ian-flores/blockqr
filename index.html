@@ -4,332 +4,143 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Faster Drop-in Replacements for Base R Numerical Routines • blockqr</title>
+<title>Faster statistics for large matrices in R • blockqr</title>
 <script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
-<script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/Hanken_Grotesk-0.5.0/font.css" rel="stylesheet">
-<link href="deps/Space_Mono-0.5.0/font.css" rel="stylesheet">
-<link href="deps/Fraunces-0.5.0/font.css" rel="stylesheet">
-<link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><link href="extra.css" rel="stylesheet">
-<script src="extra.js"></script><meta property="og:title" content="Faster Drop-in Replacements for Base R Numerical Routines">
-<meta name="description" content="Faster versions of numerical routines in base R that return the same results. A blocked Householder QR (orthogonal-triangular) decomposition built on level-3 BLAS (Basic Linear Algebra Subprograms) matrix-matrix operations reproduces the limited column pivoting, rank decisions and storage format of the LINPACK (Linear Algebra Package) routine dqrdc2 that base R uses in qr(), lm.fit() and glm.fit(), so results can be passed unchanged to qr.coef(), qr.qty() and related functions. blm() is a drop-in for lm() that returns genuine &quot;lm&quot; objects, and bqr_glm.fit() is a fitting method for glm(). bcor(), bcov() and bvar() replace cor(), cov() and var(), forming all cross products with one level-3 BLAS call while keeping base Rs missing-value handling, and bdist() replaces dist() with cache-tiled, optionally multithreaded (OpenMP) kernels. bscale(), bacf() and bfilter() replace scale(), acf() (using fast Fourier transforms) and filter(). The LINPACK' routine is described in Dongarra et al. (1979, ISBN:0-89871-172-X); blocking follows Schreiber and Van Loan (1989) &lt;doi:10.1137/0910005&gt;.">
-<meta property="og:description" content="Faster versions of numerical routines in base R that return the same results. A blocked Householder QR (orthogonal-triangular) decomposition built on level-3 BLAS (Basic Linear Algebra Subprograms) matrix-matrix operations reproduces the limited column pivoting, rank decisions and storage format of the LINPACK (Linear Algebra Package) routine dqrdc2 that base R uses in qr(), lm.fit() and glm.fit(), so results can be passed unchanged to qr.coef(), qr.qty() and related functions. blm() is a drop-in for lm() that returns genuine &quot;lm&quot; objects, and bqr_glm.fit() is a fitting method for glm(). bcor(), bcov() and bvar() replace cor(), cov() and var(), forming all cross products with one level-3 BLAS call while keeping base Rs missing-value handling, and bdist() replaces dist() with cache-tiled, optionally multithreaded (OpenMP) kernels. bscale(), bacf() and bfilter() replace scale(), acf() (using fast Fourier transforms) and filter(). The LINPACK' routine is described in Dongarra et al. (1979, ISBN:0-89871-172-X); blocking follows Schreiber and Van Loan (1989) &lt;doi:10.1137/0910005&gt;.">
+<script src="extra.js"></script><meta property="og:title" content="Faster statistics for large matrices in R">
+<meta name="description" content="Compare blockqr with base R on correlation, regression and clustering. Install from R-universe and run the examples on your own machine.
+">
+<meta property="og:description" content="Compare blockqr with base R on correlation, regression and clustering. Install from R-universe and run the examples on your own machine.
+">
+<link href="home.css" rel="stylesheet">
+<script defer src="home.js"></script>
 </head>
-<body>
-    <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
+<body class="blockqr template-home">
+  <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
-
-    <a class="navbar-brand me-2" href="index.html">blockqr</a>
-
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
-
-
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-
-    <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="articles/blockqr.html">Get started</a></li>
-<li class="nav-item"><a class="nav-link" href="reference/index.html">Reference</a></li>
-<li class="nav-item"><a class="nav-link" href="articles/benchmarks.html">Benchmarks</a></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><h6 class="dropdown-header" data-toc-skip>Examples</h6></li>
-    <li><a class="dropdown-item" href="articles/large-model.html">A large regression</a></li>
-    <li><a class="dropdown-item" href="articles/ex-correlation.html">Correlating many variables</a></li>
-    <li><a class="dropdown-item" href="articles/ex-clustering.html">Clustering many observations</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Guides</h6></li>
-    <li><a class="dropdown-item" href="articles/blas-openmp.html">OpenBLAS and OpenMP</a></li>
-    <li><a class="dropdown-item" href="articles/compatibility.html">Compatibility with base R</a></li>
-    <li><a class="dropdown-item" href="articles/internals.html">How it works</a></li>
-  </ul>
-</li>
-<li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
-      </ul>
-<ul class="navbar-nav">
-<li class="nav-item"><form class="form-inline" role="search">
- <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="search.json">
-</form></li>
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/ian-flores/blockqr/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+  <header class="masthead"><a class="wordmark" id="blockqr" href="index.html">
+    <svg aria-hidden="true" width="31" height="31" viewbox="0 0 32 32"><path fill="#12625d" d="M0 0H9V9H0ZM11 0H20V9H11ZM22 0H31V9H22ZM11 11H20V20H11ZM22 11H31V20H22ZM22 22H31V31H22Z"></path><path fill="#ad4024" d="M0 11H9V20H0ZM0 22H9V31H0ZM11 22H20V31H11Z"></path></svg>
+    blockqr<small>0.1.0</small>
+  </a>
+  <nav aria-label="Main" id="navbar"><div class="site-navbar">
+      <ul>
+<li class="nav-item"><a href="#try">Get started</a></li>
+        <li class="nav-item"><a href="reference/index.html">Reference</a></li>
+        <li class="nav-item"><a href="articles/index.html">Articles</a></li>
+        <li class="nav-item"><a href="articles/benchmarks.html">Benchmarks</a></li>
+        <li class="nav-item repository"><a href="https://github.com/ian-flores/blockqr" class="external-link">GitHub <span aria-hidden="true">↗</span></a></li>
       </ul>
 </div>
-
-
-  </div>
-</nav><div class="container template-home">
-<div class="row">
-  <main id="main" class="col-md-9"><div class="section level1">
-<div class="page-header"><h1 id="blockqr">blockqr<a class="anchor" aria-label="anchor" href="#blockqr"></a>
+  </nav><details class="search" hidden><summary aria-label="Search documentation" title="Search documentation (/)"><svg aria-hidden="true" width="21" height="21" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"></circle><path d="M15 15 22 22"></path></svg></summary><div role="search">
+      <input id="search-input" class="form-control" type="search" placeholder="Search documentation" aria-label="Search documentation" autocomplete="off" data-search-index="search.json">
+</div>
+  </details></header><div class="site-content">
+    <main id="main"><section class="hero" aria-labelledby="headline"><div>
+      <div class="page-header"><h1 id="headline">Faster statistics<br>for <em>large matrices.</em>
 </h1></div>
-<!-- badges: start -->
+      <p class="intro">Keep your R formulas and function arguments. Change <code>cor(x)</code>
+        to <code>bcor(x)</code> or <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> to <code><a href="reference/blm.html">blm()</a></code>. Small inputs still use base R.</p>
+      <div class="code-heading" id="usage">
+        <span>Install from R-universe</span>
+        <button type="button" data-copy="install" hidden>Copy</button>
+      </div>
+<pre id="install"><code><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"blockqr"</span>, repos <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>  <span class="st">"https://ian-flores.r-universe.dev"</span>,</span>
+<span>  <span class="st">"https://cloud.r-project.org"</span></span>
+<span><span class="op">)</span><span class="op">)</span></span></code></pre>
+      <p class="note">R 4.1 or later. Linux builds need a compiler.</p>
+    </div>
 
-<p><strong>Faster drop-ins for base R’s number crunching: same results, often 5-50x faster.</strong></p>
-<p><a href="https://ian-flores.github.io/blockqr/blockqr-explainer.mp4"><img src="https://ian-flores.github.io/blockqr/blockqr-explainer.jpg" alt="Watch the two-minute explainer: cor() and bcor() race on 10,000 rows by 1,000 columns; bcor() finishes in 0.46 seconds"></a></p>
-<p><em>Two-minute explainer, with sound: why base R is slow here, what <code>blockqr</code> does instead, and two timed examples.</em></p>
-<p>Much of base R’s numerical core works one column, one pair or one lag at a time, which an optimized BLAS and extra CPU cores barely help. <code>blockqr</code> does the same computations in a form modern hardware runs fast. Each function takes the same arguments as the one it replaces and returns the same result, including <code>NA</code> handling, attributes, errors and warnings:</p>
-<table class="table">
-<thead><tr>
-<th>base R</th>
-<th>blockqr</th>
-</tr></thead>
-<tbody>
-<tr>
-<td>
-<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm.fit()</a></code>, <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr()</a></code>
-</td>
-<td>
-<code><a href="reference/blm.html">blm()</a></code>, <code><a href="reference/bqr_glm.fit.html">bqr_glm.fit()</a></code>, <code><a href="reference/bqr.html">bqr()</a></code>
-</td>
-</tr>
-<tr>
-<td>
-<code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code>, <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cov()</a></code>, <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">var()</a></code>
-</td>
-<td>
-<code><a href="reference/bcor.html">bcor()</a></code>, <code><a href="reference/bcor.html">bcov()</a></code>, <code><a href="reference/bcor.html">bvar()</a></code>
-</td>
-</tr>
-<tr>
-<td><code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code></td>
-<td><code><a href="reference/bdist.html">bdist()</a></code></td>
-</tr>
-<tr>
-<td><code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code></td>
-<td><code><a href="reference/bscale.html">bscale()</a></code></td>
-</tr>
-<tr>
-<td><code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code></td>
-<td><code><a href="reference/bacf.html">bacf()</a></code></td>
-</tr>
-<tr>
-<td><code><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter()</a></code></td>
-<td><code><a href="reference/bfilter.html">bfilter()</a></code></td>
-</tr>
-</tbody>
-</table>
-<p>Small inputs are passed straight to base R, so they run exactly as before.</p>
-<div class="section level2">
-<h2 id="usage">Usage<a class="anchor" aria-label="anchor" href="#usage"></a>
-</h2>
-<p>Install <code>blockqr</code> from <a href="https://ian-flores.r-universe.dev/blockqr" class="external-link">R-universe</a>, which has prebuilt binaries for Windows and macOS, so no compiler is needed there. On Linux this command builds from source and needs the usual build tools (e.g. <code>r-base-dev</code>):</p>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"blockqr"</span>,</span>
-<span>                 repos <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"https://ian-flores.r-universe.dev"</span>,</span>
-<span>                           <span class="st">"https://cloud.r-project.org"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>Or install the development version from GitHub. <code>blockqr</code> contains C code, so this builds it from source and needs a compiler: Rtools on Windows, the Xcode command line tools on macOS (<code>xcode-select --install</code>), and the usual build tools (e.g. <code>r-base-dev</code>) on Linux.</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
-<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"ian-flores/blockqr"</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ian-flores.github.io/blockqr/">blockqr</a></span><span class="op">)</span></span>
+    <figure><a class="poster" href="blockqr-explainer.mp4">
+        <img src="blockqr-explainer.jpg" width="1920" height="1080" alt="Play the 32-second comparison of cor and bcor with music"></a>
+      <div class="chart" id="how-much-faster" role="group" aria-label="Median elapsed time">
+        <div class="bar">
+<span>cor(x)</span><i aria-hidden="true"></i>6.770 s</div>
+        <div class="bar">
+<span>bcor(x)</span><i aria-hidden="true"></i>0.318 s</div>
+      </div>
+      <figcaption><p class="note">10,000 rows × 1,000 columns. Median of three runs on an Apple M1 Pro
+          with one OpenBLAS thread. <code><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal()</a></code> returned <code>TRUE</code>.</p>
+        <div class="figure-links">
+          <a href="blockqr-explainer.R" download="blockqr-explainer.R">Download the timed example</a>
+          <a href="articles/compatibility.html">How close are the results?</a>
+        </div>
+      </figcaption></figure></section><section class="lab" id="try" aria-labelledby="where-it-helps"><div>
+      <h2 id="where-it-helps">Try it in R</h2>
+      <p class="intro-examples">Pick a calculation to compare the two calls on your machine.
+        The examples time each call once, then check that the results agree.</p>
+      <div class="choices" role="group" aria-label="Calculation" hidden>
+        <button type="button" aria-controls="correlation">Correlation <code>cor → bcor</code></button>
+        <button type="button" aria-controls="regression">Linear regression <code>lm → blm</code></button>
+        <button type="button" aria-controls="clustering">Clustering <code>dist → bdist</code></button>
+      </div>
+    </div>
+    <div class="examples">
+      <div id="correlation">
+        <div class="code-heading">
+          <span>5,000 rows × 200 columns</span>
+          <button type="button" data-copy="cor-code" hidden>Copy</button>
+        </div>
+<pre id="cor-code"><code><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ian-flores.github.io/blockqr/">blockqr</a></span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
+<span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">5000</span> <span class="op">*</span> <span class="fl">200</span><span class="op">)</span>, <span class="fl">5000</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/blm.html">blm</a></span><span class="op">(</span><span class="va">mpg</span> <span class="op">~</span> <span class="va">wt</span> <span class="op">+</span> <span class="va">hp</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">cyl</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">mtcars</span><span class="op">)</span>           <span class="co"># lm()</span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm</a></span><span class="op">(</span><span class="va">am</span> <span class="op">~</span> <span class="va">wt</span> <span class="op">+</span> <span class="va">hp</span>, family <span class="op">=</span> <span class="va">binomial</span>, data <span class="op">=</span> <span class="va">mtcars</span>,</span>
-<span>           method <span class="op">=</span> <span class="st">"bqr_glm.fit"</span><span class="op">)</span>                               <span class="co"># glm()</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">a</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">b</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/bcor.html">bcor</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">a</span>, <span class="va">b</span><span class="op">)</span></span></code></pre>
+        <p>The last few digits can differ. Here, <code><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal()</a></code> checks whether the
+          matrices agree within R’s default tolerance.</p>
+        <a href="articles/ex-correlation.html">Try data with missing values →</a>
+      </div>
+      <div id="regression">
+        <div class="code-heading">
+          <span>10,000 rows × 200 predictors</span>
+          <button type="button" data-copy="lm-code" hidden>Copy</button>
+        </div>
+<pre id="lm-code"><code><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ian-flores.github.io/blockqr/">blockqr</a></span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
+<span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">10000</span> <span class="op">*</span> <span class="fl">200</span><span class="op">)</span>, <span class="fl">10000</span><span class="op">)</span></span>
+<span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">5000</span> <span class="op">*</span> <span class="fl">200</span><span class="op">)</span>, nrow <span class="op">=</span> <span class="fl">5000</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/bcor.html">bcor</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>                                                          <span class="co"># cor()</span></span>
-<span><span class="fu"><a href="reference/bdist.html">bdist</a></span><span class="op">(</span><span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">1000</span>, <span class="op">]</span><span class="op">)</span>                                               <span class="co"># dist()</span></span>
-<span><span class="fu"><a href="reference/bscale.html">bscale</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>                                                        <span class="co"># scale()</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">a</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">b</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/blm.html">blm</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">a</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">b</span><span class="op">)</span><span class="op">)</span></span></code></pre>
+        <p>Large fits benefit from an optimized BLAS. The fitted object still works with
+          <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> and <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>.</p>
+        <a href="articles/large-model.html">Fit a 300-store model →</a>
+      </div>
+      <div id="clustering">
+        <div class="code-heading">
+          <span>1,500 rows × 80 features</span>
+          <button type="button" data-copy="dist-code" hidden>Copy</button>
+        </div>
+<pre id="dist-code"><code><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ian-flores.github.io/blockqr/">blockqr</a></span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
+<span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">1500</span> <span class="op">*</span> <span class="fl">80</span><span class="op">)</span>, <span class="fl">1500</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">a</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">b</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/bdist.html">bdist</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/vector.html" class="external-link">as.vector</a></span><span class="op">(</span><span class="va">a</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/vector.html" class="external-link">as.vector</a></span><span class="op">(</span><span class="va">b</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">tree</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/hclust.html" class="external-link">hclust</a></span><span class="op">(</span><span class="va">b</span><span class="op">)</span></span></code></pre>
+        <p>Pass the result of <code><a href="reference/bdist.html">bdist()</a></code> directly to <code><a href="https://rdrr.io/r/stats/hclust.html" class="external-link">hclust()</a></code>.
+          Both distance objects store one value per pair of rows.</p>
+        <a href="articles/ex-clustering.html">Cluster 4,000 customers →</a>
+      </div>
+    </div>
+  </section><div role="status" class="visually-hidden" id="home-status"></div>
+</main>
 </div>
-<div class="section level2">
-<h2 id="how-much-faster">How much faster<a class="anchor" aria-label="anchor" href="#how-much-faster"></a>
-</h2>
-<p>Speedup over base R on an Apple Silicon Mac with OpenBLAS:</p>
-<table class="table">
-<thead><tr>
-<th></th>
-<th>size</th>
-<th align="right">1 thread</th>
-<th align="right">all cores</th>
-</tr></thead>
-<tbody>
-<tr>
-<td>
-<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>
-</td>
-<td>100,000 x 200</td>
-<td align="right">1.8x</td>
-<td align="right">5x</td>
-</tr>
-<tr>
-<td><code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr()</a></code></td>
-<td>100,000 x 1,000</td>
-<td align="right">3.2x</td>
-<td align="right">17x</td>
-</tr>
-<tr>
-<td>
-<code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code> and <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cov()</a></code>
-</td>
-<td>10,000 x 500</td>
-<td align="right">19x</td>
-<td align="right">30x</td>
-</tr>
-<tr>
-<td>
-<code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code>, euclidean</td>
-<td>3,000 x 500</td>
-<td align="right">25x</td>
-<td align="right">72x</td>
-</tr>
-<tr>
-<td><code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code></td>
-<td>20,000 x 500</td>
-<td align="right">8x</td>
-<td align="right">7x</td>
-</tr>
-<tr>
-<td><code><a href="https://rdrr.io/r/stats/acf.html" class="external-link">acf()</a></code></td>
-<td>100,000 values, 1,000 lags</td>
-<td align="right">29x</td>
-<td align="right">23x</td>
-</tr>
-<tr>
-<td><code><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter()</a></code></td>
-<td>1,000,000 values, 101 terms</td>
-<td align="right">8x</td>
-<td align="right">12x</td>
-</tr>
-</tbody>
-</table>
-<p>The “all cores” figures for <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> and <code><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter()</a></code> need a build with OpenMP (here gcc); the default macOS toolchain builds without it, and there those two run on one thread. The <a href="https://ian-flores.github.io/blockqr/articles/benchmarks.html">benchmarks</a> compare three machines, including two 16-core Linux servers.</p>
-</div>
-<div class="section level2">
-<h2 id="use-it-in-packages-you-already-have">Use it in packages you already have<a class="anchor" aria-label="anchor" href="#use-it-in-packages-you-already-have"></a>
-</h2>
-<p>Other packages call <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code> and <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> themselves, and you cannot edit them. One call switches them all for the session:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">blockqr</span><span class="fu">::</span><span class="fu"><a href="reference/blockqr_enable.html">blockqr_enable</a></span><span class="op">(</span><span class="op">)</span>    <span class="co"># lm(), glm(), qr(), cor(), dist(), ... now run blockqr</span></span>
-<span><span class="fu">blockqr</span><span class="fu">::</span><span class="fu"><a href="reference/blockqr_enable.html">blockqr_disable</a></span><span class="op">(</span><span class="op">)</span>   <span class="co"># back to base R</span></span></code></pre></div>
-<p>Put the first line in your <code>.Rprofile</code> to have it on in every session. <a href="https://ian-flores.github.io/blockqr/articles/blockqr.html#everywhere-at-once-blockqr_enable">Get started</a> shows how to check that a call went through <code>blockqr</code>, and what is not covered.</p>
-<p><code>blockqr</code> is not on CRAN. <code><a href="reference/blockqr_enable.html">blockqr_enable()</a></code> changes functions inside the <code>stats</code> and <code>base</code> namespaces, which CRAN’s policies do not allow (<code>R CMD check</code> notes its <code><a href="https://rdrr.io/r/base/bindenv.html" class="external-link">unlockBinding()</a></code> call). A CRAN release would need <code><a href="reference/blockqr_enable.html">blockqr_enable()</a></code> moved to a companion package.</p>
-</div>
-<div class="section level2">
-<h2 id="where-it-helps">Where it helps<a class="anchor" aria-label="anchor" href="#where-it-helps"></a>
-</h2>
-<table class="table">
-<colgroup>
-<col width="33%">
-<col width="33%">
-<col width="33%">
-</colgroup>
-<thead><tr>
-<th>your problem</th>
-<th>use</th>
-<th>worked example</th>
-</tr></thead>
-<tbody>
-<tr>
-<td>Regression with many-level factors, splines or interactions: a few hundred model-matrix columns, tens of thousands of rows</td>
-<td>
-<code><a href="reference/blm.html">blm()</a></code>, <code><a href="reference/bqr_glm.fit.html">bqr_glm.fit()</a></code>
-</td>
-<td><a href="https://ian-flores.github.io/blockqr/articles/large-model.html">example</a></td>
-</tr>
-<tr>
-<td>Correlating many variables, with or without missing values</td>
-<td>
-<code><a href="reference/bcor.html">bcor()</a></code>, <code><a href="reference/bcor.html">bcov()</a></code>
-</td>
-<td><a href="https://ian-flores.github.io/blockqr/articles/ex-correlation.html">example</a></td>
-</tr>
-<tr>
-<td>Clustering or nearest neighbors on a few thousand observations or more</td>
-<td><code><a href="reference/bdist.html">bdist()</a></code></td>
-<td><a href="https://ian-flores.github.io/blockqr/articles/ex-clustering.html">example</a></td>
-</tr>
-<tr>
-<td>Standardizing a large matrix, autocorrelation at many lags, wide moving averages</td>
-<td>
-<code><a href="reference/bscale.html">bscale()</a></code>, <code><a href="reference/bacf.html">bacf()</a></code>, <code><a href="reference/bfilter.html">bfilter()</a></code>
-</td>
-<td><a href="https://ian-flores.github.io/blockqr/articles/blockqr.html">get started</a></td>
-</tr>
-</tbody>
-</table>
-<p>It does not help with small data, with models that have many rows but only a handful of columns, or with many small models fitted in a loop. In those cases <code>blockqr</code> passes the work to base R, so nothing is lost.</p>
-<p>The QR and model fits (<code><a href="reference/blm.html">blm()</a></code>, <code><a href="reference/bqr.html">bqr()</a></code>, <code><a href="reference/bqr_glm.fit.html">bqr_glm.fit()</a></code>) also need an optimized BLAS such as OpenBLAS, MKL or Apple’s Accelerate. With R’s default reference BLAS (on Windows, and in CRAN’s macOS build) they stay at base R’s speed, while the other functions keep their speedups. The <a href="https://ian-flores.github.io/blockqr/articles/blas-openmp.html">OpenBLAS and OpenMP</a> guide shows how to check which BLAS you have and how to switch.</p>
-</div>
-<div class="section level2">
-<h2 id="learn-more">Learn more<a class="anchor" aria-label="anchor" href="#learn-more"></a>
-</h2>
-<ul>
-<li>
-<a href="https://ian-flores.github.io/blockqr/articles/blockqr.html">Get started</a>: every function on a small example</li>
-<li>
-<a href="https://ian-flores.github.io/blockqr/articles/blas-openmp.html">OpenBLAS and OpenMP</a>: how to check what you have and what each one buys you</li>
-<li>
-<a href="https://ian-flores.github.io/blockqr/articles/compatibility.html">Compatibility</a>: what “same results” means, the known differences, and how it is checked</li>
-<li>
-<a href="https://ian-flores.github.io/blockqr/articles/internals.html">How it works</a>: the algorithms, and why other fast packages are not drop-ins</li>
-</ul>
-<p>License: GPL (&gt;= 2). The argument handling of each drop-in is adapted from R’s <code>stats</code> and <code>base</code> packages.</p>
-</div>
-</div>
-  </main><aside class="col-md-3"><div class="links">
-<h2 data-toc-skip>Links</h2>
-<ul class="list-unstyled">
-<li><a href="https://github.com/ian-flores/blockqr/" class="external-link">Browse source code</a></li>
-<li><a href="https://github.com/ian-flores/blockqr/issues" class="external-link">Report a bug</a></li>
-</ul>
-</div>
-
-<div class="license">
-<h2 data-toc-skip>License</h2>
-<ul class="list-unstyled">
-<li>GPL (&gt;= 2)</li>
-</ul>
-</div>
-
-<div class="citation">
-<h2 data-toc-skip>Citation</h2>
-<ul class="list-unstyled">
-<li><a href="authors.html#citation">Citing blockqr</a></li>
-</ul>
-</div>
-
-<div class="developers">
-<h2 data-toc-skip>Developers</h2>
-<ul class="list-unstyled">
-<li>Ian Flores <br><small class="roles"> Author, maintainer </small>   </li>
-<li><a href="authors.html">More about authors...</a></li>
-</ul>
-</div>
-
-<div class="dev-status">
-<h2 data-toc-skip>Dev status</h2>
-<ul class="list-unstyled">
-<li><a href="https://github.com/ian-flores/blockqr/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/ian-flores/blockqr/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a></li>
-<li><a href="https://ian-flores.r-universe.dev/blockqr" class="external-link"><img src="https://ian-flores.r-universe.dev/blockqr/badges/version" alt="R-universe"></a></li>
-</ul>
-</div>
-
-  </aside>
-</div>
-
-
-    <footer><div class="pkgdown-footer-left">
-  <p>Developed by Ian Flores.</p>
-</div>
-
-<div class="pkgdown-footer-right">
-  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.1.</p>
-</div>
-
-    </footer>
-</div>
-
-
-
-
-
-  </body>
+  <footer id="learn-more"><span>blockqr · <a href="authors.html">Ian Flores</a></span>
+  <a href="articles/blas-openmp.html">Check your BLAS</a>
+  <a href="articles/internals.html">How it works</a>
+  <a href="articles/blockqr.html">Full guide</a>
+  <a id="use-it-in-packages-you-already-have" href="reference/blockqr_enable.html">Session setup</a>
+  <a href="https://github.com/ian-flores/blockqr" class="external-link">GitHub ↗</a>
+  <a href="news/index.html">Changelog</a>
+</footer>
+</body>
 </html>
